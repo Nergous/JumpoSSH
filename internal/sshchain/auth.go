@@ -416,7 +416,9 @@ func expandKeyPath(p string) (string, error) {
 		if err != nil {
 			return "", errors.New(i18n.T("auth.key_unreadable", p, err))
 		}
-		return filepath.Join(home, strings.TrimLeft(p[1:], `/\`)), nil
+		// A list written on Windows ("~\.ssh\id") must work on Linux too, where "\" is not a separator.
+		rest := strings.ReplaceAll(p[1:], `\`, "/")
+		return filepath.Join(home, strings.TrimLeft(rest, "/")), nil
 	}
 	if !filepath.IsAbs(p) {
 		return "", errors.New(i18n.T("auth.key_path_relative", p))
