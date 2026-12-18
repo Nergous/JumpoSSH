@@ -63,6 +63,18 @@ export const en = {
     list: 'Open sessions',
     resizeDock: 'Resize the file panel (arrow keys)',
   },
+  windows: {
+    popOut: 'Open this tab in a new window',
+    popIn: 'Return this tab to the main window',
+    notReady: 'Wait until the connection is made, then move the tab.',
+    moveFailed: 'Could not move the tab',
+    badTab: 'The tab could not be moved: the data was damaged.',
+    closeTitle: 'Close this window?',
+    closeText: 'It still has open connections: {n}. Send them back to the main window, or close them.',
+    stay: 'Stay',
+    closeAnyway: 'Close the connections',
+    sendBack: 'Send back to the main window',
+  },
   reconnect: {
     in: 'Reconnecting in {seconds} s (attempt {n} of {max})…',
     chip: 'Reconnecting in {seconds} s',

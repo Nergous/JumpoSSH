@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { api } from '../api'
+import { isMainWindow } from '../windowRole'
 import { DEFAULT_LANG, i18n, isLang, LANG_KEY, type Lang } from '../i18n'
 
 async function apply(lang: Lang) {
@@ -7,6 +8,8 @@ async function apply(lang: Lang) {
   document.documentElement.lang = lang
   document.title = i18n.global.t('app.title')
   // Go builds its own texts (errors, SSH prompts, file headers) and sets the window title.
+  // Only the main window reports it: that is what starts the delivery of queued requests.
+  if (!isMainWindow) return
   try {
     await api.setLanguage(lang)
   } catch {

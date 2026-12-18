@@ -1,6 +1,7 @@
 import { shallowRef } from 'vue'
 import { api, onEvent } from '../api'
 import { t } from '../i18n'
+import { isMine } from '../ownership'
 import {
   applyEvent,
   combinedFraction,
@@ -36,6 +37,7 @@ export function setSessionResolver(fn: SessionResolver) {
 }
 
 function handle(ev: TransferEvent) {
+  if (!isMine(ev.session)) return // the session is shown by another window
   const info = resolver(ev.session)
   const meta = metas.get(ev.id)
   const before = entries.value
@@ -98,6 +100,12 @@ function remove(id: string) {
   entries.value = entries.value.filter((x) => x.id !== id)
 }
 
+/** Forgets the transfers of sessions that moved to another window (it shows them from now on). */
+function dropSessions(sids: readonly string[]) {
+  const set = new Set(sids)
+  entries.value = entries.value.filter((x) => !set.has(x.session))
+}
+
 function clearFinished() {
   entries.value = entries.value.filter(isRunning)
 }
@@ -130,7 +138,7 @@ function reset() {
 
 export function useTransfers() {
   return {
-    entries, listen, register, onUpdate, runningFor, canRetry, remove, clearFinished, cancel, retry, reset,
+    entries, listen, register, onUpdate, runningFor, canRetry, remove, clearFinished, dropSessions, cancel, retry, reset,
     progress: () => combinedFraction(entries.value),
   }
 }

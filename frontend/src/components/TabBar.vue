@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { useCloseConfirm } from '../composables/useCloseConfirm'
 import { useHotkeyBindings } from '../composables/useHotkeyBindings'
 import { useNow } from '../composables/useNow'
+import { useTabWindows } from '../composables/useTabWindows'
+import { isMainWindow } from '../windowRole'
 import { MAX_PANES, secondsUntil, useSessions, type Tab } from '../composables/useSessions'
 import { useTransfers } from '../composables/useTransfers'
 import { combinedFraction, isRunning } from '../transferModel'
@@ -15,6 +17,7 @@ const { tabs, active, activeKey, activate, split, toggleFiles } = useSessions()
 const { requestCloseTab } = useCloseConfirm()
 const { titleWith } = useHotkeyBindings()
 const transfers = useTransfers()
+const windows = useTabWindows()
 const now = useNow()
 
 const canSplit = computed(() => !!active.value && active.value.panes.length < MAX_PANES)
@@ -111,6 +114,15 @@ function tabLabel(tab: Tab): string {
         <TransfersPopover v-if="popover && transfers.entries.value.length" @close="popover = false" />
       </div>
       <template v-if="active">
+        <button
+          type="button"
+          :disabled="windows.busy.value"
+          :title="isMainWindow ? t('windows.popOut') : t('windows.popIn')"
+          :aria-label="isMainWindow ? t('windows.popOut') : t('windows.popIn')"
+          @click="isMainWindow ? windows.popOut(active!) : windows.popIn(active!)"
+        >
+          <ToolIcon :name="isMainWindow ? 'popOut' : 'popIn'" />
+        </button>
         <button type="button" :disabled="!canSplit" :title="titleWith(t('tabs.splitRight'), 'split.right')" :aria-label="t('tabs.splitRight')" @click="split('row')">
           <ToolIcon name="splitRight" />
         </button>

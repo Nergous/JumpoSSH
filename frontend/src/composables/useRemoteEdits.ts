@@ -1,6 +1,7 @@
 import { shallowRef } from 'vue'
 import { api, onEvent } from '../api'
 import { t } from '../i18n'
+import { isMine } from '../ownership'
 import { editToast } from '../remoteEditModel'
 import type { SftpEditEvent } from '../types'
 import { pushToast, safe } from './useToasts'
@@ -9,6 +10,7 @@ import { pushToast, safe } from './useToasts'
 const active = shallowRef<ReadonlyMap<string, SftpEditEvent>>(new Map())
 
 function handle(ev: SftpEditEvent) {
+  if (!isMine(ev.session)) return // the session is shown by another window
   const next = new Map(active.value)
   if (ev.state === 'stopped') next.delete(ev.id)
   else next.set(ev.id, ev)

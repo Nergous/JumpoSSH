@@ -6,9 +6,11 @@ import { failureFrom, retryableFailure } from '../failureModel'
 import { neighborPane, type Arrow } from '../hotkeys'
 import { t } from '../i18n'
 import { createInputQueue } from '../inputQueue'
+import { setSessionOwner } from '../ownership'
 import { isQuickId } from '../quickModel'
 import type { SavedLayout } from '../sessionLayout'
-import { attachTerminalKeys, createTerminal } from '../terminal'
+import type { PanePayload, TabPayload } from '../tabTransfer'
+import { attachTerminalKeys, createTerminal, serializeTerminal } from '../terminal'
 import type { FailureInfo, ServerView, SessionState, TermStateEvent } from '../types'
 import { base64ToBytes, newSessionId, paint } from '../utils'
 import { safe } from './useToasts'
@@ -397,6 +399,93 @@ function restoreLayout(layout: SavedLayout, list: readonly ServerView[]) {
   if (target) activate(target)
 }
 
+/** A pane's connection: nothing is being asked of the user, so the tab can move to another window. */
+export function movable(tab: Tab): boolean {
+  return tab.panes.length > 0 && tab.panes.every((p) => p.status !== 'connecting')
+}
+
+/** Describes a tab for another window: its panes, their sessions and what their terminals show. */
+function exportTab(tab: Tab): TabPayload {
+  const panes: PanePayload[] = tab.panes.map((p) => ({
+    server: JSON.parse(JSON.stringify(p.server)) as ServerView,
+    sid: p.sid,
+    status: p.status,
+    ended: p.ended,
+    attempts: p.attempts,
+    auto: p.auto,
+    retryIn: p.retryAt === null ? null : Math.max(0, p.retryAt - Date.now()),
+    endedSid: p.endedSid,
+    failure: p.failure ? (JSON.parse(JSON.stringify(p.failure)) as FailureInfo) : null,
+    rows: p.term.rows,
+    cols: p.term.cols,
+    screen: serializeTerminal(p.term),
+  }))
+  return {
+    v: 1,
+    direction: tab.direction,
+    activePane: Math.max(0, tab.panes.findIndex((p) => p.key === tab.activePane)),
+    files: tab.files,
+    panes,
+  }
+}
+
+/** Opens a tab that another window sent: same sessions, terminals redrawn as they were. Nothing is connected anew. */
+function importTab(payload: TabPayload): Tab {
+  const panes = payload.panes.map((pp) => {
+    const pane = makePane(pp.server)
+    pane.term.resize(pp.cols, pp.rows) // before the session is attached: the resize must not reach Go
+    if (pp.screen) pane.term.write(pp.screen)
+    pane.sid = pp.sid
+    pane.status = pp.status
+    pane.ended = pp.ended
+    pane.attempts = pp.attempts
+    pane.auto = pp.auto
+    pane.endedSid = pp.endedSid
+    pane.failure = pp.failure
+    if (pp.sid) bySid.set(pp.sid, pane)
+    if (pp.retryIn !== null) {
+      pane.retryAt = Date.now() + pp.retryIn
+      pane.retryTimer = window.setTimeout(() => {
+        pane.retryTimer = null
+        pane.retryAt = null
+        connect(pane)
+      }, pp.retryIn)
+    }
+    return pane
+  })
+  const tab = reactive({
+    key: newSessionId(),
+    panes,
+    direction: payload.direction,
+    activePane: panes[payload.activePane]!.key,
+    files: payload.files,
+  }) as Tab
+  tabs.value.push(tab)
+  activeKey.value = tab.key
+  return tab
+}
+
+/** Removes a tab that moved to another window. Its sessions go on: only the terminals here are thrown away. */
+function forgetTab(tab: Tab) {
+  const i = tabs.value.findIndex((x) => x.key === tab.key)
+  if (i < 0) return
+  for (const p of tab.panes) {
+    p.disposed = true
+    clearRetry(p)
+    p.input.clear()
+    if (p.sid) bySid.delete(p.sid)
+    p.term.dispose()
+  }
+  tabs.value.splice(i, 1)
+  if (activeKey.value === tab.key) activeKey.value = tabs.value[Math.min(i, tabs.value.length - 1)]?.key ?? null
+}
+
+/** Whether a Go session is shown by a terminal of this window. */
+export function ownsSession(sid: string): boolean {
+  return bySid.has(sid)
+}
+setSessionOwner(ownsSession)
+
 /** The pane and tab of a Go session id, or null when it is gone. */
 function findSession(sid: string): { tab: Tab; pane: Pane } | null {
   const pane = bySid.get(sid)
@@ -436,5 +525,6 @@ export function useSessions() {
     tabs, active, activeKey, activePane, connectedCount,
     openTab, openInSplit, split, activate, activateNumber, cycleTab, focusPane, focusNeighbor,
     closeTab, closePane, toggleFiles, reconnect, stopRetry, restoreLayout, findSession, listen,
+    exportTab, importTab, forgetTab,
   }
 }

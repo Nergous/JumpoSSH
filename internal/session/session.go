@@ -15,6 +15,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"golang.org/x/crypto/ssh"
 
@@ -287,6 +288,26 @@ func (m *Manager) Ack(id string, n int) {
 	}
 }
 
+// Hold stops the output of a session from reaching the frontend and waits until everything sent so
+// far has been drawn (acknowledged). What the terminal shows is then exactly what the session has
+// produced, so a tab can be moved to another window without losing or repeating a byte: output that
+// arrives meanwhile waits in Go until Release. A hold that is never released ends by itself.
+func (m *Manager) Hold(id string) error {
+	s := m.get(id)
+	if s == nil {
+		return errors.New(i18n.T("app.bad_session"))
+	}
+	s.out.hold()
+	return nil
+}
+
+// Release lets the output of a held session flow again (to whichever window listens).
+func (m *Manager) Release(id string) {
+	if s := m.get(id); s != nil {
+		s.out.release()
+	}
+}
+
 // Close ends a session (also while it is still connecting).
 func (m *Manager) Close(id string) {
 	if s := m.get(id); s != nil {
@@ -381,6 +402,8 @@ type outWriter struct {
 	timer   timerHandle
 	unacked int
 	closed  bool
+	held    bool // output is kept back (Hold)
+	holdEnd timerHandle
 }
 
 type timerHandle interface{ Stop() bool }
@@ -414,17 +437,21 @@ func (w *outWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// flush sends what is queued.
+// flush sends what is queued (nothing while the output is held).
 func (w *outWriter) flush() {
 	w.emitMu.Lock()
 	defer w.emitMu.Unlock()
 	w.mu.Lock()
-	data := w.buf
-	w.buf = nil
 	if w.timer != nil {
 		w.timer.Stop()
 		w.timer = nil
 	}
+	if w.held {
+		w.mu.Unlock()
+		return
+	}
+	data := w.buf
+	w.buf = nil
 	w.mu.Unlock()
 	if len(data) == 0 {
 		return
@@ -447,9 +474,54 @@ func (w *outWriter) ack(n int) {
 	w.cond.Broadcast()
 }
 
+const (
+	holdWait    = 3 * time.Second  // how long hold waits for the frontend to draw what it was sent
+	holdMaximum = 60 * time.Second // a hold nobody releases ends after this
+)
+
+// hold keeps further output back and waits until all output already sent has been acknowledged.
+func (w *outWriter) hold() {
+	w.mu.Lock()
+	w.held = true
+	if w.holdEnd != nil {
+		w.holdEnd.Stop()
+	}
+	w.holdEnd = afterFunc(int(holdMaximum), w.release)
+	w.mu.Unlock()
+	// A flush that was already running has finished once it lets go of emitMu.
+	w.emitMu.Lock()
+	w.emitMu.Unlock() //nolint:staticcheck // the empty section is the point: wait for a running flush
+	deadline := time.Now().Add(holdWait)
+	for time.Now().Before(deadline) {
+		w.mu.Lock()
+		settled := w.closed || w.unacked <= len(w.buf) // everything not acknowledged is still queued here
+		w.mu.Unlock()
+		if settled {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// release ends a hold and sends what was kept back.
+func (w *outWriter) release() {
+	w.mu.Lock()
+	w.held = false
+	if w.holdEnd != nil {
+		w.holdEnd.Stop()
+		w.holdEnd = nil
+	}
+	w.mu.Unlock()
+	w.flush()
+}
+
 func (w *outWriter) close() {
 	w.mu.Lock()
 	w.closed = true
+	if w.holdEnd != nil {
+		w.holdEnd.Stop()
+		w.holdEnd = nil
+	}
 	w.mu.Unlock()
 	w.cond.Broadcast()
 }

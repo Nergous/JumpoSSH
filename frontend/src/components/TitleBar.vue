@@ -3,9 +3,12 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { windowControls } from '../api'
 import icon from '../assets/icon.png'
+import { useTabWindows } from '../composables/useTabWindows'
 import { safe } from '../composables/useToasts'
+import { isMainWindow } from '../windowRole'
 
 const { t } = useI18n()
+const windows = useTabWindows()
 const maximised = ref(false)
 
 async function refresh() {
@@ -28,7 +31,9 @@ onBeforeUnmount(() => {
 })
 
 function close() {
-  void safe(() => windowControls.close(), t('titlebar.closeFailed'))
+  // The main window asks to quit the program; an extra window only closes itself.
+  if (isMainWindow) void safe(() => windowControls.close(), t('titlebar.closeFailed'))
+  else windows.requestClose()
 }
 
 function toggle() {

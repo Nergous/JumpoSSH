@@ -1,5 +1,6 @@
 import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
+import { SerializeAddon } from '@xterm/addon-serialize'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { WebglAddon } from '@xterm/addon-webgl'
@@ -19,6 +20,7 @@ export interface TerminalHandle {
 /** Add-ons that are reached from a terminal rather than stored in the pane (see searchAddonOf, setHardwareRendering). */
 interface TerminalExtras {
   search: SearchAddon
+  serialize: SerializeAddon
   webgl: WebglAddon | null
   /** WebGL failed or was lost once: do not try again for this terminal. */
   webglBroken: boolean
@@ -48,9 +50,16 @@ export function createTerminal(theme: ITheme): TerminalHandle {
 
   const search = new SearchAddon()
   term.loadAddon(search)
-  extras.set(term, { search: markRaw(search), webgl: null, webglBroken: false })
+  const serialize = new SerializeAddon()
+  term.loadAddon(serialize)
+  extras.set(term, { search: markRaw(search), serialize: markRaw(serialize), webgl: null, webglBroken: false })
 
   return { term: markRaw(term), fit: markRaw(fit) }
+}
+
+/** The screen and scrollback of a terminal as escape sequences that redraw it in another terminal (see tabTransfer.ts). */
+export function serializeTerminal(term: Terminal): string {
+  return extras.get(term)?.serialize.serialize() ?? ''
 }
 
 /** The search add-on of a terminal made by createTerminal. */

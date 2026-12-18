@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { api, errorText, onEvent } from '../api'
+import { isMine } from '../ownership'
 import type { PromptEvent } from '../types'
 
 const queue = ref<PromptEvent[]>([])
@@ -22,7 +23,7 @@ export function usePrompts() {
   /** Starts listening to Go events; returns the function that stops it. */
   function listen(): () => void {
     const offs = [
-      onEvent('prompt', (p) => queue.value.push(p)),
+      onEvent('prompt', (p) => isMine(p.sessionId) && queue.value.push(p)),
       onEvent('prompt:close', (id) => drop(id)),
     ]
     return () => offs.forEach((off) => off())

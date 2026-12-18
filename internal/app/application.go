@@ -53,6 +53,8 @@ type App struct {
 	openQueue  []string                  // servers to open once it does
 
 	forceQuit atomic.Bool
+
+	win windowState
 }
 
 // NewApp builds the application with the real settings folder and credential store.
@@ -164,8 +166,9 @@ func (a *App) SetLanguage(lang string) {
 	a.flushOpen()
 }
 
-// filesDropped passes files dropped on an element with data-file-drop-target to the frontend (event `"files:dropped`").
-func (a *App) filesDropped(paths []string, target *application.DropTargetDetails) {
+// filesDropped passes files dropped on an element with data-file-drop-target to the frontend (event "files:dropped").
+// Every window receives it, so it says which window the drop happened in.
+func (a *App) filesDropped(window string, paths []string, target *application.DropTargetDetails) {
 	if len(paths) == 0 {
 		return
 	}
@@ -173,9 +176,8 @@ func (a *App) filesDropped(paths []string, target *application.DropTargetDetails
 	if target != nil {
 		id = target.ElementID
 	}
-	a.emit("files:dropped", map[string]any{"paths": paths, "target": id})
+	a.emit("files:dropped", map[string]any{"paths": paths, "target": id, "window": window})
 }
-
 func (a *App) shutdown() {
 	a.mgr.CloseAll()
 	a.sf.CloseAll()

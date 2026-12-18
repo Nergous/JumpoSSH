@@ -3,10 +3,12 @@ package app
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	goruntime "runtime"
+	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -78,61 +80,124 @@ func Run(assets fs.FS, icon []byte) error {
 		OnShutdown: a.shutdown,
 	})
 
-	// Only Windows gets the custom title bar: on Linux window managers (Wayland, tiling) a
-	// frameless window would lose resizing and native behaviour.
-	frameless := goruntime.GOOS == "windows"
-	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name:      "main",
-		Title:     "JumpoSSH",
-		Width:     1180,
-		Height:    740,
-		MinWidth:  760,
-		MinHeight: 480,
-		// On Windows the frontend draws its own title bar (components/TitleBar.vue).
-		Frameless: frameless,
-		// Shown once the page is up and has painted its colour theme (no flash).
-		Hidden:           true,
-		BackgroundColour: application.NewRGBA(241, 243, 247, 255),
-		URL:              "/",
-		// Files dropped on an element with data-file-drop-target arrive as the "files:dropped" event.
-		EnableFileDrop: true,
-		Linux:          application.LinuxWindow{Icon: icon},
-	})
-
-	h := &wailsHost{app: app, win: win}
+	h := &wailsHost{app: app, icon: icon, onDrop: a.filesDropped, wins: map[string]*application.WebviewWindow{}}
 	a.setHost(h)
-
-	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { win.Show() })
+	main := h.newWindow(windowSpec{Name: mainWindow, Title: "JumpoSSH", Width: 1180, Height: 740})
 	// With open sessions the window is not closed here: the frontend shows its own dialog and
 	// answers with ConfirmQuit.
-	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+	main.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		if a.beforeClose() {
 			e.Cancel()
+			return
 		}
-	})
-	win.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
-		a.filesDropped(e.Context().DroppedFiles(), e.Context().DropTargetDetails())
+		a.forceQuit.Store(true) // the other windows must not hold the program up
+		go app.Quit()           // closing the main window ends the program, also while other windows are open
 	})
 
 	a.startup()
 	return app.Run()
 }
 
-// wailsHost is the real window system: the Wails application and its main window.
+// wailsHost is the real window system: the Wails application and its windows.
 type wailsHost struct {
-	app *application.App
-	win *application.WebviewWindow
+	app    *application.App
+	icon   []byte
+	onDrop func(window string, paths []string, target *application.DropTargetDetails)
+
+	mu   sync.Mutex
+	wins map[string]*application.WebviewWindow
 }
 
+// newWindow creates a window and makes it show up once its page is running.
+func (h *wailsHost) newWindow(spec windowSpec) *application.WebviewWindow {
+	// Only Windows gets the custom title bar: on Linux window managers (Wayland, tiling) a
+	// frameless window would lose resizing and native behaviour.
+	frameless := goruntime.GOOS == "windows"
+	url := "/"
+	if spec.Name != mainWindow {
+		url = "/?w=" + spec.Name
+	}
+	win := h.app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name:      spec.Name,
+		Title:     spec.Title,
+		Width:     spec.Width,
+		Height:    spec.Height,
+		MinWidth:  min(760, spec.Width),
+		MinHeight: min(480, spec.Height),
+		// On Windows the frontend draws its own title bar (components/TitleBar.vue).
+		Frameless: frameless,
+		// Shown once the page is up and has painted its colour theme (no flash).
+		Hidden:           true,
+		BackgroundColour: application.NewRGBA(241, 243, 247, 255),
+		URL:              url,
+		// Files dropped on an element with data-file-drop-target arrive as the "files:dropped" event.
+		EnableFileDrop: true,
+		Linux:          application.LinuxWindow{Icon: h.icon},
+	})
+	h.mu.Lock()
+	h.wins[spec.Name] = win
+	h.mu.Unlock()
+	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { win.Show() })
+	win.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
+		h.onDrop(spec.Name, e.Context().DroppedFiles(), e.Context().DropTargetDetails())
+	})
+	return win
+}
+
+func (h *wailsHost) window(name string) *application.WebviewWindow {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.wins[name]
+}
+
+// current is the window the user is working in (the main one when that is not known).
+func (h *wailsHost) current() application.Window {
+	if w := h.app.Window.Current(); w != nil {
+		return w
+	}
+	return h.window(mainWindow)
+}
+
+func (h *wailsHost) openWindow(spec windowSpec, canClose func() bool) error {
+	if h.window(spec.Name) != nil {
+		return errors.New("window exists: " + spec.Name)
+	}
+	win := h.newWindow(spec)
+	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if !canClose() {
+			e.Cancel()
+		}
+	})
+	win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
+		h.mu.Lock()
+		delete(h.wins, spec.Name)
+		h.mu.Unlock()
+	})
+	return nil
+}
+
+func (h *wailsHost) closeWindow(name string) {
+	if w := h.window(name); w != nil {
+		w.Close()
+	}
+}
+
+func (h *wailsHost) focusWindow(name string) {
+	if w := h.window(name); w != nil {
+		w.UnMinimise()
+		w.Show()
+		w.Focus()
+	}
+}
 func (h *wailsHost) emit(name string, payload any) { h.app.Event.Emit(name, payload) }
 
-func (h *wailsHost) setTitle(title string) { h.win.SetTitle(title) }
-
-func (h *wailsHost) raise() {
-	h.win.UnMinimise()
-	h.win.Show()
-	h.win.Focus()
+func (h *wailsHost) setTitle(title string) {
+	if w := h.window(mainWindow); w != nil {
+		w.SetTitle(title)
+	}
 }
+
+func (h *wailsHost) raise() { h.focusWindow(mainWindow) }
 
 func (h *wailsHost) quit() { h.app.Quit() }
 
@@ -146,7 +211,7 @@ func (h *wailsHost) openFile(o dialogOptions) (string, error) {
 	for _, f := range o.Filters {
 		d.AddFilter(f.Name, f.Pattern)
 	}
-	return d.AttachToWindow(h.win).PromptForSingleSelection()
+	return d.AttachToWindow(h.current()).PromptForSingleSelection()
 }
 
 func (h *wailsHost) openFiles(o dialogOptions) ([]string, error) {
@@ -157,7 +222,7 @@ func (h *wailsHost) openFiles(o dialogOptions) ([]string, error) {
 	for _, f := range o.Filters {
 		d.AddFilter(f.Name, f.Pattern)
 	}
-	return d.AttachToWindow(h.win).PromptForMultipleSelection()
+	return d.AttachToWindow(h.current()).PromptForMultipleSelection()
 }
 
 func (h *wailsHost) openDir(o dialogOptions) (string, error) {
@@ -165,7 +230,7 @@ func (h *wailsHost) openDir(o dialogOptions) (string, error) {
 	if o.Directory != "" {
 		d.SetDirectory(o.Directory)
 	}
-	return d.AttachToWindow(h.win).PromptForSingleSelection()
+	return d.AttachToWindow(h.current()).PromptForSingleSelection()
 }
 
 func (h *wailsHost) saveFile(o dialogOptions) (string, error) {
@@ -182,5 +247,5 @@ func (h *wailsHost) saveFile(o dialogOptions) (string, error) {
 	for _, f := range o.Filters {
 		d.AddFilter(f.Name, f.Pattern)
 	}
-	return d.AttachToWindow(h.win).PromptForSingleSelection()
+	return d.AttachToWindow(h.current()).PromptForSingleSelection()
 }

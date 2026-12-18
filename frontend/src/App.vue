@@ -20,6 +20,7 @@ import TitleBar from './components/TitleBar.vue'
 import ToastHost from './components/ToastHost.vue'
 import UpdateDialog from './components/UpdateDialog.vue'
 import UpdateNotice from './components/UpdateNotice.vue'
+import WindowCloseDialog from './components/WindowCloseDialog.vue'
 import { useAsk } from './composables/useAsk'
 import { useCloseConfirm } from './composables/useCloseConfirm'
 import { useCloseGuard } from './composables/useCloseGuard'
@@ -32,12 +33,14 @@ import { useRemoteEdits } from './composables/useRemoteEdits'
 import { useServers } from './composables/useServers'
 import { useSessionRestore } from './composables/useSessionRestore'
 import { useSessions } from './composables/useSessions'
+import { useTabWindows } from './composables/useTabWindows'
 import { focusSearch } from './composables/useSidebarFocus'
 import { pushToast } from './composables/useToasts'
 import { useTransfers } from './composables/useTransfers'
 import { useUpdates } from './composables/useUpdates'
 import { DIGITS } from './hotkeys'
 import { hasCustomTitleBar } from './platform'
+import { isMainWindow } from './windowRole'
 import { errorText } from './utils'
 
 const { t } = useI18n()
@@ -51,6 +54,7 @@ const { offer: restoreOffer, start: startRestore, accept: acceptRestore, discard
 const transfers = useTransfers()
 const remoteEdits = useRemoteEdits()
 const openRequests = useOpenRequests()
+const windows = useTabWindows()
 
 const editorOpen = ref(false)
 /** What the editor opens with: '' (as it was), a new server or a new route. */
@@ -92,7 +96,7 @@ useHotkeys({
   'split.right': () => void split('row'),
   'split.down': () => void split('column'),
   'files.toggle': () => active.value && toggleFiles(active.value),
-  'settings.open': () => (settingsOpen.value = true),
+  'settings.open': () => isMainWindow && (settingsOpen.value = true),
   'help.open': () => (helpOpen.value = true),
 })
 
@@ -112,10 +116,15 @@ const onUnload = () => void flushLayout()
 let stop: Array<() => void> = []
 onMounted(async () => {
   // All listeners are in place before initLanguage: Go sends a queued "open this server" request right after it.
-  stop = [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, openRequests.listen].map(tryListen)
+  // A window opened for a tab only shows that tab; the servers, updates and the restore question are the main window's.
+  const listeners = isMainWindow
+    ? [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, openRequests.listen, windows.listen]
+    : [listenSessions, listenPrompts, transfers.listen, remoteEdits.listen, windows.listen]
+  stop = listeners.map(tryListen)
   // Go must know the language before it produces any text (list errors, prompts).
   await initLanguage()
   void load()
+  if (!isMainWindow) await windows.claim()
   window.addEventListener('beforeunload', onUnload)
 })
 onBeforeUnmount(() => {
@@ -124,15 +133,15 @@ onBeforeUnmount(() => {
 })
 
 // Once the list is known, offer to bring the previous tabs back.
-watch(loaded, (ok) => ok && startRestore(), { immediate: true })
+if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true })
 </script>
 
 <template>
   <div class="app">
     <TitleBar v-if="hasCustomTitleBar" />
-    <StorageBanner />
+    <StorageBanner v-if="isMainWindow" />
     <div class="body">
-      <AppSidebar @edit="openEditor()" @add="openEditor($event)" @settings="settingsOpen = true" @help="helpOpen = true" />
+      <AppSidebar v-if="isMainWindow" @edit="openEditor()" @add="openEditor($event)" @settings="settingsOpen = true" @help="helpOpen = true" />
       <main>
         <TabBar />
         <div class="terminals">
@@ -173,7 +182,8 @@ watch(loaded, (ok) => ok && startRestore(), { immediate: true })
       @answer="(ok, values) => answer(ok, values)"
     />
     <CloseDialog v-if="closeCount !== null" :count="closeCount" @stay="stay" @confirm="confirmClose" />
-    <UpdateNotice />
+    <UpdateNotice v-if="isMainWindow" />
+    <WindowCloseDialog v-if="windows.closeAsk.value" :sessions="windows.liveSessions.value" @cancel="windows.closeAsk.value = false" @back="windows.returnAll" @close="windows.closeAndDisconnect" />
     <AskDialog v-if="askRequest" :request="askRequest" />
     <ContextMenu />
     <ToastHost />

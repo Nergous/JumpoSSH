@@ -4,8 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 
 ## [Unreleased]
 
+### Added
+- A tab can be opened in a **separate window** (the first button on the right of the tab bar) and returned to the main window. The SSH session keeps running while the tab moves, and the terminal keeps its text, colours and scrollback. There is one main window; closing it ends the program. Closing another window with live connections asks whether to send them back or close them.
+
 ### Changed
 - The application now runs on Wails v3 (was v2). This is the base for windows with detachable tabs. The window, dialogs, events and file drop were moved to the new API; settings and saved data are unchanged.
+- The right and bottom edges of the window show the resize cursor again (the terminal and the buttons used to hide it).
+- The folder button reports an error when the folder cannot be opened.
 - Linux builds use the GTK 3 / WebKitGTK 4.1 tags (`-tags production,gtk3`), as before for the packages.
 
 ## [1.0.3] - 2026-12-18

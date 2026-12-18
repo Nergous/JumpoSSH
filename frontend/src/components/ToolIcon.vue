@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // More line icons (the base set is in AppIcon.vue): layout, favourites and file-manager buttons.
-export type ToolIconName = 'star' | 'starFilled' | 'splitRight' | 'splitDown' | 'files' | 'chevronDown' | 'chevronRight' | 'close' | 'download'
+export type ToolIconName = 'star' | 'starFilled' | 'splitRight' | 'splitDown' | 'files' | 'chevronDown' | 'chevronRight' | 'close' | 'download' | 'popOut' | 'popIn'
 
 defineProps<{ name: ToolIconName; size?: number }>()
 
@@ -14,6 +14,8 @@ const PATHS: Record<ToolIconName, string[]> = {
   chevronRight: ['M9 6l6 6-6 6'],
   close: ['M6 6l12 12', 'M18 6 6 18'],
   download: ['M12 3v12', 'M7 10l5 5 5-5', 'M5 21h14'],
+  popOut: ['M14 4h6v6', 'M20 4l-9 9', 'M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4'],
+  popIn: ['M4 14v6h6', 'M4 20l9-9', 'M20 10V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v4'],
 }
 </script>
 

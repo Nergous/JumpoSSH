@@ -14,8 +14,15 @@ type host interface {
 	emit(name string, payload any)
 	// setTitle changes the window title.
 	setTitle(title string)
-	// raise brings the window to the front (restores it when minimised).
+	// raise brings the main window to the front (restores it when minimised).
 	raise()
+	// openWindow opens one more window (a tab taken out of the main one). canClose is asked whenever the user
+	// tries to close it: false keeps it open (the frontend then asks first).
+	openWindow(spec windowSpec, canClose func() bool) error
+	// closeWindow closes a window without asking.
+	closeWindow(name string)
+	// focusWindow brings a window to the front.
+	focusWindow(name string)
 	// quit ends the program.
 	quit()
 	// openFile asks for one file ("" when cancelled).
@@ -29,6 +36,17 @@ type host interface {
 	// saveFile asks where to save ("" when cancelled).
 	saveFile(o dialogOptions) (string, error)
 }
+
+// windowSpec describes a window opened by openWindow.
+type windowSpec struct {
+	Name   string // unique; "main" is the first window
+	Title  string
+	Width  int
+	Height int
+}
+
+// mainWindow is the name of the window the program starts with.
+const mainWindow = "main"
 
 // dialogOptions describes a file dialog.
 type dialogOptions struct {

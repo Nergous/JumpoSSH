@@ -1,4 +1,5 @@
 import { shell } from './shell'
+import { ownWindow } from './windowRole'
 import type {
   EditableConfig,
   ImportInfo,
@@ -61,6 +62,12 @@ interface AppBinding {
   SftpEditStop(id: string): Promise<void>
   CheckUpdate(): Promise<UpdateInfo>
   InstallUpdate(force: boolean): Promise<void>
+  HoldSessions(sids: string[]): Promise<void>
+  ReleaseSessions(sids: string[]): Promise<void>
+  DetachTab(payload: string, sids: string[], title: string): Promise<string>
+  TakeDetached(window: string): Promise<string>
+  AdoptTab(payload: string): Promise<void>
+  CloseWindow(window: string): Promise<void>
 }
 
 // Every method of AppBinding becomes a call into Go through the shell. A Proxy keeps this to one place:
@@ -101,8 +108,7 @@ export const api = {
   exportConfig: (includePasswords: boolean, passphrase: string) => binding().Export(includePasswords, passphrase),
   importPick: () => binding().ImportPick(),
   importApply: (passphrase: string, mode: ImportMode) => binding().ImportApply(passphrase, mode),
-  /** Opens a file dialog itself and converts ~/.ssh/config into an import { shell } from './shell'
-import bundle; apply it with importApply("", mode). */
+  /** Opens a file dialog itself and converts ~/.ssh/config into an import bundle; apply it with importApply("", mode). */
   importSshConfig: () => binding().ImportSshConfig(),
   sftpOpen: (sid: string) => binding().SftpOpen(sid),
   sftpList: (sid: string, dir: string) => binding().SftpList(sid, dir),
@@ -125,6 +131,18 @@ import bundle; apply it with importApply("", mode). */
   checkUpdate: () => binding().CheckUpdate(),
   /** `force`: install even though connections are open (they are closed by the restart). */
   installUpdate: (force = false) => binding().InstallUpdate(force),
+  /** Keeps the output of the sessions in Go and waits until what was sent has been drawn (a tab is about to move). */
+  holdSessions: (sids: string[]) => binding().HoldSessions(sids),
+  /** Lets the output of held sessions flow again, to the window that shows them. */
+  releaseSessions: (sids: string[]) => binding().ReleaseSessions(sids),
+  /** Opens a window for a tab (payload: see tabTransfer.ts); returns the window's name. */
+  detachTab: (payload: string, sids: string[], title: string) => binding().DetachTab(payload, sids, title),
+  /** What a new window was opened for (once); empty when nothing. */
+  takeDetached: (window: string) => binding().TakeDetached(window),
+  /** Sends a tab back to the main window (it receives the 	ab:adopt event). */
+  adoptTab: (payload: string) => binding().AdoptTab(payload),
+  /** Closes an extra window without asking again. */
+  closeWindow: (window: string) => binding().CloseWindow(window),
 }
 
 /** Native window controls for the custom title bar (shell). The close button asks Go first. */
@@ -152,7 +170,11 @@ function dispatchDrop(paths: string[]) {
 /** Files dragged from the file manager onto an element with the attribute `data-file-drop-target`. */
 export function onFileDrop(callback: FileDropHandler): () => void {
   dropStack.push(callback)
-  if (!dropOff) dropOff = shell().on('files:dropped', (p) => dispatchDrop((p as FilesDroppedEvent).paths ?? []))
+  if (!dropOff) dropOff = shell().on('files:dropped', (p) => {
+    const ev = p as FilesDroppedEvent
+    if (ev.window && ev.window !== ownWindow) return // dropped on another window
+    dispatchDrop(ev.paths ?? [])
+  })
   return () => {
     const i = dropStack.indexOf(callback)
     if (i >= 0) dropStack.splice(i, 1)
@@ -168,6 +190,8 @@ export interface FilesDroppedEvent {
   paths: string[]
   /** The id of the element they were dropped on. */
   target: string
+  /** The window they were dropped on (every window receives the event). */
+  window?: string
 }
 /** Events emitted by the Go side. */
 export interface AppEvents {
@@ -184,6 +208,10 @@ export interface AppEvents {
   'update:available': UpdateInfo
   'update:progress': UpdateProgressEvent
   'files:dropped': FilesDroppedEvent
+  /** A tab comes back to the main window (the payload is a TabPayload as JSON). */
+  'tab:adopt': string
+  /** The user tried to close an extra window; its page decides (it asks when connections are open). */
+  'window:close-request': { window: string }
 }
 
 /** Subscribes to a Go event; returns the unsubscribe function. */
