@@ -10,7 +10,7 @@
 Десктопное приложение для Windows и Linux, построенное вокруг **промежуточных серверов (jump-хостов)**. Выберите сервер
 из списка, и откроется вкладка с терминалом; соединение идёт через именованную цепочку промежуточных серверов, а
 сохранённые пароли подставляются сами. SSH-клиент встроен (`golang.org/x/crypto/ssh`, `ssh.exe` не нужен), терминал —
-[xterm.js](https://xtermjs.org/), приложение сделано на [Wails v2](https://wails.io/) (бэкенд на Go, фронтенд на
+[xterm.js](https://xtermjs.org/), приложение сделано на [Wails v3](https://v3.wails.io/) (бэкенд на Go, фронтенд на
 Vue 3 + TypeScript).
 
 ![JumpoSSH: список серверов и подключённый терминал](docs/screenshots/main.png)
@@ -375,8 +375,8 @@ installer/linux/build.sh [1.2.3]     # dist/*.deb, *.rpm (если устано�
 
 ```
 cd frontend && npm ci && npm run build && cd ..
-go build -tags desktop,production -ldflags "-H windowsgui" -o JumpoSSH.exe ./cmd/jumpossh             # Windows
-go build -tags desktop,production,webkit2_41 -ldflags "-s -w" -o jumpossh ./cmd/jumpossh              # Linux
+go build -tags production -ldflags "-H windowsgui" -o JumpoSSH.exe ./cmd/jumpossh             # Windows
+go build -tags production,gtk3 -ldflags "-s -w" -o jumpossh ./cmd/jumpossh              # Linux
 ```
 
 **Версии.** Единственный источник — файл `VERSION`: скрипты сборки подставляют его в exe (`-X jumpossh/internal/app.version`), установщик и
@@ -409,7 +409,7 @@ go run ./tools/testsshd              # локальный тестовый SSH: 
 | Путь | Содержимое |
 | --- | --- |
 | `cmd/jumpossh` | Точка входа программы (`main`) |
-| `internal/app` | Привязанный к Wails `App` (настройки, SFTP, обновления, быстрое подключение, открытие по ссылке) и настройка окна |
+| `internal/app` | Сервис `App`, доступный фронтенду (настройки, SFTP, обновления, быстрое подключение, открытие по ссылке) и настройка окна |
 | `internal/sshchain` | SSH через цепочку узлов: аутентификация, ключи хостов, keepalive, общие промежуточные соединения |
 | `internal/session` | Терминальные сеансы, запросы, пакетирование вывода и контроль потока |
 | `internal/sftpx` | Клиент SFTP, менеджер передач, внешнее редактирование |

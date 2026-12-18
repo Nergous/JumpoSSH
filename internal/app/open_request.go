@@ -4,14 +4,12 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
-
 	"jumpossh/internal/catalog"
 )
 
-// singleInstanceID names the lock of the running program (a UUID, as Wails wants it).
-const singleInstanceID = "6f1c2a52-8b0e-4c36-9a4d-3f5b7d1e9c20"
+// singleInstanceID names the lock of the running program. On Linux it is a D-Bus name: dot-separated
+// elements that do not start with a digit.
+const singleInstanceID = "io.github.nergous.JumpoSSH"
 
 // linkScheme is the address scheme the system hands to the program: jumpossh://connect/<server>,
 // where <server> is the name or the ID of a saved server (URL-escaped).
@@ -107,10 +105,9 @@ func (a *App) flushOpen() {
 
 // onSecondLaunch runs in the first program when the user starts it again (or opens a link):
 // the window comes to the front and a link is opened.
-func (a *App) onSecondLaunch(data options.SecondInstanceData) {
-	if ctx := a.context(); ctx != nil {
-		runtime.WindowUnminimise(ctx)
-		runtime.Show(ctx)
+func (a *App) onSecondLaunch(args []string) {
+	if h := a.ui(); h != nil {
+		h.raise()
 	}
-	a.queueOpen(a.openRequests(data.Args))
+	a.queueOpen(a.openRequests(args))
 }

@@ -53,7 +53,7 @@ function Sign-File($path) {
     & $signtool sign /sha1 $CodeSignThumbprint /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $path
     if ($LASTEXITCODE -ne 0) { throw "signing $path failed" }
 }
-go build -trimpath -tags desktop,production -ldflags $ldflags -o JumpoSSH.exe ./cmd/jumpossh
+go build -trimpath -tags production -ldflags $ldflags -o JumpoSSH.exe ./cmd/jumpossh
 if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
 
 # Files built from a restricted (sandboxed) shell can inherit a Low integrity label; such an exe

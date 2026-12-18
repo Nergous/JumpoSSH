@@ -227,8 +227,6 @@ export const en = {
     defaultKept: 'Your default route was left as it is.',
   },
   errors: {
-    noBridge: 'The Wails bridge is unavailable: run the program as JumpoSSH.exe',
-    noRuntime: 'The Wails runtime is unavailable',
   },
   editor: enEditor,
   sftp: enSftp,

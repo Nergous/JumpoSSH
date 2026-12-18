@@ -8,8 +8,8 @@ function hasFiles(e: DragEvent): boolean {
 }
 
 /**
- * Files dropped from the file manager onto an element. Wails delivers the dropped paths
- * (onFileDrop) only for elements with `--wails-drop-target: drop` and sends no hover events, so
+ * Files dropped from the file manager onto an element. The framework delivers the dropped paths
+ * (onFileDrop) only for elements with the attribute `data-file-drop-target` and sends no hover events, so
  * the DOM drag events are used just to draw the highlight (`dragging`).
  *
  * `accept` says whether the element takes drops right now; a hidden element never does, so a

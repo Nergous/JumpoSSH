@@ -5,8 +5,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
-
 	"jumpossh/internal/catalog"
 	"jumpossh/internal/i18n"
 	"jumpossh/internal/sshconfig"
@@ -358,10 +356,6 @@ func applyEditor(cur *catalog.Config, in EditableConfig) error {
 
 // --- export / import -----------------------------------------------------------------
 
-func jsonFilter() []runtime.FileFilter {
-	return []runtime.FileFilter{{DisplayName: i18n.T("app.filter_json"), Pattern: "*.json"}}
-}
-
 // Export writes the lists to a file chosen in a save dialog and returns its path
 // ("" when the user cancelled). Passwords are exported only encrypted with passphrase.
 func (a *App) Export(includePasswords bool, passphrase string) (string, error) {
@@ -382,10 +376,8 @@ func (a *App) Export(includePasswords bool, passphrase string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	path, err := runtime.SaveFileDialog(a.context(), runtime.SaveDialogOptions{
-		Title:           i18n.T("app.export_title"),
-		DefaultFilename: "jumpossh-export.json",
-		Filters:         jsonFilter(),
+	path, err := pick(a, func(h host) (string, error) {
+		return h.saveFile(dialogOptions{Title: i18n.T("app.export_title"), Filename: "jumpossh-export.json", Filters: jsonFilters()})
 	})
 	if err != nil || path == "" {
 		return "", err
@@ -425,8 +417,8 @@ func importError(err error) error {
 
 // ImportPick opens a file dialog and remembers the chosen file for ImportApply.
 func (a *App) ImportPick() (ImportInfo, error) {
-	path, err := runtime.OpenFileDialog(a.context(), runtime.OpenDialogOptions{
-		Title: i18n.T("app.import_title"), Filters: jsonFilter(),
+	path, err := pick(a, func(h host) (string, error) {
+		return h.openFile(dialogOptions{Title: i18n.T("app.import_title"), Filters: jsonFilters()})
 	})
 	if err != nil {
 		return ImportInfo{}, err
@@ -490,14 +482,14 @@ func (a *App) ImportApply(passphrase, mode string) (catalog.ImportResult, error)
 // ImportApply with an empty passphrase and the mode). The result has Path, the counts of
 // servers and routes found and Warnings (entries left out or only partly imported).
 func (a *App) ImportSshConfig() (ImportInfo, error) {
-	opts := runtime.OpenDialogOptions{Title: i18n.T("app.sshconfig_title")}
+	opts := dialogOptions{Title: i18n.T("app.sshconfig_title")}
 	if home, err := os.UserHomeDir(); err == nil {
 		dir := filepath.Join(home, ".ssh")
 		if st, err := os.Stat(dir); err == nil && st.IsDir() {
-			opts.DefaultDirectory = dir
+			opts.Directory = dir
 		}
 	}
-	path, err := runtime.OpenFileDialog(a.context(), opts)
+	path, err := pick(a, func(h host) (string, error) { return h.openFile(opts) })
 	if err != nil {
 		return ImportInfo{}, err
 	}

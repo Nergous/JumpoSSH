@@ -10,7 +10,7 @@
 A desktop SSH client for Windows and Linux built around **jump hosts**. Pick a server from a list and get a terminal
 tab; the connection goes through a named chain of intermediate servers with saved passwords filled in for you. The SSH
 client is built in (`golang.org/x/crypto/ssh`, no `ssh.exe` needed), the terminal is [xterm.js](https://xtermjs.org/),
-and the application is a [Wails v2](https://wails.io/) app (Go backend, Vue 3 + TypeScript frontend).
+and the application is a [Wails v3](https://v3.wails.io/) app (Go backend, Vue 3 + TypeScript frontend).
 
 ![JumpoSSH: the server list and a connected terminal](docs/screenshots/main.png)
 
@@ -380,8 +380,8 @@ installer/linux/build.sh [1.2.3]     # dist/*.deb, *.rpm (if rpmbuild is install
 
 ```
 cd frontend && npm ci && npm run build && cd ..
-go build -tags desktop,production -ldflags "-H windowsgui" -o JumpoSSH.exe ./cmd/jumpossh             # Windows
-go build -tags desktop,production,webkit2_41 -ldflags "-s -w" -o jumpossh ./cmd/jumpossh              # Linux
+go build -tags production -ldflags "-H windowsgui" -o JumpoSSH.exe ./cmd/jumpossh             # Windows
+go build -tags production,gtk3 -ldflags "-s -w" -o jumpossh ./cmd/jumpossh              # Linux
 ```
 
 **Versioning.** The `VERSION` file is the single source: the build scripts put it into the executable
@@ -416,7 +416,7 @@ Layout:
 | Path | Content |
 | --- | --- |
 | `cmd/jumpossh` | The program entry point (`main`) |
-| `internal/app` | The Wails-bound `App` (settings, SFTP, updates, quick connect, open requests) and the window setup |
+| `internal/app` | The `App` service bound to the frontend (settings, SFTP, updates, quick connect, open requests) and the window setup |
 | `internal/sshchain` | SSH over a chain of hops: authentication, host keys, keepalive, shared jump connections |
 | `internal/session` | Terminal sessions, prompts, output batching and flow control |
 | `internal/sftpx` | SFTP client, transfers hub, external edit |

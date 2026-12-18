@@ -274,6 +274,7 @@ const columns = [
   <section
     ref="root"
     class="sftp"
+    data-file-drop-target
     :class="{ dragging: drop.dragging.value }"
     :aria-label="t('sftp.panelLabel', { name: title })"
     @dragenter="drop.handlers.onDragenter"
@@ -490,7 +491,6 @@ const columns = [
 
 <style scoped>
 .sftp {
-  --wails-drop-target: drop;
   position: relative;
   width: 100%;
   height: 100%;

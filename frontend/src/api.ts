@@ -1,4 +1,4 @@
-import { t } from './i18n'
+import { shell } from './shell'
 import type {
   EditableConfig,
   ImportInfo,
@@ -18,7 +18,7 @@ import type {
   UpdateProgressEvent,
 } from './types'
 
-/** Methods of the Go `App` struct that Wails binds to window.go.app.App. */
+/** Methods of the Go `App` struct that are callable from the frontend (every exported method; see shell.ts). */
 interface AppBinding {
   Servers(): Promise<Overview>
   SetFavorite(id: string, favorite: boolean): Promise<void>
@@ -63,30 +63,12 @@ interface AppBinding {
   InstallUpdate(force: boolean): Promise<void>
 }
 
-interface WailsRuntime {
-  EventsOn(name: string, callback: (...data: unknown[]) => void): () => void
-  WindowMinimise(): void
-  WindowToggleMaximise(): void
-  WindowIsMaximised(): Promise<boolean>
-  ClipboardGetText(): Promise<string>
-  ClipboardSetText(text: string): Promise<boolean>
-  OnFileDrop?(callback: (x: number, y: number, paths: string[]) => void, useDropTarget: boolean): void
-  OnFileDropOff?(): void
-  BrowserOpenURL?(url: string): void
-}
-
-declare global {
-  interface Window {
-    go?: { app?: { App?: AppBinding } }
-    runtime?: WailsRuntime
-  }
-}
-
-// Resolved on every call: the bridge is injected by Wails, not by this bundle.
+// Every method of AppBinding becomes a call into Go through the shell. A Proxy keeps this to one place:
+// the list of methods is the AppBinding interface above (the contract test checks it against Go).
 function binding(): AppBinding {
-  const app = window.go?.app?.App
-  if (!app) throw new Error(t('errors.noBridge'))
-  return app
+  return new Proxy({} as AppBinding, {
+    get: (_t, method: string) => (...args: unknown[]) => shell().call(method, args),
+  })
 }
 
 export const api = {
@@ -119,7 +101,8 @@ export const api = {
   exportConfig: (includePasswords: boolean, passphrase: string) => binding().Export(includePasswords, passphrase),
   importPick: () => binding().ImportPick(),
   importApply: (passphrase: string, mode: ImportMode) => binding().ImportApply(passphrase, mode),
-  /** Opens a file dialog itself and converts ~/.ssh/config into an import bundle; apply it with importApply("", mode). */
+  /** Opens a file dialog itself and converts ~/.ssh/config into an import { shell } from './shell'
+import bundle; apply it with importApply("", mode). */
   importSshConfig: () => binding().ImportSshConfig(),
   sftpOpen: (sid: string) => binding().SftpOpen(sid),
   sftpList: (sid: string, dir: string) => binding().SftpList(sid, dir),
@@ -144,22 +127,21 @@ export const api = {
   installUpdate: (force = false) => binding().InstallUpdate(force),
 }
 
-/** Native window controls for the custom title bar (Wails runtime). The close button asks Go first. */
+/** Native window controls for the custom title bar (shell). The close button asks Go first. */
 export const windowControls = {
-  minimise: () => window.runtime?.WindowMinimise(),
-  toggleMaximise: () => window.runtime?.WindowToggleMaximise(),
-  isMaximised: async () => (await window.runtime?.WindowIsMaximised()) ?? false,
+  minimise: () => shell().minimise(),
+  toggleMaximise: () => shell().toggleMaximise(),
+  isMaximised: () => shell().isMaximised(),
   close: () => api.requestQuit(),
 }
 
 /** A drop listener; returning false means "not mine" and passes the drop to the next older listener. */
 export type FileDropHandler = (paths: string[]) => boolean | void
 
-// Wails keeps ONE global OnFileDrop callback and OnFileDropOff removes it for everybody, so the
-// listeners live in a stack here: the global callback is installed once, the newest listener gets
-// the drop first, and it is removed only when the last listener is gone.
+// Go sends every drop as one "files:dropped" event, so the listeners live in a stack: the newest
+// gets the drop first, and the event is subscribed to only while there is a listener.
 const dropStack: FileDropHandler[] = []
-let dropRuntime: WailsRuntime | null = null
+let dropOff: (() => void) | null = null
 
 function dispatchDrop(paths: string[]) {
   for (let i = dropStack.length - 1; i >= 0; i--) {
@@ -167,25 +149,26 @@ function dispatchDrop(paths: string[]) {
   }
 }
 
-/** Files dragged from the file manager onto an element with the CSS property `--wails-drop-target: drop`. */
+/** Files dragged from the file manager onto an element with the attribute `data-file-drop-target`. */
 export function onFileDrop(callback: FileDropHandler): () => void {
-  const runtime = window.runtime
-  if (!runtime?.OnFileDrop) return () => {}
   dropStack.push(callback)
-  if (!dropRuntime) {
-    dropRuntime = runtime
-    runtime.OnFileDrop((_x, _y, paths) => dispatchDrop(paths), true)
-  }
+  if (!dropOff) dropOff = shell().on('files:dropped', (p) => dispatchDrop((p as FilesDroppedEvent).paths ?? []))
   return () => {
     const i = dropStack.indexOf(callback)
     if (i >= 0) dropStack.splice(i, 1)
-    if (dropStack.length === 0 && dropRuntime) {
-      dropRuntime.OnFileDropOff?.()
-      dropRuntime = null
+    if (dropStack.length === 0 && dropOff) {
+      dropOff()
+      dropOff = null
     }
   }
 }
 
+/** Files dropped on the window (only those on an element with `data-file-drop-target` arrive). */
+export interface FilesDroppedEvent {
+  paths: string[]
+  /** The id of the element they were dropped on. */
+  target: string
+}
 /** Events emitted by the Go side. */
 export interface AppEvents {
   'term:data': TermDataEvent
@@ -200,13 +183,12 @@ export interface AppEvents {
   'app:connect': { id: string }
   'update:available': UpdateInfo
   'update:progress': UpdateProgressEvent
+  'files:dropped': FilesDroppedEvent
 }
 
 /** Subscribes to a Go event; returns the unsubscribe function. */
 export function onEvent<K extends keyof AppEvents>(name: K, handler: (payload: AppEvents[K]) => void): () => void {
-  const runtime = window.runtime
-  if (!runtime) throw new Error(t('errors.noRuntime'))
-  return runtime.EventsOn(name, (payload) => handler(payload as AppEvents[K]))
+  return shell().on(name, (payload) => handler(payload as AppEvents[K]))
 }
 
 export { errorText } from './utils'

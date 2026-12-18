@@ -223,8 +223,6 @@ export const ru: Messages = {
     defaultKept: 'Ваш маршрут по умолчанию оставлен без изменений.',
   },
   errors: {
-    noBridge: 'Мост Wails недоступен: приложение нужно запускать как JumpoSSH.exe',
-    noRuntime: 'Среда выполнения Wails недоступна',
   },
   editor: ruEditor,
   sftp: ruSftp,

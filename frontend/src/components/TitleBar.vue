@@ -12,7 +12,7 @@ async function refresh() {
   try {
     maximised.value = await windowControls.isMaximised()
   } catch {
-    /* no Wails runtime */
+    /* no window (tests, plain browser) */
   }
 }
 
@@ -40,7 +40,7 @@ function toggle() {
 
 <template>
   <div class="titlebar">
-    <!-- Wails turns elements with --wails-draggable:drag into window drag handles ; double click maximises (done here, Wails does not). -->
+    <!-- The framework turns elements with --wails-draggable:drag into window drag handles; double click maximises (done here). -->
     <div class="drag" @dblclick="toggle">
       <img :src="icon" alt="" width="16" height="16" draggable="false">
       <span class="title">{{ t('app.title') }}</span>

@@ -13,3 +13,6 @@ rsrc_windows_amd64.syso
 installer/update-private.key
 installer/update-public.key
 .gocache/
+
+# local test builds
+dist-dev/

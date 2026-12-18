@@ -38,7 +38,7 @@ else
   echo "(make one with: go run ./tools/signmanifest keygen -out installer; ALLOW_UNSIGNED=1 for a test build)" >&2
   exit 1
 fi
-go build -trimpath -tags desktop,production,webkit2_41 -ldflags "$LDFLAGS" -o "$STAGE/jumpossh" ./cmd/jumpossh
+go build -trimpath -tags production,gtk3 -ldflags "$LDFLAGS" -o "$STAGE/jumpossh" ./cmd/jumpossh
 
 echo "== tar.gz"
 PKG="jumpossh-$VERSION-linux-$ARCH"

@@ -89,3 +89,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* xterm draws its own transparent viewport over the themed wrapper */
 .xterm-viewport { background-color: transparent !important; }
+
+/* While the pointer is on a resize edge of the frameless window, the resize cursor wins over every element (see edgeCursor.ts). */
+html[data-edge],
+html[data-edge] * { cursor: var(--edge-cursor) !important; }

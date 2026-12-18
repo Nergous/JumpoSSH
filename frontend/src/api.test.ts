@@ -1,32 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { onFileDrop } from './api'
+import { onEvent, onFileDrop } from './api'
 
-type DropCallback = (x: number, y: number, paths: string[]) => void
+type Handler = (payload: unknown) => void
 
 describe('onFileDrop registry', () => {
-  let installed: DropCallback | null
-  const on = vi.fn((cb: DropCallback) => {
-    installed = cb
+  let installed: Handler | null
+  const on = vi.fn((_name: string, h: Handler) => {
+    installed = h
+    return () => {
+      installed = null
+      off()
+    }
   })
-  const off = vi.fn(() => {
-    installed = null
-  })
-  const drop = (...paths: string[]) => installed?.(0, 0, paths)
+  const off = vi.fn()
+  const drop = (...paths: string[]) => installed?.({ paths, target: 'x' })
 
   beforeEach(() => {
     installed = null
     on.mockClear()
     off.mockClear()
-    Object.assign(window, { runtime: { OnFileDrop: on, OnFileDropOff: off } })
+    window.__jumpoShell = { on }
   })
   afterEach(() => {
-    delete (window as { runtime?: unknown }).runtime
+    delete window.__jumpoShell
   })
 
-  it('installs the Wails callback once and removes it only when the last listener is gone', () => {
+  it('subscribes to the drop event once and unsubscribes only when the last listener is gone', () => {
     const a = onFileDrop(() => {})
     const b = onFileDrop(() => {})
     expect(on).toHaveBeenCalledTimes(1)
+    expect(on).toHaveBeenCalledWith('files:dropped', expect.any(Function))
     a()
     expect(off).not.toHaveBeenCalled() // b still listens
     b()
@@ -50,7 +53,7 @@ describe('onFileDrop registry', () => {
     offOlder()
   })
 
-  it('an unmounted listener stays quiet and a later one works with a fresh install', () => {
+  it('an unmounted listener stays quiet and a later one works with a fresh subscription', () => {
     const first = vi.fn()
     onFileDrop(first)()
     expect(off).toHaveBeenCalledTimes(1)
@@ -63,10 +66,31 @@ describe('onFileDrop registry', () => {
     offSecond()
   })
 
-  it('does nothing without the Wails runtime', () => {
-    delete (window as { runtime?: unknown }).runtime
-    const stop = onFileDrop(() => {})
-    expect(on).not.toHaveBeenCalled()
-    expect(() => stop()).not.toThrow()
+  it('a malformed event is a drop of nothing, not a crash', () => {
+    const l = vi.fn()
+    const stop = onFileDrop(l)
+    installed?.({})
+    expect(l).toHaveBeenCalledWith([])
+    stop()
+  })
+})
+
+describe('onEvent', () => {
+  afterEach(() => {
+    delete window.__jumpoShell
+  })
+  it('passes the payload of the shell event to the handler and returns its unsubscribe', () => {
+    const unsubscribe = vi.fn()
+    const on = vi.fn((_n: string, h: Handler) => {
+      h({ id: 's1' })
+      return unsubscribe
+    })
+    window.__jumpoShell = { on }
+    const handler = vi.fn()
+    const stop = onEvent('app:connect', handler)
+    expect(on).toHaveBeenCalledWith('app:connect', expect.any(Function))
+    expect(handler).toHaveBeenCalledWith({ id: 's1' })
+    stop()
+    expect(unsubscribe).toHaveBeenCalled()
   })
 })

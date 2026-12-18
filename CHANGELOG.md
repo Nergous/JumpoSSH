@@ -2,6 +2,12 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version comes from the `VERSION` file.
 
+## [Unreleased]
+
+### Changed
+- The application now runs on Wails v3 (was v2). This is the base for windows with detachable tabs. The window, dialogs, events and file drop were moved to the new API; settings and saved data are unchanged.
+- Linux builds use the GTK 3 / WebKitGTK 4.1 tags (`-tags production,gtk3`), as before for the packages.
+
 ## [1.0.3] - 2026-12-18
 
 ### Added

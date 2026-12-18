@@ -1,16 +1,13 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
-	goruntime "runtime"
 	"sync"
 	"sync/atomic"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"jumpossh/internal/catalog"
 	"jumpossh/internal/i18n"
@@ -32,9 +29,9 @@ var defaultUpdateURL = "https://github.com/Nergous/JumpoSSH/releases/latest/down
 // App is bound to the frontend. It is a thin layer: the work is done by catalog (settings),
 // session (SSH sessions), sftpx (file transfers) and updater.
 type App struct {
-	// ctx is the Wails context; it is set at startup and read from many goroutines (use context()).
-	ctxMu sync.RWMutex
-	ctx   context.Context
+	// host is the window system (nil in tests and before Run); read from many goroutines (use ui()).
+	hostMu sync.RWMutex
+	host   host
 
 	dir string
 	cat *catalog.Catalog
@@ -77,13 +74,6 @@ func newApp(dir string, store secrets.Store) *App {
 	return a
 }
 
-// context returns the Wails context (nil before startup).
-func (a *App) context() context.Context {
-	a.ctxMu.RLock()
-	defer a.ctxMu.RUnlock()
-	return a.ctx
-}
-
 // wailsEmitter sends session events to the window.
 type wailsEmitter struct{ a *App }
 
@@ -94,8 +84,8 @@ func (a *App) emit(name string, payload any) {
 		a.emitHook(name, payload)
 		return
 	}
-	if ctx := a.context(); ctx != nil {
-		runtime.EventsEmit(ctx, name, payload)
+	if h := a.ui(); h != nil {
+		h.emit(name, payload)
 	}
 }
 
@@ -151,11 +141,11 @@ func fileExists(p string) bool {
 	return err == nil && !st.IsDir()
 }
 
-func (a *App) startup(ctx context.Context) {
-	a.ctxMu.Lock()
-	a.ctx = ctx
-	a.ctxMu.Unlock()
+func (a *App) startup() {
 	a.mgr.KnownHosts = os.Getenv("JUMPOSSH_KNOWN_HOSTS")
+	if a.mgr.KnownHosts == "" && sandboxDir() != "" {
+		a.mgr.KnownHosts = filepath.Join(sandboxDir(), "known_hosts") // a sandboxed run never touches ~/.ssh
+	}
 	a.startUpdateCheck()
 	if len(os.Args) > 1 {
 		a.queueOpen(a.openRequests(os.Args[1:]))
@@ -166,25 +156,34 @@ func (a *App) startup(ctx context.Context) {
 // The frontend calls it at startup and whenever the user changes the language.
 func (a *App) SetLanguage(lang string) {
 	i18n.Set(lang)
-	if ctx := a.context(); ctx != nil {
-		runtime.WindowSetTitle(ctx, i18n.T("app.title"))
+	if h := a.ui(); h != nil {
+		h.setTitle(i18n.T("app.title"))
 	}
 	// The frontend calls this once its event listeners are in place: links given at the start
 	// can be delivered now.
 	a.flushOpen()
 }
 
-// domReady shows the window that was started hidden.
-func (a *App) domReady(ctx context.Context) { runtime.WindowShow(ctx) }
+// filesDropped passes files dropped on an element with data-file-drop-target to the frontend (event `"files:dropped`").
+func (a *App) filesDropped(paths []string, target *application.DropTargetDetails) {
+	if len(paths) == 0 {
+		return
+	}
+	id := ""
+	if target != nil {
+		id = target.ElementID
+	}
+	a.emit("files:dropped", map[string]any{"paths": paths, "target": id})
+}
 
-func (a *App) shutdown(context.Context) {
+func (a *App) shutdown() {
 	a.mgr.CloseAll()
 	a.sf.CloseAll()
 }
 
 // beforeClose asks the user first when sessions are open. The window is not closed here: the
 // frontend shows its own dialog and answers with ConfirmQuit.
-func (a *App) beforeClose(context.Context) (prevent bool) {
+func (a *App) beforeClose() (prevent bool) {
 	if a.forceQuit.Load() {
 		return false
 	}
@@ -207,26 +206,19 @@ func (a *App) RequestQuit() {
 // ConfirmQuit closes the application without asking again.
 func (a *App) ConfirmQuit() {
 	a.forceQuit.Store(true)
-	if ctx := a.context(); ctx != nil {
-		runtime.Quit(ctx)
+	if h := a.ui(); h != nil {
+		h.quit()
 	}
 }
 
 // OpenConfigDir shows the settings folder in the system file manager.
-func (a *App) OpenConfigDir() {
+func (a *App) OpenConfigDir() error {
 	_ = os.MkdirAll(a.dir, 0o700)
-	var cmd *exec.Cmd
-	switch goruntime.GOOS {
-	case "windows":
-		cmd = exec.Command("explorer", a.dir)
-	case "darwin":
-		cmd = exec.Command("open", a.dir)
-	default:
-		cmd = exec.Command("xdg-open", a.dir)
+	h := a.ui()
+	if h == nil {
+		return errNoWindow
 	}
-	if cmd.Start() == nil {
-		go func() { _ = cmd.Wait() }() // reap the file manager process
-	}
+	return h.openPath(a.dir)
 }
 
 // PurgeSecrets removes the saved passwords from the credential store (used by the uninstaller).

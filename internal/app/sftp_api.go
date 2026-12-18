@@ -3,8 +3,6 @@ package app
 import (
 	"path/filepath"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
-
 	"jumpossh/internal/i18n"
 	"jumpossh/internal/sftpx"
 )
@@ -87,25 +85,27 @@ func (a *App) SftpExists(sid string, paths []string) ([]string, error) {
 // SftpPickDownload asks where to save a remote file or folder; "" when cancelled.
 func (a *App) SftpPickDownload(name string, isDir bool) (string, error) {
 	if isDir {
-		dir, err := runtime.OpenDirectoryDialog(a.context(), runtime.OpenDialogOptions{Title: i18n.T("sftp.pick_download_dir")})
+		dir, err := pick(a, func(h host) (string, error) { return h.openDir(dialogOptions{Title: i18n.T("sftp.pick_download_dir")}) })
 		if err != nil || dir == "" {
 			return "", err
 		}
 		return filepath.Join(dir, name), nil
 	}
-	return runtime.SaveFileDialog(a.context(), runtime.SaveDialogOptions{Title: i18n.T("sftp.pick_download"), DefaultFilename: name})
+	return pick(a, func(h host) (string, error) {
+		return h.saveFile(dialogOptions{Title: i18n.T("sftp.pick_download"), Filename: name})
+	})
 }
 
 // SftpPickUpload asks which local files (or one folder) to send; empty when cancelled.
 func (a *App) SftpPickUpload(folder bool) ([]string, error) {
 	if folder {
-		dir, err := runtime.OpenDirectoryDialog(a.context(), runtime.OpenDialogOptions{Title: i18n.T("sftp.pick_upload_dir")})
+		dir, err := pick(a, func(h host) (string, error) { return h.openDir(dialogOptions{Title: i18n.T("sftp.pick_upload_dir")}) })
 		if err != nil || dir == "" {
 			return []string{}, err
 		}
 		return []string{dir}, nil
 	}
-	files, err := runtime.OpenMultipleFilesDialog(a.context(), runtime.OpenDialogOptions{Title: i18n.T("sftp.pick_upload")})
+	files, err := pick(a, func(h host) ([]string, error) { return h.openFiles(dialogOptions{Title: i18n.T("sftp.pick_upload")}) })
 	if files == nil {
 		files = []string{}
 	}

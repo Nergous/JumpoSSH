@@ -1,5 +1,6 @@
 // Links in terminal output: only web addresses open, and only with Ctrl+click so that selecting
 // text with the mouse never launches a browser.
+import { shell } from './shell'
 
 /** True for an absolute http:// or https:// address; every other scheme (javascript:, file:, ...) is refused. */
 export function isOpenableUrl(text: string): boolean {
@@ -25,9 +26,11 @@ export function openLink(event: ClickLike, url: string, open: (url: string) => v
   return true
 }
 
-/** Opens a URL in the system browser: the Wails runtime when present, a new window otherwise (plain browser, dev server). */
+/** Opens a URL in the system browser; a new window when the framework cannot (plain browser, dev server). */
 export function openExternal(url: string): void {
-  const runtime = window.runtime
-  if (runtime?.BrowserOpenURL) runtime.BrowserOpenURL(url)
-  else window.open(url, '_blank', 'noopener,noreferrer')
+  try {
+    shell().openURL(url)
+  } catch {
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
 }

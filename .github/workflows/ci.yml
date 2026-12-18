@@ -37,18 +37,18 @@ jobs:
         if: runner.os == 'Linux'
         run: test -z "$(gofmt -l .)"
       - name: vet
-        run: go vet -tags desktop,production,webkit2_41 ./...
+        run: go vet -tags production,gtk3 ./...
       - name: test
-        run: go test -race -tags desktop,production,webkit2_41 ./...
+        run: go test -race -tags production,gtk3 ./...
       - uses: golangci/golangci-lint-action@v9
         if: runner.os == 'Linux'
         with:
           # Pinned: a new linter release must not break the build by itself.
           version: v2.16.0
-          args: --build-tags desktop,production,webkit2_41
+          args: --build-tags production,gtk3
       - name: govulncheck
         if: runner.os == 'Linux'
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -tags desktop,production,webkit2_41 ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -tags production,gtk3 ./...
       - name: npm audit (production dependencies)
         if: runner.os == 'Linux'
         working-directory: frontend

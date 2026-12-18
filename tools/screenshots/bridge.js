@@ -1,5 +1,5 @@
-// Demo bridge for the README screenshots. It replaces the Wails bridge (window.go.app.App and
-// window.runtime) in a plain browser, so the real frontend can be rendered with made-up data.
+// Demo bridge for the README screenshots. It replaces the desktop framework (the frontend's shell, see
+// frontend/src/shell.ts) in a plain browser, so the real frontend can be rendered with made-up data.
 // Nothing here talks to a network, a real server or the user's configuration.
 ;(() => {
   const handlers = {}
@@ -170,11 +170,14 @@
     CheckUpdate: async () => ({ available: false, current: '1.0.0', version: '', notes: '', configured: false, canInstall: true, sessions: 0 }),
     SftpDownload: async () => 't-demo',
   }
-  window.go = {
-    app: {
-      App: new Proxy(App, {
-        get: (target, prop) => (prop in target ? target[prop] : async () => undefined),
-      }),
-    },
+  window.__jumpoShell = {
+    call: async (method, args) => (typeof App[method] === 'function' ? App[method](...args) : undefined),
+    on: (name, cb) => window.runtime.EventsOn(name, cb),
+    minimise() {},
+    toggleMaximise() {},
+    isMaximised: async () => false,
+    readClipboard: async () => '',
+    writeClipboard: async () => {},
+    openURL() {},
   }
 })()

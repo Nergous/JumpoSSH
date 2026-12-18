@@ -52,20 +52,21 @@ describe('openLink', () => {
 
 describe('openExternal', () => {
   afterEach(() => {
-    delete window.runtime
+    delete window.__jumpoShell
     vi.restoreAllMocks()
   })
 
-  it('goes through the Wails runtime when it has BrowserOpenURL', () => {
-    const BrowserOpenURL = vi.fn()
-    window.runtime = { BrowserOpenURL } as unknown as typeof window.runtime
+  it('goes through the shell when it can open the address', () => {
+    const openURL = vi.fn()
+    window.__jumpoShell = { openURL }
     const spy = vi.spyOn(window, 'open').mockImplementation(() => null)
     openExternal('https://example.com')
-    expect(BrowserOpenURL).toHaveBeenCalledWith('https://example.com')
+    expect(openURL).toHaveBeenCalledWith('https://example.com')
     expect(spy).not.toHaveBeenCalled()
   })
 
-  it('falls back to a new window outside Wails', () => {
+  it('falls back to a new window when the shell cannot', () => {
+    window.__jumpoShell = { openURL: () => { throw new Error('no shell') } }
     const spy = vi.spyOn(window, 'open').mockImplementation(() => null)
     openExternal('https://example.com')
     expect(spy).toHaveBeenCalledWith('https://example.com', '_blank', 'noopener,noreferrer')

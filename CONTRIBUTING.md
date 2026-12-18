@@ -19,7 +19,7 @@ You need Go (the version in `go.mod`) and Node.js 20.19+ or 22.12+. On Linux als
 git clone https://github.com/Nergous/JumpoSSH.git
 cd JumpoSSH
 cd frontend && npm ci && npm run build && cd ..     # the Go build embeds frontend/dist
-go build -tags desktop,production ./cmd/jumpossh
+go build -tags production ./cmd/jumpossh
 ```
 
 The README ([Building from source](README.md#building-from-source) and [Development](README.md#development)) has the
@@ -29,7 +29,7 @@ details, the project layout and the installers.
 
 ```
 gofmt -l .                                   # prints nothing
-go vet -tags desktop,production ./...
+go vet -tags production ./...
 go test -race ./...
 cd frontend && npm run typecheck && npm test
 ```
