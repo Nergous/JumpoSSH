@@ -325,7 +325,7 @@ export const enHelpDoc: HelpSection[] = [
     blocks: [
       {
         type: 'p',
-        text: '**Settings, General** holds the **update address** (an https link to the manifest file published with each release), the option to check at startup and a **Check now** button. When a newer version exists, a button appears in the sidebar and the update dialog shows what is new.',
+        text: '**Settings, General** holds the option to check for updates at startup and a **Check now** button. Updates work out of the box: the program asks the official GitHub address, which you can replace with your own (an https link to the manifest file) only for a mirror or a fork. When a newer version exists, a button appears in the sidebar and the update dialog shows what is new.',
       },
       {
         type: 'ul',

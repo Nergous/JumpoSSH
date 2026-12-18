@@ -2,6 +2,14 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version comes from the `VERSION` file.
 
+## [Unreleased]
+
+### Changed
+- Updates work out of the box: the official GitHub address is built in, the address field in Settings is only for a mirror or a fork.
+
+### Added
+- `installer/publish-update.ps1` signs and uploads the update manifest of a published release.
+
 ## [1.0.1] - 2026-12-18
 
 ### Changed

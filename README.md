@@ -261,13 +261,19 @@ Settings → **Backup**.
 
 ## Updates
 
-Settings → **General**: the manifest address (https), a check at startup and a manual check. The manifest is a JSON
-file with the version and, per platform, the file URLs and SHA-256 sums (see `internal/updater`). An update is
-downloaded into a private per-user cache folder (not the shared temp folder), verified, and then replaces the
-executable; when the program folder is not writable the installer is started instead (Windows). Installations that
-cannot replace themselves (for example a `.deb` or `.rpm` package) say so and ask you to update with the package
-manager. Because installing restarts the program, the update dialog warns when connections are open and asks for a
-second confirmation.
+By default the program asks the official address
+`https://github.com/Nergous/JumpoSSH/releases/latest/download/latest.json` (GitHub redirects *latest* to the newest
+published release), so updates work without any setup. This is the only address the program contacts on its own: once
+at startup (switch it off in Settings → **General**) and when you press **Check now**. A mirror or a fork can enter its
+own address in the same place; leaving the field empty brings the official one back. A fork can also change the default
+at build time (`-ldflags "-X jumpossh/internal/app.defaultUpdateURL=https://…"`).
+
+The manifest is a JSON file with the version and, per platform, the file URLs and SHA-256 sums (see
+`internal/updater`). An update is downloaded into a private per-user cache folder (not the shared temp folder),
+verified, and then replaces the executable; when the program folder is not writable the installer is started instead
+(Windows). Installations that cannot replace themselves (for example a `.deb` or `.rpm` package) say so and ask you to
+update with the package manager. Because installing restarts the program, the update dialog warns when connections are
+open and asks for a second confirmation.
 
 ### Signing the manifest
 
@@ -281,11 +287,19 @@ installer\build-installer.ps1                              # embeds installer/up
 installer\make-manifest.ps1 -BaseUrl https://… -KeyFile installer\update-private.key    # dist\latest.json + dist\latest.json.sig
 ```
 
-Publish `latest.json` and `latest.json.sig` together. A build with an embedded public key accepts only correctly
-signed manifests. **Release builds refuse to build without `installer/update-public.key`** (use `-AllowUnsigned` for a
-test build). Keep the private key separate and never publish it: losing it means shipping a new build with a new
-public key by hand.
+Publish `latest.json` and `latest.json.sig` together. A build with an embedded public key accepts only correctly signed
+manifests. **Release builds refuse to build without `installer/update-public.key`** (use `-AllowUnsigned` for a test
+build). Keep the private key separate and never publish it: losing it means shipping a new build with a new public key
+by hand.
 
+### Publishing a release
+
+1. Push a tag (`git tag -a v1.2.3 -m … && git push origin v1.2.3`): the release workflow builds the installer and the
+   packages and creates a **draft** release.
+2. Publish the draft on GitHub (it must not stay a draft: *latest* skips drafts).
+3. Run `installer\publish-update.ps1 -Tag v1.2.3`: it downloads the files of that release, writes `latest.json` with
+   their SHA-256 sums, signs it with `installer\update-private.key` on your computer and uploads both files to the
+   release. From then on every installation finds the update by itself.
 ## Single instance and links
 
 Only one JumpoSSH runs per user: starting it again brings the running window to the front. The address

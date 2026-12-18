@@ -57,6 +57,8 @@ type SettingsView struct {
 	AutoReconnect bool   `json:"autoReconnect"`
 	UpdateURL     string `json:"updateUrl"`
 	CheckUpdates  bool   `json:"checkUpdates"`
+	// DefaultUpdateURL is the built-in address used while UpdateURL is empty (read-only).
+	DefaultUpdateURL string `json:"defaultUpdateUrl"`
 }
 
 // Overview is the result of Servers().
@@ -77,7 +79,7 @@ type Overview struct {
 }
 
 func settingsView(s catalog.Settings) SettingsView {
-	return SettingsView{DefaultRoute: s.DefaultRoute, AutoReconnect: s.AutoReconnect, UpdateURL: s.UpdateURL, CheckUpdates: s.CheckUpdates}
+	return SettingsView{DefaultRoute: s.DefaultRoute, AutoReconnect: s.AutoReconnect, UpdateURL: s.UpdateURL, CheckUpdates: s.CheckUpdates, DefaultUpdateURL: defaultUpdateURL}
 }
 
 // Servers (re)reads the configuration.

@@ -56,6 +56,7 @@ async function save() {
       autoReconnect: autoReconnect.value,
       checkUpdates: checkUpdates.value,
       updateUrl: updateUrl.value.trim(),
+      defaultUpdateUrl: settings.value.defaultUpdateUrl, // read-only: ignored by the program
     })
     await load()
   } catch (e) {
@@ -177,7 +178,7 @@ async function checkNow() {
           <label class="check"><input v-model="checkUpdates" type="checkbox"> {{ t('settings.checkUpdates') }}</label>
           <label class="url">
             {{ t('settings.updateUrl') }}
-            <input v-model="updateUrl" class="field" type="url" spellcheck="false" placeholder="https://example.com/jumpossh/latest.json">
+            <input v-model="updateUrl" class="field" type="url" spellcheck="false" :placeholder="settings.defaultUpdateUrl || 'https://example.com/jumpossh/latest.json'">
           </label>
           <p class="hint">{{ t('settings.updateUrlHint') }}</p>
           <div class="row">

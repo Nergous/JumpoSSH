@@ -41,6 +41,8 @@ export interface SettingsView {
   defaultRoute: string
   autoReconnect: boolean
   updateUrl: string
+  /** The built-in address that is used while updateUrl is empty (read-only). */
+  defaultUpdateUrl: string
   checkUpdates: boolean
 }
 

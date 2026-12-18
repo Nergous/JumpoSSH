@@ -23,8 +23,11 @@ import (
 // version is set at build time: -ldflags "-X jumpossh/internal/app.version=1.2.0".
 var version = "dev"
 
-// defaultUpdateURL is the update manifest used when the user has not set one (build time, optional).
-var defaultUpdateURL = ""
+// defaultUpdateURL is the official update manifest, used while the user has not entered an address of their own
+// (Settings -> General). GitHub redirects "latest" to the newest published release, which carries latest.json and
+// latest.json.sig (installer/publish-update.ps1). A fork can replace it at build time:
+// -ldflags "-X jumpossh/internal/app.defaultUpdateURL=https://...".
+var defaultUpdateURL = "https://github.com/Nergous/JumpoSSH/releases/latest/download/latest.json"
 
 // App is bound to the frontend. It is a thin layer: the work is done by catalog (settings),
 // session (SSH sessions), sftpx (file transfers) and updater.
