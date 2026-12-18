@@ -143,8 +143,8 @@ watch(loaded, (ok) => ok && startRestore(), { immediate: true })
     <SettingsDialog
       v-if="settingsOpen"
       @close="settingsOpen = false"
-      @export="((settingsOpen = false), (exportOpen = true))"
-      @import="((settingsOpen = false), (importOpen = true))"
+      @export="exportOpen = true"
+      @import="importOpen = true"
       @update="((settingsOpen = false), openUpdate())"
     />
     <HelpDialog v-if="helpOpen" @close="helpOpen = false" />

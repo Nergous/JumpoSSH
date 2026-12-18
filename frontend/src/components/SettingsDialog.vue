@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, errorText } from '../api'
+import { backupNote, clearBackupNote } from '../composables/useBackupNote'
 import { useCloseConfirm } from '../composables/useCloseConfirm'
 import { useLanguage } from '../composables/useLanguage'
 import { useServers } from '../composables/useServers'
@@ -25,6 +26,21 @@ const { info, checking, checkError, check } = useUpdates()
 const { restoreAuto, setRestoreAuto } = useSessionRestore()
 const { askBeforeClose, setAsk } = useCloseConfirm()
 const { fontSize, hardware, setFontSize, stepFontSize, setHardware } = useTerminalSettings()
+
+type TabId = 'appearance' | 'terminal' | 'general' | 'backup' | 'keys'
+const TABS: TabId[] = ['appearance', 'terminal', 'general', 'backup', 'keys']
+const tab = ref<TabId>('appearance')
+const tabButtons = ref<HTMLElement[]>([])
+clearBackupNote()
+
+function onTabKey(e: KeyboardEvent, i: number) {
+  const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+  const to = e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : (i + delta + TABS.length) % TABS.length
+  if (!delta && e.key !== 'Home' && e.key !== 'End') return
+  e.preventDefault()
+  tab.value = TABS[to]!
+  tabButtons.value[to]?.focus()
+}
 
 const error = ref('')
 const autoReconnect = ref(settings.value.autoReconnect)
@@ -86,77 +102,111 @@ async function checkNow() {
 
 <template>
   <ModalPanel :title="t('settings.title')" width="min(720px, 94vw)" close-on-backdrop @close="close">
-    <section>
-      <h3>{{ t('settings.colorTheme') }}</h3>
-      <div class="grid">
-        <ThemeCard v-for="id in THEMES" :key="id" :theme="id" :selected="id === themeId" @select="setTheme(id)" />
-      </div>
-    </section>
-    <section>
-      <h3>{{ t('settings.language') }}</h3>
-      <div class="row" role="radiogroup" :aria-label="t('settings.language')">
-        <button
-          v-for="l in LANGUAGES"
-          :key="l.id"
-          type="button"
-          role="radio"
-          class="lang"
-          :class="{ selected: l.id === lang }"
-          :aria-checked="l.id === lang"
-          @click="setLanguage(l.id)"
-        >
-          {{ l.name }}
-        </button>
-      </div>
-    </section>
-    <section>
-      <h3>{{ t('termx.settings.title') }}</h3>
-      <div class="row">
-        <span class="lbl">{{ t('termx.settings.fontSize') }}</span>
-        <button type="button" class="btn step" :disabled="fontSize <= FONT_MIN" :title="t('termx.settings.fontSmaller')" :aria-label="t('termx.settings.fontSmaller')" @click="stepFontSize(-1)">A−</button>
-        <input class="field size" type="number" :min="FONT_MIN" :max="FONT_MAX" step="1" :value="fontSize" :aria-label="t('termx.settings.fontSize')" @change="onFontSize">
-        <button type="button" class="btn step" :disabled="fontSize >= FONT_MAX" :title="t('termx.settings.fontLarger')" :aria-label="t('termx.settings.fontLarger')" @click="stepFontSize(1)">A+</button>
-      </div>
-      <label class="check"><input type="checkbox" :checked="hardware" @change="setHardware(checked($event))"> {{ t('termx.settings.hardware') }}</label>
-      <p class="hint">{{ t('termx.settings.hardwareHint') }}</p>
-    </section>
-    <section>
-      <h3>{{ t('settings.connections') }}</h3>
-      <label class="check"><input v-model="autoReconnect" type="checkbox"> {{ t('settings.autoReconnect') }}</label>
-      <p class="hint">{{ t('settings.autoReconnectHint') }}</p>
-    </section>
-    <section>
-      <h3>{{ t('settings.session') }}</h3>
-      <label class="check"><input type="checkbox" :checked="restoreAuto" @change="setRestoreAuto(checked($event))"> {{ t('settings.restoreAuto') }}</label>
-      <p class="hint">{{ t('settings.restoreAutoHint') }}</p>
-      <label class="check"><input type="checkbox" :checked="askBeforeClose" @change="setAsk(checked($event))"> {{ t('settings.confirmClose') }}</label>
-    </section>
-    <section>
-      <h3>{{ t('settings.updates') }}</h3>
-      <label class="check"><input v-model="checkUpdates" type="checkbox"> {{ t('settings.checkUpdates') }}</label>
-      <label class="url">
-        {{ t('settings.updateUrl') }}
-        <input v-model="updateUrl" class="field" type="url" spellcheck="false" placeholder="https://example.com/jumpossh/latest.json">
-      </label>
-      <p class="hint">{{ t('settings.updateUrlHint') }}</p>
-      <div class="row">
-        <button type="button" class="btn" :disabled="checking" @click="checkNow">{{ checking ? t('update.checking') : t('update.check') }}</button>
-        <span class="note" aria-live="polite">{{ checkError || checkNote }}</span>
-      </div>
-      <p v-if="info?.available" class="hint">{{ t('update.available', { version: info.version, current: info.current }) }}</p>
-    </section>
-    <section>
-      <h3>{{ t('settings.backup') }}</h3>
-      <p class="hint">{{ t('settings.backupHint') }}</p>
-      <div class="row">
-        <button type="button" class="btn" @click="emit('import')">{{ t('settings.import') }}</button>
-        <button type="button" class="btn" @click="emit('export')">{{ t('settings.export') }}</button>
-      </div>
-    </section>
-    <section>
-      <h3>{{ t('keys.title') }}</h3>
-      <HotkeySettings />
-    </section>
+    <div class="tabs" role="tablist" :aria-label="t('settings.tabs')">
+      <button
+        v-for="(id, i) in TABS"
+        :id="`settings-tab-${id}`"
+        :key="id"
+        :ref="(el) => { if (el) tabButtons[i] = el as HTMLElement }"
+        type="button"
+        role="tab"
+        class="tab"
+        :class="{ active: tab === id }"
+        :aria-selected="tab === id"
+        :aria-controls="`settings-panel-${id}`"
+        :tabindex="tab === id ? 0 : -1"
+        @click="tab = id"
+        @keydown="onTabKey($event, i)"
+      >
+        {{ t(`settings.tab.${id}`) }}
+      </button>
+    </div>
+    <div :id="`settings-panel-${tab}`" class="content" role="tabpanel" :aria-labelledby="`settings-tab-${tab}`">
+      <template v-if="tab === 'appearance'">
+        <section>
+          <h3>{{ t('settings.colorTheme') }}</h3>
+          <div class="grid">
+            <ThemeCard v-for="id in THEMES" :key="id" :theme="id" :selected="id === themeId" @select="setTheme(id)" />
+          </div>
+        </section>
+        <section>
+          <h3>{{ t('settings.language') }}</h3>
+          <div class="row" role="radiogroup" :aria-label="t('settings.language')">
+            <button
+              v-for="l in LANGUAGES"
+              :key="l.id"
+              type="button"
+              role="radio"
+              class="lang"
+              :class="{ selected: l.id === lang }"
+              :aria-checked="l.id === lang"
+              @click="setLanguage(l.id)"
+            >
+              {{ l.name }}
+            </button>
+          </div>
+        </section>
+      </template>
+      <template v-else-if="tab === 'terminal'">
+        <section>
+          <h3>{{ t('termx.settings.title') }}</h3>
+          <div class="row">
+            <span class="lbl">{{ t('termx.settings.fontSize') }}</span>
+            <button type="button" class="btn step" :disabled="fontSize <= FONT_MIN" :title="t('termx.settings.fontSmaller')" :aria-label="t('termx.settings.fontSmaller')" @click="stepFontSize(-1)">A−</button>
+            <input class="field size" type="number" :min="FONT_MIN" :max="FONT_MAX" step="1" :value="fontSize" :aria-label="t('termx.settings.fontSize')" @change="onFontSize">
+            <button type="button" class="btn step" :disabled="fontSize >= FONT_MAX" :title="t('termx.settings.fontLarger')" :aria-label="t('termx.settings.fontLarger')" @click="stepFontSize(1)">A+</button>
+          </div>
+          <label class="check"><input type="checkbox" :checked="hardware" @change="setHardware(checked($event))"> {{ t('termx.settings.hardware') }}</label>
+          <p class="hint">{{ t('termx.settings.hardwareHint') }}</p>
+        </section>
+      </template>
+      <template v-else-if="tab === 'general'">
+        <section>
+          <h3>{{ t('settings.connections') }}</h3>
+          <label class="check"><input v-model="autoReconnect" type="checkbox"> {{ t('settings.autoReconnect') }}</label>
+          <p class="hint">{{ t('settings.autoReconnectHint') }}</p>
+        </section>
+        <section>
+          <h3>{{ t('settings.session') }}</h3>
+          <label class="check"><input type="checkbox" :checked="restoreAuto" @change="setRestoreAuto(checked($event))"> {{ t('settings.restoreAuto') }}</label>
+          <p class="hint">{{ t('settings.restoreAutoHint') }}</p>
+          <label class="check"><input type="checkbox" :checked="askBeforeClose" @change="setAsk(checked($event))"> {{ t('settings.confirmClose') }}</label>
+        </section>
+        <section>
+          <h3>{{ t('settings.updates') }}</h3>
+          <label class="check"><input v-model="checkUpdates" type="checkbox"> {{ t('settings.checkUpdates') }}</label>
+          <label class="url">
+            {{ t('settings.updateUrl') }}
+            <input v-model="updateUrl" class="field" type="url" spellcheck="false" placeholder="https://example.com/jumpossh/latest.json">
+          </label>
+          <p class="hint">{{ t('settings.updateUrlHint') }}</p>
+          <div class="row">
+            <button type="button" class="btn" :disabled="checking" @click="checkNow">{{ checking ? t('update.checking') : t('update.check') }}</button>
+            <span class="note" aria-live="polite">{{ checkError || checkNote }}</span>
+          </div>
+          <p v-if="info?.available" class="hint">{{ t('update.available', { version: info.version, current: info.current }) }}</p>
+        </section>
+      </template>
+      <template v-else-if="tab === 'backup'">
+        <section>
+          <h3>{{ t('settings.backup') }}</h3>
+          <p class="hint">{{ t('settings.backupHint') }}</p>
+          <div class="row">
+            <button type="button" class="btn" @click="emit('import')">{{ t('settings.import') }}</button>
+            <button type="button" class="btn" @click="emit('export')">{{ t('settings.export') }}</button>
+          </div>
+          <p class="result" role="status" aria-live="polite">
+            <template v-if="backupNote"><span class="ok" aria-hidden="true">✓</span> {{ backupNote }}</template>
+          </p>
+        </section>
+      </template>
+      <template v-else>
+        <section>
+          <h3>{{ t('keys.title') }}</h3>
+          <HotkeySettings />
+        </section>
+      </template>
+    </div>
     <template #footer>
       <span class="error">{{ error }}</span>
       <span class="ver">{{ t('settings.version', { version: version || '—' }) }}</span>
@@ -164,10 +214,16 @@ async function checkNow() {
     </template>
   </ModalPanel>
 </template>
-
 <style scoped>
-section { margin-bottom: 8px; }
-h3 { margin: 14px 0 8px; font-size: 13px; font-weight: 600; }
+.tabs { display: flex; gap: 4px; margin: 4px 0 8px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { flex: none; padding: 8px 14px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 500; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.content { height: min(460px, 56vh); overflow-y: auto; padding: 3px; }
+.result { min-height: 20px; margin: 12px 0 0; color: var(--text); font-size: 13px; overflow-wrap: anywhere; }
+.ok { color: var(--ok); font-weight: 700; }
+section { margin-bottom: 8px; }h3 { margin: 14px 0 8px; font-size: 13px; font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .row { display: flex; align-items: center; gap: 8px; }
 .lang { min-width: 120px; padding: 8px 16px; background: none; border: 2px solid var(--line); border-radius: var(--r-md); font-weight: 500; }

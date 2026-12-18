@@ -47,7 +47,7 @@ async function add() {
 </template>
 
 <style scoped>
-.groups { height: 100%; overflow-y: auto; padding-right: 4px; }
+.groups { height: 100%; overflow-y: auto; padding: 3px 6px 3px 3px; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-bottom: 10px; }
 label { display: block; color: var(--muted); font-size: 12px; }
 .field { display: block; margin-top: 4px; }

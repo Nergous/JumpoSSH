@@ -158,6 +158,7 @@
         setTimeout(() => term(sid, (sessions[s.id] || sessions.default)(s)), 60)
       }, 150)
     },
+    Export: async () => 'C:\\\\Users\\\\demo\\\\Documents\\\\jumpossh-export.json',
     SftpOpen: async () => ({ home: '/home/deploy' }),
     SftpList: async (_sid, dir) => tree[dir] || [],
     SftpExists: async () => [],

@@ -147,18 +147,18 @@ connection drops, all panes using it end together.
   reconnects, asking again about the new key.
 - **Diagnostics.** *Copy diagnostics* copies a plain-text report: program version, OS, route, failing hop, failure
   class and message. It never contains passwords or key material.
-- **Automatic reconnect** (Settings → Connections). A dropped connection is retried with growing pauses (up to 8
+- **Automatic reconnect** (Settings → General). A dropped connection is retried with growing pauses (up to 8
   attempts, countdown shown in the pane; Enter reconnects immediately, *Stop* cancels). Automatic attempts never open
   dialogs: they stop on wrong passwords, host key problems and anything that needs your input, and wait for Enter,
   which starts a normal attempt that may ask you.
 - **Restore.** Open tabs and panes can be restored on the next start (a dialog asks, or it happens automatically,
-  Settings → Tabs).
+  Settings → General).
 
 ### Tabs and panes
 
 Every connection opens in its own tab. A tab can be split into up to **4 panes** (right / down). Alt+arrow keys move the
 focus between panes. Closing a tab or the window with open connections asks for confirmation (the question for tabs
-can be switched off in Settings → Tabs); running file transfers are mentioned in the question.
+can be switched off in Settings → General); running file transfers are mentioned in the question.
 
 ### Terminal
 
@@ -170,7 +170,7 @@ can be switched off in Settings → Tabs); running file transfers are mentioned 
 - **Font size** 10–24 and **Hardware rendering** (WebGL, falls back silently to the standard renderer if it
   fails) in Settings → Terminal.
 - Unicode 11 character widths are used (emoji, CJK).
-- **Color themes**: Light, Dark, Nord, Sand and Terminal (Settings → Color theme).
+- **Color themes**: Light, Dark, Nord, Sand and Terminal (Settings → Appearance).
 - Output is batched with flow control, so a flood of output does not freeze the window.
 
 ### SFTP file manager
@@ -261,7 +261,7 @@ Settings → **Backup**.
 
 ## Updates
 
-Settings → **Updates**: the manifest address (https), a check at startup and a manual check. The manifest is a JSON
+Settings → **General**: the manifest address (https), a check at startup and a manual check. The manifest is a JSON
 file with the version and, per platform, the file URLs and SHA-256 sums (see `internal/updater`). An update is
 downloaded into a private per-user cache folder (not the shared temp folder), verified, and then replaces the
 executable; when the program folder is not writable the installer is started instead (Windows). Installations that
@@ -367,7 +367,7 @@ go build -tags desktop,production,webkit2_41 -ldflags "-s -w" -o jumpossh ./cmd/
 (`-X jumpossh/internal/app.version`), the installer and the packages. To release: edit `VERSION`, run `installer\sync-version.ps1` (it
 updates `frontend/package.json` and the executable resources; `version_test.go` catches drift) and update
 `CHANGELOG.md`. After a build, `installer\make-manifest.ps1 -BaseUrl https://…` creates `dist\latest.json`; users enter
-its address in Settings → Updates.
+its address in Settings → General.
 
 **Releases from CI.** Pushing a tag `v*` runs `.github/workflows/release.yml`, which builds the Windows installer and
 the Linux packages and creates a draft release. It needs the repository secret `UPDATE_PUBLIC_KEY` (the content of
@@ -424,7 +424,7 @@ and edge snapping there).
 
 ## Languages
 
-The interface is available in English and Russian (Settings → Language; the system language by default). Frontend
+The interface is available in English and Russian (Settings → Appearance; the system language by default). Frontend
 texts live in `frontend/src/i18n` (`en.ts` is the schema; the other languages must have identical key sets, which the
 compiler and the tests check). Texts produced by Go (errors, SSH prompts, banners) live in `internal/i18n` and in each
 package's `messages.go`; the frontend tells Go the language with `App.SetLanguage`. To add a language: add its files to

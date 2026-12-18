@@ -175,6 +175,14 @@ export const en = {
     restoreAuto: 'Restore tabs automatically on start',
     restoreAutoHint: 'Otherwise the program asks whether to bring the previous tabs back.',
     confirmClose: 'Ask before closing a tab with an open connection',
+    tabs: 'Settings sections',
+    tab: {
+      appearance: 'Appearance',
+      terminal: 'Terminal',
+      general: 'General',
+      backup: 'Backup',
+      keys: 'Hotkeys',
+    },
   },
   themes: {
     light: 'Light',

@@ -13,6 +13,7 @@ import {
 } from '../editorModel'
 import EditorEndpointFields from './EditorEndpointFields.vue'
 import EditorList from './EditorList.vue'
+import SelectBox from './SelectBox.vue'
 
 const props = defineProps<{ state: EditorState }>()
 const { t } = useI18n()
@@ -25,6 +26,10 @@ const detail = ref<HTMLElement>()
 const current = computed(() => props.state.routes.find((r) => r.key === selected.value) ?? null)
 const index = computed(() => props.state.routes.findIndex((r) => r.key === selected.value))
 const usage = computed(() => (current.value ? routeUsage(props.state, current.value.id) : null))
+const routeOptions = computed(() => [
+  { value: '', label: t('editor.routes.noDefault') },
+  ...props.state.routes.map((r) => ({ value: r.id, label: r.name || t('editor.unnamed') })),
+])
 const items = computed(() =>
   props.state.routes.map((r) => {
     const u = routeUsage(props.state, r.id)
@@ -155,13 +160,8 @@ function removeHop(i: number) {
         <button type="button" class="add" @click="addHop">{{ t('editor.routes.addHop') }}</button>
       </div>
       <div class="default">
-        <label for="editor-default-route">
-          {{ t('editor.routes.defaultRoute') }}
-          <select id="editor-default-route" v-model="state.defaultRoute" class="field">
-            <option value="">{{ t('editor.routes.noDefault') }}</option>
-            <option v-for="r in state.routes" :key="r.key" :value="r.id">{{ r.name || t('editor.unnamed') }}</option>
-          </select>
-        </label>
+        <label for="editor-default-route">{{ t('editor.routes.defaultRoute') }}</label>
+        <SelectBox id="editor-default-route" v-model="state.defaultRoute" :options="routeOptions" />
       </div>
     </div>
   </div>
@@ -169,11 +169,10 @@ function removeHop(i: number) {
 
 <style scoped>
 .split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; height: 100%; min-height: 0; }
-.detail { min-height: 0; overflow-y: auto; padding-right: 4px; }
+.detail { min-height: 0; overflow-y: auto; padding: 3px 6px 3px 3px; }
 .form { display: grid; gap: 12px; }
 label { display: block; color: var(--muted); font-size: 12px; }
 .field { display: block; margin-top: 4px; }
-select.field { appearance: auto; }
 h4 { margin: 4px 0 0; font-size: 13px; font-weight: 600; }
 .usage { margin: -6px 0 0; color: var(--muted); font-size: 12px; }
 .none { margin: 4px 0; color: var(--muted); font-size: 12px; }

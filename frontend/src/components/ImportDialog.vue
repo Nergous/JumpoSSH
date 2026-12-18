@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, errorText } from '../api'
-import type { ImportInfo, ImportMode, ImportResult } from '../types'
+import { importSummary, setBackupNote } from '../composables/useBackupNote'
+import type { ImportInfo, ImportMode } from '../types'
 import ModalPanel from './ModalPanel.vue'
 
 const emit = defineEmits<{ close: []; imported: [] }>()
@@ -13,7 +14,6 @@ const passphrase = ref('')
 const mode = ref<ImportMode>('merge')
 const busy = ref(false)
 const error = ref('')
-const result = ref<ImportResult>()
 const confirming = ref(false)
 const picking = ref(false)
 /** The bundle comes from ~/.ssh/config (converted by Go), not from a file of ours. */
@@ -67,8 +67,10 @@ async function run() {
   error.value = ''
   busy.value = true
   try {
-    result.value = await api.importApply(fromSshConfig.value ? '' : passphrase.value, mode.value)
+    const result = await api.importApply(fromSshConfig.value ? '' : passphrase.value, mode.value)
+    setBackupNote(importSummary(result, t))
     emit('imported')
+    emit('close')
   } catch (e) {
     error.value = errorText(e)
   } finally {
@@ -79,13 +81,7 @@ async function run() {
 
 <template>
   <ModalPanel :title="t('transfer.importTitle')" width="min(560px, 94vw)" @close="emit('close')">
-    <template v-if="result">
-      <p class="done">{{ t('transfer.result', { added: result.added, skipped: result.skipped }) }}</p>
-      <p v-if="result.routesAdded || result.groupsAdded" class="hint">{{ t('transfer.resultMore', { routes: result.routesAdded, groups: result.groupsAdded }) }}</p>
-      <p v-if="result.defaultTaken" class="hint">{{ t('transfer.defaultTaken') }}</p>
-      <p v-if="result.backup" class="hint">{{ t('transfer.backupMade', { name: result.backup }) }}</p>
-    </template>
-    <template v-else-if="info">
+    <template v-if="info">
       <p class="file">{{ t('transfer.file', { path: info.path }) }}</p>
       <div class="alt">
         <button type="button" class="btn" :disabled="picking || busy || confirming" @click="pickSshConfig">{{ t('transfer.fromSshConfig') }}</button>
@@ -116,7 +112,7 @@ async function run() {
 
     <template #footer>
       <span class="error">{{ error }}</span>
-      <template v-if="result || (!info && error)">
+      <template v-if="!info && error">
         <button type="button" class="btn primary" @click="emit('close')">{{ t('transfer.close') }}</button>
       </template>
       <template v-else-if="info">
@@ -136,7 +132,6 @@ async function run() {
 .warnings { margin: 0 0 10px; font-size: 12px; color: var(--warn); }
 .warnings ul { margin: 4px 0 0; padding-left: 18px; max-height: 120px; overflow-y: auto; overflow-wrap: anywhere; color: var(--muted); }
 .hint { margin: 4px 0 12px; color: var(--muted); font-size: 12px; }
-.done { margin: 14px 0 4px; font-weight: 500; }
 .pass { display: block; margin: 8px 0 12px; color: var(--muted); font-size: 12px; }
 .field { margin-top: 4px; padding: 8px 10px; }
 fieldset { margin: 0; padding: 0; border: none; display: grid; gap: 8px; }

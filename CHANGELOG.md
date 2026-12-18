@@ -2,6 +2,16 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version comes from the `VERSION` file.
 
+## [Unreleased]
+
+### Changed
+- Settings are split into sections shown as tabs: Appearance, Terminal, General, Backup, Hotkeys.
+- Export and import keep Settings open and report the result in the Backup section.
+- Selection lists in the server editor use the program's own list instead of the system one (keyboard: arrows, Home/End, type-ahead, Esc).
+
+### Fixed
+- The focus ring of input fields in the server editor was clipped at the edges of the scrolling area.
+
 ## [1.0.0]
 
 First public release.

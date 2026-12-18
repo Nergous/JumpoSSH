@@ -105,26 +105,37 @@ try {
   await files.waitForTimeout(400)
   await shot(files, 'file-manager')
 
-  // 4. The server editor and its routes tab (jump hosts).
+  // 4. The server editor (a custom select is open) and its routes tab (jump hosts).
   const editor = await themed('light')
   await editor.getByRole('button', { name: 'Server editor', exact: true }).click()
   await editor.waitForTimeout(600)
+  await editor.getByRole('combobox').nth(2).click()
+  await editor.waitForTimeout(300)
   await shot(editor, 'editor')
-  await editor.getByText('Routes', { exact: false }).locator('visible=true').first().click()
+  await editor.keyboard.press('Escape')
+  await editor.getByRole('tab', { name: /Routes/ }).click()
   await editor.waitForTimeout(500)
+  await editor.getByLabel('Route name').focus() // the focus ring must not be clipped by the scrolling pane
   await shot(editor, 'routes')
 
-  // 5. Settings.
+  // 5. Settings: sections as tabs. Appearance first, then the hotkeys.
   const settings = await themed('sand')
-  await settings.setViewportSize({ width: 1440, height: 1040 })
   await settings.getByRole('button', { name: 'Settings', exact: true }).click()
   await settings.waitForTimeout(600)
   await shot(settings, 'settings')
-  await settings.getByText('Hotkeys', { exact: true }).first().scrollIntoViewIfNeeded()
-  await settings.locator('.panel, [role=dialog]').first().evaluate((el) => { const b = el.querySelector('.body, .content') || el; b.scrollTop = b.scrollHeight })
+  await settings.getByRole('tab', { name: 'Hotkeys' }).click()
   await settings.waitForTimeout(400)
   await shot(settings, 'hotkeys')
-
+  // Smoke test (no picture): export from Settings keeps Settings open and reports the result there.
+  const backup = await themed('light')
+  await backup.getByRole('button', { name: 'Settings', exact: true }).click()
+  await backup.getByRole('tab', { name: 'Backup' }).click()
+  await backup.getByRole('button', { name: 'Export…' }).click()
+  await backup.getByRole('dialog', { name: 'Export servers' }).getByRole('button', { name: 'Export…' }).click()
+  await backup.getByRole('status').filter({ hasText: 'Saved:' }).waitFor({ timeout: 3000 })
+  if (await backup.getByRole('dialog', { name: 'Export servers' }).count()) throw new Error('the export dialog stayed open')
+  if (!(await backup.getByRole('dialog', { name: 'Settings' }).count())) throw new Error('Settings closed')
+  console.log('ok: export keeps Settings open and reports the result')
   // 6. Help.
   const help = await themed('dark')
   await help.getByRole('button', { name: 'Help', exact: true }).click()

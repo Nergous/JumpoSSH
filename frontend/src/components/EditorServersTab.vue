@@ -5,6 +5,7 @@ import { moveItem, newServer, removeItem, serverIssues, type EditorState } from 
 import EditorEndpointFields from './EditorEndpointFields.vue'
 import EditorList from './EditorList.vue'
 import EditorRouteSelect from './EditorRouteSelect.vue'
+import SelectBox from './SelectBox.vue'
 
 const props = defineProps<{ state: EditorState }>()
 const { t } = useI18n()
@@ -15,6 +16,10 @@ const detail = ref<HTMLElement>()
 
 const current = computed(() => props.state.servers.find((s) => s.key === selected.value) ?? null)
 const index = computed(() => props.state.servers.findIndex((s) => s.key === selected.value))
+const groupOptions = computed(() => [
+  { value: '', label: t('editor.noGroup') },
+  ...props.state.groups.map((g) => ({ value: g.id, label: g.name || t('editor.unnamed') })),
+])
 const items = computed(() =>
   props.state.servers.map((s) => ({
     key: s.key,
@@ -85,13 +90,10 @@ function move(delta: number) {
         </label>
         <EditorEndpointFields :row="current" />
         <div class="extra">
-          <label :for="`sv${current.key}-group`">
-            {{ t('editor.field.group') }}
-            <select :id="`sv${current.key}-group`" v-model="current.group" class="field">
-              <option value="">{{ t('editor.noGroup') }}</option>
-              <option v-for="g in state.groups" :key="g.key" :value="g.id">{{ g.name || t('editor.unnamed') }}</option>
-            </select>
-          </label>
+          <div>
+            <label :for="`sv${current.key}-group`">{{ t('editor.field.group') }}</label>
+            <SelectBox :id="`sv${current.key}-group`" v-model="current.group" :options="groupOptions" />
+          </div>
           <EditorRouteSelect v-model="current.route" :routes="state.routes" :id="`sv${current.key}-route`" :label="t('editor.field.route')" />
           <label class="wide" :for="`sv${current.key}-tags`">
             {{ t('editor.field.tags') }}
@@ -117,11 +119,10 @@ function move(delta: number) {
 
 <style scoped>
 .split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; height: 100%; min-height: 0; }
-.detail { min-height: 0; overflow-y: auto; padding-right: 4px; }
+.detail { min-height: 0; overflow-y: auto; padding: 3px 6px 3px 3px; }
 .form { display: grid; gap: 14px; }
 label { display: block; color: var(--muted); font-size: 12px; }
 .field { display: block; margin-top: 4px; }
-select.field { appearance: auto; }
 .extra { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; }
 .wide { grid-column: 1 / -1; }
 .hint { display: block; margin-top: 4px; font-size: 11px; }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, errorText } from '../api'
 import {
@@ -14,6 +14,7 @@ import {
   type EndpointRow,
 } from '../editorModel'
 import AppIcon from './AppIcon.vue'
+import SelectBox from './SelectBox.vue'
 
 // Host, user, port, password, auth mode and key file of a server or a jump host.
 // Mutates the row it is given; keyed by row in the parent so that `touched` is per row.
@@ -24,6 +25,12 @@ const uid = `ep${props.row.key}`
 const touched = reactive(new Set<EndpointField>())
 const revealError = ref('')
 const busy = ref(false)
+
+const authOptions = computed(() => [
+  { value: '', label: t('editor.auth.auto') },
+  { value: 'password', label: t('editor.auth.password') },
+  { value: 'key', label: t('editor.auth.key') },
+])
 
 function bad(field: EndpointField): boolean {
   return touched.has(field) && endpointIssues(props.row).includes(field)
@@ -138,14 +145,10 @@ function eyeLabel(): string {
       </div>
       <p v-if="revealError" class="err">{{ revealError }}</p>
     </div>
-    <label :for="`${uid}-auth`">
-      {{ t('editor.field.auth') }}
-      <select :id="`${uid}-auth`" v-model="row.auth" class="field">
-        <option value="">{{ t('editor.auth.auto') }}</option>
-        <option value="password">{{ t('editor.auth.password') }}</option>
-        <option value="key">{{ t('editor.auth.key') }}</option>
-      </select>
-    </label>
+    <div class="cell">
+      <label :for="`${uid}-auth`">{{ t('editor.field.auth') }}</label>
+      <SelectBox :id="`${uid}-auth`" v-model="row.auth" :options="authOptions" />
+    </div>
     <div v-if="row.auth === 'key'" class="cell span2">
       <label :for="`${uid}-key`">{{ t('editor.field.keyPath') }}</label>
       <input
@@ -166,7 +169,6 @@ function eyeLabel(): string {
 .span2 { grid-column: span 2; }
 label { display: block; color: var(--muted); font-size: 12px; }
 .field { display: block; margin-top: 4px; }
-select.field { appearance: auto; }
 .field.bad { border-color: var(--err); }
 .cell { min-width: 0; }
 .pw { display: flex; align-items: center; gap: 4px; margin-top: 4px; }

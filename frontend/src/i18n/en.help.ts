@@ -167,12 +167,12 @@ export const enHelpDoc: HelpSection[] = [
       { type: 'h', text: 'Automatic reconnect' },
       {
         type: 'p',
-        text: 'When an established connection is lost, the program tries again with growing pauses, up to 8 attempts, and shows a countdown with **Reconnect now** and **Stop**. Pressing Enter in the ended terminal reconnects at once. Automatic attempts only cover network problems and timeouts. They never open dialogs and never retry a wrong password, a changed or rejected host key, or anything that needs your answer: they stop and wait for you. You can switch the feature off in **Settings, Connections**.',
+        text: 'When an established connection is lost, the program tries again with growing pauses, up to 8 attempts, and shows a countdown with **Reconnect now** and **Stop**. Pressing Enter in the ended terminal reconnects at once. Automatic attempts only cover network problems and timeouts. They never open dialogs and never retry a wrong password, a changed or rejected host key, or anything that needs your answer: they stop and wait for you. You can switch the feature off in **Settings, General**.',
       },
       { type: 'h', text: 'Restoring tabs' },
       {
         type: 'p',
-        text: 'The layout of your tabs and panes is remembered. On the next start the program asks whether to restore it (servers that are no longer in the list are skipped and counted). Tick **Restore tabs automatically on start** in **Settings, Tabs** to skip the question.',
+        text: 'The layout of your tabs and panes is remembered. On the next start the program asks whether to restore it (servers that are no longer in the list are skipped and counted). Tick **Restore tabs automatically on start** in **Settings, General** to skip the question.',
       },
     ],
   },
@@ -195,7 +195,7 @@ export const enHelpDoc: HelpSection[] = [
       },
       {
         type: 'p',
-        text: 'Closing a tab (or the whole window) while connections are open asks for confirmation, and mentions running file transfers because closing stops them. Tick **Do not ask again** in that dialog, or use **Settings, Tabs**, to turn the question off for tabs. Closing the window always asks when connections are open.',
+        text: 'Closing a tab (or the whole window) while connections are open asks for confirmation, and mentions running file transfers because closing stops them. Tick **Do not ask again** in that dialog, or use **Settings, General**, to turn the question off for tabs. Closing the window always asks when connections are open.',
       },
     ],
   },
@@ -325,7 +325,7 @@ export const enHelpDoc: HelpSection[] = [
     blocks: [
       {
         type: 'p',
-        text: '**Settings, Updates** holds the **update address** (an https link to the manifest file published with each release), the option to check at startup and a **Check now** button. When a newer version exists, a button appears in the sidebar and the update dialog shows what is new.',
+        text: '**Settings, General** holds the **update address** (an https link to the manifest file published with each release), the option to check at startup and a **Check now** button. When a newer version exists, a button appears in the sidebar and the update dialog shows what is new.',
       },
       {
         type: 'ul',
