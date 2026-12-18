@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { api, errorText, onEvent } from '../api'
 import type { UpdateInfo, UpdateProgressEvent } from '../types'
 import { installStep } from '../updateModel'
+import { readDismissed, versionToAnnounce, writeDismissed } from '../updateNoticeModel'
 
 const info = ref<UpdateInfo | null>(null)
 /** The user saw the "connections are open" warning and may now confirm. */
@@ -10,6 +11,10 @@ const progress = ref<UpdateProgressEvent | null>(null)
 const dialogOpen = ref(false)
 const checking = ref(false)
 const checkError = ref('')
+/** The version announced by the notification card ('' = no card). Set by the background check only. */
+const notice = ref('')
+
+const store = typeof localStorage === 'undefined' ? undefined : localStorage
 
 /** Program updates: found in the background at startup or checked by hand in Settings. */
 export function useUpdates() {
@@ -17,6 +22,7 @@ export function useUpdates() {
     const offs = [
       onEvent('update:available', (u) => {
         info.value = u
+        notice.value = versionToAnnounce(u, readDismissed(store))
       }),
       onEvent('update:progress', (p) => {
         progress.value = p
@@ -61,8 +67,15 @@ export function useUpdates() {
     }
   }
 
+  /** Opens the update dialog; the user has now seen the news, so the card does not come back for this version. */
   const open = () => {
     dialogOpen.value = true
+    dismissNotice()
+  }
+  /** "Later": hide the card; it returns only for a newer version. */
+  function dismissNotice() {
+    if (notice.value) writeDismissed(store, notice.value)
+    notice.value = ''
   }
   const close = () => {
     dialogOpen.value = false
@@ -70,5 +83,5 @@ export function useUpdates() {
     if (progress.value?.state === 'error') progress.value = null
   }
 
-  return { info, progress, dialogOpen, checking, checkError, confirming, listen, check, install, open, close }
+  return { info, progress, dialogOpen, checking, checkError, confirming, notice, listen, check, install, open, dismissNotice, close }
 }

@@ -2,23 +2,28 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api'
+import { writeClipboard } from '../clipboard'
+import { useAsk } from '../composables/useAsk'
+import { useContextMenu } from '../composables/useContextMenu'
 import { useHotkeyBindings } from '../composables/useHotkeyBindings'
 import { registerSearch } from '../composables/useSidebarFocus'
 import { useQuickConnect } from '../composables/useQuickConnect'
 import { useServers } from '../composables/useServers'
 import { useSessions } from '../composables/useSessions'
-import { safe } from '../composables/useToasts'
+import { pushToast, safe } from '../composables/useToasts'
 import { useUpdates } from '../composables/useUpdates'
+import { describeReload, diffLists } from '../reloadModel'
+import { addressOf, buildAddMenu, buildServerMenu, toggledTags, type ServerMenuCtx } from '../serverMenuModel'
 import type { ServerView } from '../types'
 import { hue, initials } from '../utils'
 import AppIcon from './AppIcon.vue'
 import ToolIcon from './ToolIcon.vue'
 
-defineEmits<{ edit: []; settings: []; help: [] }>()
+const emit = defineEmits<{ edit: []; add: [what: 'server' | 'route']; settings: []; help: [] }>()
 
 const { t } = useI18n()
 const { titleWith } = useHotkeyBindings()
-const { servers, error, filter, tag, tags, sections, isCollapsed, toggleCollapsed, load, toggleFavorite, onlyMatch } = useServers()
+const { servers, groups, routes, error, filter, tag, tags, sections, isCollapsed, toggleCollapsed, load, toggleFavorite, onlyMatch } = useServers()
 const { openTab, openInSplit } = useSessions()
 const { info, open: openUpdate } = useUpdates()
 const { recent, spec, showRow, showRecent, connectTo, clearRecent } = useQuickConnect()
@@ -56,6 +61,89 @@ function openFolder() {
   void safe(() => api.openConfigDir(), t('sidebar.openFolderFailed'))
 }
 
+// --- reload: always say what happened -------------------------------------------------------------
+const reloading = ref(false)
+
+async function reload() {
+  if (reloading.value) return
+  reloading.value = true
+  const before = { servers: servers.value, groups: groups.value, routes: routes.value } // load() replaces the arrays
+  try {
+    const ok = await load()
+    if (!ok) {
+      if (error.value) pushToast(t('extra.reload.failed'))
+      return
+    }
+    const d = diffLists(before, { servers: servers.value, groups: groups.value, routes: routes.value })
+    pushToast(describeReload(d, servers.value.length, t), 'info')
+  } finally {
+    reloading.value = false
+  }
+}
+
+// --- context menu of a server and the "+" menu -----------------------------------------------------
+const menu = useContextMenu()
+const { confirm, input } = useAsk()
+
+/** Runs a change of one server; the list is re-read afterwards, a failure becomes a toast. */
+async function change(call: () => Promise<void>) {
+  await safe(call, t('extra.menu.failed'))
+  await load()
+}
+
+const menuCtx: ServerMenuCtx = {
+  t: (key, params) => t(key, params ?? {}),
+  get groups() { return groups.value },
+  get allTags() { return tags.value },
+  connect: (s) => openTab(s),
+  openInPane: (s) => openInSplit(s),
+  toggleFavorite: (s) => void toggleFavorite(s),
+  setGroup: (s, g) => void change(() => api.setServerGroup(s.id, g)),
+  toggleTag: (s, x) => void change(() => api.setServerTags(s.id, toggledTags(s, x))),
+  newTag: (s) => void addTag(s),
+  copyAddress: (s) => void copyAddress(s),
+  edit: () => emit('edit'),
+  remove: (s) => void removeServer(s),
+  drill: (entries) => menu.replace(entries),
+}
+
+async function addTag(s: ServerView) {
+  const name = await input({
+    title: t('extra.menu.newTagTitle'), confirm: t('extra.menu.newTagConfirm'), input: { label: t('extra.menu.newTagLabel') },
+  })
+  if (!name) return
+  const known = tags.value.find((x) => x.toLowerCase() === name.toLowerCase()) // keep the spelling already in use
+  void change(() => api.setServerTags(s.id, toggledTags({ ...s, tags: s.tags.filter((x) => x.toLowerCase() !== name.toLowerCase()) }, known ?? name)))
+}
+
+async function copyAddress(s: ServerView) {
+  const text = addressOf(s)
+  if (await writeClipboard(text)) pushToast(t('extra.menu.copied', { text }), 'info')
+  else pushToast(t('extra.copyFailed'))
+}
+
+async function removeServer(s: ServerView) {
+  const ok = await confirm({
+    title: t('extra.menu.deleteTitle', { name: s.name }), text: t('extra.menu.deleteText'), confirm: t('extra.menu.deleteConfirm'), danger: true,
+  })
+  if (ok) await change(() => api.deleteServer(s.id))
+}
+
+function onServerMenu(e: MouseEvent, s: ServerView) {
+  e.preventDefault()
+  let { clientX: x, clientY: y } = e
+  if (x === 0 && y === 0) {
+    // The menu key or Shift+F10: there is no pointer, so open at the row.
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    x = r.left + 24
+    y = r.top + r.height / 2
+  }
+  menu.open(x, y, buildServerMenu(s, menuCtx), s.name)
+}
+
+function onAddMenu(e: MouseEvent) {
+  menu.openBelow(e.currentTarget as HTMLElement, buildAddMenu((k) => t(k), { server: () => emit('add', 'server'), route: () => emit('add', 'route') }), t('extra.menu.add'))
+}
 /** Arrow keys move between servers (across groups); Enter/Space connect. */
 function onRowKey(e: KeyboardEvent, activate: (e: KeyboardEvent) => void) {
   const row = e.currentTarget as HTMLElement
@@ -77,8 +165,9 @@ function onRowKey(e: KeyboardEvent, activate: (e: KeyboardEvent) => void) {
     <header>
       <h1>{{ t('sidebar.title') }}</h1>
       <div class="actions">
+        <button type="button" :title="t('extra.menu.add')" :aria-label="t('extra.menu.add')" aria-haspopup="menu" @click="onAddMenu"><AppIcon name="plus" /></button>
         <button type="button" :title="t('sidebar.edit')" :aria-label="t('sidebar.edit')" @click="$emit('edit')"><AppIcon name="edit" /></button>
-        <button type="button" :title="t('sidebar.reload')" :aria-label="t('sidebar.reload')" @click="load"><AppIcon name="reload" /></button>
+        <button type="button" :title="t('sidebar.reload')" :aria-label="t('sidebar.reload')" :aria-busy="reloading" :disabled="reloading" @click="reload"><AppIcon name="reload" /></button>
         <button type="button" :title="t('sidebar.openFolder')" :aria-label="t('sidebar.openFolder')" @click="openFolder"><AppIcon name="folder" /></button>
         <button type="button" :title="titleWith(t('sidebar.settings'), 'settings.open')" :aria-label="t('sidebar.settings')" @click="$emit('settings')"><AppIcon name="settings" /></button>
         <button type="button" :title="titleWith(t('sidebar.help'), 'help.open')" :aria-label="t('sidebar.help')" @click="$emit('help')"><AppIcon name="help" /></button>
@@ -174,7 +263,7 @@ function onRowKey(e: KeyboardEvent, activate: (e: KeyboardEvent) => void) {
           </button>
         </div>
         <ul v-if="!isCollapsed(sec.key)" role="listbox" :aria-label="sectionTitle(sec.kind, sec.title)">
-          <li v-for="s in sec.servers" :key="sec.key + s.id" class="server" role="presentation">
+          <li v-for="s in sec.servers" :key="sec.key + s.id" class="server" role="presentation" @contextmenu="onServerMenu($event, s)">
             <div
               class="option"
               role="option"
@@ -215,8 +304,8 @@ function onRowKey(e: KeyboardEvent, activate: (e: KeyboardEvent) => void) {
 
 <style scoped>
 aside {
+  flex: none;
   width: 300px;
-  min-width: 240px;
   display: flex;
   flex-direction: column;
   background: var(--panel);
@@ -229,6 +318,7 @@ h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .02em; }
   background: none; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--muted);
 }
 .actions button:hover { background: var(--panel-2); color: var(--text); }
+.actions button:disabled { opacity: .6; cursor: default; }
 .update {
   display: flex; align-items: center; gap: 8px; margin: 4px 14px 8px; padding: 6px 10px;
   background: var(--panel-2); border: 1px solid var(--accent); border-radius: var(--r-sm); color: var(--accent); font-size: 12px;
@@ -239,7 +329,8 @@ h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .02em; }
 .tag:hover { color: var(--text); }
 .tag.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .error { margin: 0 14px 10px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--err-bg); color: var(--err-fg); font-size: 12px; white-space: pre-wrap; }
-.list { flex: 1; margin: 0; padding: 0 8px 12px; overflow-y: auto; }
+/* The scrollbar track is always reserved: rows keep their width whether or not the list scrolls. */
+.list { flex: 1; margin: 0; padding: 0 0 12px 8px; overflow-y: scroll; }
 ul { margin: 0; padding: 0; list-style: none; }
 li.server { position: relative; display: flex; align-items: center; border-radius: var(--r-md); }
 li.server:hover { background: var(--panel-2); }

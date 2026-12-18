@@ -135,6 +135,8 @@ export const en = {
     notes: 'What is new',
     install: 'Install and restart',
     later: 'Later',
+    notice: 'Version {version} is available',
+    view: 'View and install',
     close: 'Close',
     downloading: 'Downloading… {percent}%',
     applying: 'Installing…',

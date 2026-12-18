@@ -22,6 +22,9 @@ import type {
 interface AppBinding {
   Servers(): Promise<Overview>
   SetFavorite(id: string, favorite: boolean): Promise<void>
+  SetServerGroup(id: string, group: string): Promise<void>
+  SetServerTags(id: string, tags: string[]): Promise<void>
+  DeleteServer(id: string): Promise<void>
   SaveSettings(settings: SettingsView): Promise<void>
   EditableConfig(): Promise<EditableConfig>
   RevealPassword(id: string): Promise<string>
@@ -89,6 +92,9 @@ function binding(): AppBinding {
 export const api = {
   servers: () => binding().Servers(),
   setFavorite: (id: string, favorite: boolean) => binding().SetFavorite(id, favorite),
+  setServerGroup: (id: string, group: string) => binding().SetServerGroup(id, group),
+  setServerTags: (id: string, tags: string[]) => binding().SetServerTags(id, tags),
+  deleteServer: (id: string) => binding().DeleteServer(id),
   saveSettings: (settings: SettingsView) => binding().SaveSettings(settings),
   editableConfig: () => binding().EditableConfig(),
   revealPassword: (id: string) => binding().RevealPassword(id),

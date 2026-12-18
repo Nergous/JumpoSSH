@@ -38,8 +38,9 @@ export const enHelpDoc: HelpSection[] = [
         type: 'ul',
         items: [
           'At the top: the **server editor** (pencil), **reload the server list** from disk, **open the settings folder**, **Settings** and **Help** (this window, also %help.open%).',
-          'Below them: the search box, the tag filter and the list of servers, grouped. The **star** next to a server puts it under **Favorites**.',
-          'When a new program version is available, a button with its number appears under the title. It opens the update dialog.',
+          'Below them: the search box, the tag filter and the list of servers, grouped. The **star** next to a server puts it under **Favorites**. **Right click** on a server opens a menu with the common actions (connect, new pane, favorite, group, tags, copy address, edit, delete).',
+          'The **+** button at the top adds a new server or a new route. **Reload** tells you what it found: nothing changed, or what was added, removed or changed.',
+          'When a new program version is found, a card **Version X is available** appears in the top right corner (**View and install** opens the update dialog, **Later** hides it until the next version), and a button with the number stays under the title. The program checks at startup and then every 6 hours, so a window left open for days learns about updates too.',
         ],
       },
       {

@@ -2,6 +2,18 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version comes from the `VERSION` file.
 
+## [1.0.3] - 2026-12-18
+
+### Added
+- Context menu of a server (right click, menu key or Shift+F10): connect, new pane, favorite, group, tags, copy address, edit, delete.
+- The **+** button adds a new server or a new route.
+- The reload button reports the result: nothing changed, or what was added, removed or changed.
+- A notification card appears when an update is found (*View and install* / *Later*); *Later* hides it until the next version.
+- A running program re-checks for updates every 6 hours instead of only at startup.
+
+### Fixed
+- Server rows in the sidebar no longer change width when the list starts or stops scrolling.
+
 ## [1.0.2] - 2026-12-18
 
 ### Changed

@@ -136,6 +136,49 @@ try {
   if (await backup.getByRole('dialog', { name: 'Export servers' }).count()) throw new Error('the export dialog stayed open')
   if (!(await backup.getByRole('dialog', { name: 'Settings' }).count())) throw new Error('Settings closed')
   console.log('ok: export keeps Settings open and reports the result')
+  // Smoke test: a found update raises the card; "Later" hides it for good.
+  const upd = await themed('light')
+  await upd.evaluate(() => window.__emit('update:available', { available: true, current: '1.0.2', version: '1.1.0', notes: '', configured: true, canInstall: true, sessions: 0 }))
+  await upd.getByText('Version 1.1.0 is available').waitFor({ timeout: 3000 })
+  await upd.getByRole('button', { name: 'Later' }).first().click()
+  if (await upd.getByText('Version 1.1.0 is available').count()) throw new Error('the update card did not go away')
+  console.log('ok: update card appears and "Later" hides it')
+  // Smoke tests of the sidebar: stable row width, context menu, tag list, delete, "+" menu, reload message.
+  const side = await themed('light')
+  const optionWidth = () => side.locator('.option').first().evaluate((el) => Math.round(el.getBoundingClientRect().width))
+  const full = await optionWidth() // the whole list scrolls
+  await side.getByRole('searchbox').fill('web-01') // one row: nothing to scroll
+  const short = await optionWidth()
+  await side.getByRole('searchbox').fill('')
+  if (full !== short) throw new Error(`rows change width with the scrollbar: ${full}px with, ${short}px without`)
+  console.log(`ok: row width is stable (${full}px with and without a scrollbar)`)
+
+  await row(side, 'cache-01').click({ button: 'right' })
+  await side.getByRole('menuitem', { name: 'Connect in a new tab' }).waitFor({ timeout: 3000 })
+  await shot(side, 'context-menu')
+  await side.getByRole('menuitem', { name: 'Tags' }).click()
+  await side.getByRole('menuitemcheckbox', { name: 'database' }).click() // adds the tag and closes the menu
+  await side.locator('.option', { hasText: 'cache-01' }).first().locator('.chip', { hasText: 'database' }).waitFor({ timeout: 3000 })
+  console.log('ok: a tag is added from the context menu')
+
+  await row(side, 'cache-01').click({ button: 'right' })
+  await side.getByRole('menuitem', { name: 'Delete…' }).click()
+  await side.getByRole('alertdialog').waitFor({ timeout: 3000 })
+  await side.getByRole('button', { name: 'Delete', exact: true }).click()
+  await side.waitForTimeout(300)
+  if (await side.locator('.option', { hasText: 'cache-01' }).count()) throw new Error('the deleted server is still listed')
+  console.log('ok: a server is deleted after the confirmation')
+
+  await side.getByRole('button', { name: 'Reload the server list' }).click()
+  await side.getByText(/nothing changed/).waitFor({ timeout: 3000 })
+  console.log('ok: reload says that nothing changed')
+
+  await side.getByRole('button', { name: 'Add a server or a route' }).click()
+  await shot(side, 'add-menu')
+  await side.getByRole('menuitem', { name: /New route/ }).click()
+  await side.getByLabel('Route name').waitFor({ timeout: 3000 })
+  if (!(await side.getByLabel('Route name').evaluate((el) => el === document.activeElement))) throw new Error('the new route is not focused')
+  console.log('ok: "+" opens the editor with a new route')
   // 6. Help.
   const help = await themed('dark')
   await help.getByRole('button', { name: 'Help', exact: true }).click()

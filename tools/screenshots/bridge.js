@@ -136,7 +136,12 @@
 
   // --- Go methods -----------------------------------------------------------------------------
   const App = {
-    Servers: async () => overview(),
+    // A copy, like the real bridge (Wails serialises the answer): the page must not share objects with this demo.
+    Servers: async () => JSON.parse(JSON.stringify(overview())),
+    SetFavorite: async (id, favorite) => { const s = servers.find((x) => x.id === id); if (s) s.favorite = favorite },
+    SetServerGroup: async (id, group) => { const s = servers.find((x) => x.id === id); if (s) s.group = group },
+    SetServerTags: async (id, tags) => { const s = servers.find((x) => x.id === id); if (s) s.tags = tags },
+    DeleteServer: async (id) => { const i = servers.findIndex((x) => x.id === id); if (i >= 0) servers.splice(i, 1) },
     EditableConfig: async () => editable(),
     Connect: async (sid, serverId) => {
       const s = servers.find((x) => x.id === serverId) || servers[0]

@@ -129,16 +129,35 @@ func (a *App) startUpdateCheck() {
 	if dir, err := updater.DownloadDir(); err == nil {
 		updater.CleanupDownloads(dir, 24*time.Hour)
 	}
+	if version == "dev" {
+		return
+	}
 	go func() {
-		cfg, err := a.cat.Load()
-		if err != nil || !cfg.Settings.CheckUpdates || version == "dev" {
-			return
-		}
 		time.Sleep(3 * time.Second) // do not compete with the first paint
-		if info, err := a.CheckUpdate(); err == nil && info.Available {
-			a.emit("update:available", info)
+		var announced string
+		for {
+			// The setting is read every round: switching the check off takes effect without a restart.
+			if cfg, err := a.cat.Load(); err == nil && cfg.Settings.CheckUpdates {
+				if info, err := a.CheckUpdate(); err == nil {
+					announceOnce(&announced, info, func(i UpdateInfo) { a.emit("update:available", i) })
+				}
+			}
+			time.Sleep(updateRecheckEvery)
 		}
 	}()
+}
+
+// updateRecheckEvery is how often a running program asks again: a connection manager is often left open
+// for days, and an update found only at startup would never reach it.
+const updateRecheckEvery = 6 * time.Hour
+
+// announceOnce emits an available update unless this very version was announced already.
+func announceOnce(announced *string, info UpdateInfo, emit func(UpdateInfo)) {
+	if !info.Available || info.Version == "" || info.Version == *announced {
+		return
+	}
+	*announced = info.Version
+	emit(info)
 }
 
 // InstallUpdate downloads, verifies and installs the version found by CheckUpdate, then restarts.

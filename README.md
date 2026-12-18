@@ -111,6 +111,11 @@ before it is written; if anything is wrong the file is not touched, and open ses
 
 - **Groups** collapse in the sidebar; **tags** are filtered with one click; the **star** puts a server under
   *Favorites*.
+- **Right click on a server** opens a menu: connect in a new tab, open in a new pane, favorite, move to a group, tags
+  (toggle existing ones or create a new one), copy the address, edit, delete (asks first; the saved password goes with it).
+  The menu key and Shift+F10 work too.
+- The **+** button at the top adds a new server or a new route (jump hosts) in the editor. The **reload** button says what
+  it found: nothing changed, or which servers were added, removed or changed.
 - **Search** matches the name, address, user, tags and group.
 - **Keyboard**: arrow keys move through the list, Enter or Space connects, Shift+click opens the server in a new pane of
   the current tab.
@@ -263,8 +268,10 @@ Settings → **Backup**.
 
 By default the program asks the official address
 `https://github.com/Nergous/JumpoSSH/releases/latest/download/latest.json` (GitHub redirects *latest* to the newest
-published release), so updates work without any setup. This is the only address the program contacts on its own: once
-at startup (switch it off in Settings → **General**) and when you press **Check now**. A mirror or a fork can enter its
+published release), so updates work without any setup. This is the only address the program contacts on its own: at
+startup and then every 6 hours (switch it off in Settings → **General**), and when you press **Check now**. A found
+update shows a card in the corner of the window (*View and install* / *Later*; *Later* hides it until the next version)
+and a button under the title. A mirror or a fork can enter its
 own address in the same place; leaving the field empty brings the official one back. A fork can also change the default
 at build time (`-ldflags "-X jumpossh/internal/app.defaultUpdateURL=https://…"`).
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Line icons drawn as SVG: emoji and symbol glyphs depend on the fonts installed (on Linux
 // they often render as empty boxes), SVG looks the same everywhere and follows currentColor.
-export type IconName = 'edit' | 'reload' | 'folder' | 'settings' | 'key' | 'eye' | 'help'
+export type IconName = 'edit' | 'reload' | 'folder' | 'settings' | 'key' | 'eye' | 'help' | 'plus'
 
 defineProps<{ name: IconName; size?: number }>()
 
@@ -15,6 +15,7 @@ const PATHS: Record<IconName, string[]> = {
   ],
   key: ['M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4'],
   eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z', 'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'],
+  plus: ['M12 5v14', 'M5 12h14'],
   help: ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z', 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3', 'M12 17h.01'],
 }
 </script>

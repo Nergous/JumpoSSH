@@ -37,6 +37,8 @@ watch(
   },
 )
 
+defineExpose({ add })
+
 async function add() {
   const row = newServer()
   props.state.servers.push(row)

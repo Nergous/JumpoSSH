@@ -131,6 +131,8 @@ export const ru: Messages = {
     notes: 'Что нового',
     install: 'Установить и перезапустить',
     later: 'Позже',
+    notice: 'Доступна версия {version}',
+    view: 'Посмотреть и установить',
     close: 'Закрыть',
     downloading: 'Загрузка… {percent}%',
     applying: 'Установка…',

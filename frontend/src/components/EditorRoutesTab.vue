@@ -54,6 +54,8 @@ function usageText(servers: number, groups: number, isDefault: boolean): string 
   return t(isDefault ? 'editor.routes.usageDefault' : 'editor.routes.usage', { servers, groups })
 }
 
+defineExpose({ add })
+
 async function add() {
   const row = newRoute()
   props.state.routes.push(row)

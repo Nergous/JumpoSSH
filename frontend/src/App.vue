@@ -2,7 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppSidebar from './components/AppSidebar.vue'
+import AskDialog from './components/AskDialog.vue'
 import CloseDialog from './components/CloseDialog.vue'
+import ContextMenu from './components/ContextMenu.vue'
 import CloseTabDialog from './components/CloseTabDialog.vue'
 import EditorDialog from './components/EditorDialog.vue'
 import ExportDialog from './components/ExportDialog.vue'
@@ -17,6 +19,8 @@ import TabView from './components/TabView.vue'
 import TitleBar from './components/TitleBar.vue'
 import ToastHost from './components/ToastHost.vue'
 import UpdateDialog from './components/UpdateDialog.vue'
+import UpdateNotice from './components/UpdateNotice.vue'
+import { useAsk } from './composables/useAsk'
 import { useCloseConfirm } from './composables/useCloseConfirm'
 import { useCloseGuard } from './composables/useCloseGuard'
 import { useHotkeyBindings } from './composables/useHotkeyBindings'
@@ -49,6 +53,13 @@ const remoteEdits = useRemoteEdits()
 const openRequests = useOpenRequests()
 
 const editorOpen = ref(false)
+/** What the editor opens with: '' (as it was), a new server or a new route. */
+const editorStart = ref<'' | 'server' | 'route'>('')
+const { current: askRequest } = useAsk()
+function openEditor(start: '' | 'server' | 'route' = '') {
+  editorStart.value = start
+  editorOpen.value = true
+}
 const settingsOpen = ref(false)
 const exportOpen = ref(false)
 const importOpen = ref(false)
@@ -121,7 +132,7 @@ watch(loaded, (ok) => ok && startRestore(), { immediate: true })
     <TitleBar v-if="hasCustomTitleBar" />
     <StorageBanner />
     <div class="body">
-      <AppSidebar @edit="editorOpen = true" @settings="settingsOpen = true" @help="helpOpen = true" />
+      <AppSidebar @edit="openEditor()" @add="openEditor($event)" @settings="settingsOpen = true" @help="helpOpen = true" />
       <main>
         <TabBar />
         <div class="terminals">
@@ -139,7 +150,7 @@ watch(loaded, (ok) => ok && startRestore(), { immediate: true })
       </main>
     </div>
 
-    <EditorDialog v-if="editorOpen" @close="editorOpen = false" @saved="load" />
+    <EditorDialog v-if="editorOpen" :start="editorStart || undefined" @close="editorOpen = false" @saved="load" />
     <SettingsDialog
       v-if="settingsOpen"
       @close="settingsOpen = false"
@@ -162,6 +173,9 @@ watch(loaded, (ok) => ok && startRestore(), { immediate: true })
       @answer="(ok, values) => answer(ok, values)"
     />
     <CloseDialog v-if="closeCount !== null" :count="closeCount" @stay="stay" @confirm="confirmClose" />
+    <UpdateNotice />
+    <AskDialog v-if="askRequest" :request="askRequest" />
+    <ContextMenu />
     <ToastHost />
   </div>
 </template>

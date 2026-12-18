@@ -150,6 +150,42 @@ func (a *App) SetFavorite(id string, favorite bool) error {
 	})
 }
 
+// updateServer changes one server under the catalog lock (so concurrent edits cannot overwrite each other).
+func (a *App) updateServer(id string, change func(*catalog.Server)) error {
+	return a.cat.Update(func(cfg *catalog.Config) error {
+		for i := range cfg.Servers {
+			if cfg.Servers[i].ID == id {
+				change(&cfg.Servers[i])
+				return nil
+			}
+		}
+		return errors.New(i18n.T("app.server_not_found"))
+	})
+}
+
+// SetServerGroup moves a server into a group ("" takes it out of any group). An unknown group is refused.
+func (a *App) SetServerGroup(id, group string) error {
+	return a.updateServer(id, func(s *catalog.Server) { s.Group = group })
+}
+
+// SetServerTags replaces the tags of a server (blank and duplicate tags are dropped).
+func (a *App) SetServerTags(id string, tags []string) error {
+	return a.updateServer(id, func(s *catalog.Server) { s.Tags = tags })
+}
+
+// DeleteServer removes a server together with its saved password. Open sessions are not affected.
+func (a *App) DeleteServer(id string) error {
+	return a.cat.Update(func(cfg *catalog.Config) error {
+		for i := range cfg.Servers {
+			if cfg.Servers[i].ID == id {
+				cfg.Servers = append(cfg.Servers[:i:i], cfg.Servers[i+1:]...)
+				return nil
+			}
+		}
+		return errors.New(i18n.T("app.server_not_found"))
+	})
+}
+
 // SaveSettings stores the preferences (the default route is edited together with the routes).
 func (a *App) SaveSettings(s SettingsView) error {
 	return a.cat.Update(func(cfg *catalog.Config) error {

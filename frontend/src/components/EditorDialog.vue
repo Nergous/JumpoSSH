@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, errorText } from '../api'
 import { useServers } from '../composables/useServers'
@@ -9,6 +9,8 @@ import EditorRoutesTab from './EditorRoutesTab.vue'
 import EditorServersTab from './EditorServersTab.vue'
 import ModalPanel from './ModalPanel.vue'
 
+/** "server" / "route": open with a new empty row of that kind selected (the sidebar's "+" button). */
+const props = defineProps<{ start?: 'server' | 'route' }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 
 const { t } = useI18n()
@@ -28,6 +30,8 @@ const confirmDiscard = ref(false)
 /** The list changed on disk (or in another window) since it was loaded: offer to reload it. */
 const canReload = ref(false)
 const tabButtons = ref<HTMLElement[]>([])
+const serversTab = ref<InstanceType<typeof EditorServersTab>>()
+const routesTab = ref<InstanceType<typeof EditorRoutesTab>>()
 
 const dirty = computed(() => state.value !== null && snapshot(state.value) !== initial.value)
 const issues = computed(() => (state.value ? issueCounts(state.value) : { servers: 0, routes: 0, groups: 0 }))
@@ -42,6 +46,8 @@ async function load() {
     const next = fromDTO(await api.editableConfig())
     initial.value = snapshot(next)
     state.value = next
+    loading.value = false
+    await startRow()
   } catch (e) {
     state.value = null
     loadError.value = `${t('editor.loadFailed')} ${errorText(e)}`
@@ -49,6 +55,25 @@ async function load() {
     loading.value = false
   }
 }
+
+/**
+ * The first load only: the sidebar's "+" opens the editor with a new empty row selected. The change snapshot is taken
+ * after the row is added, so closing the editor without typing anything does not ask to discard changes.
+ */
+async function startRow() {
+  if (!props.start || started) return
+  started = true
+  await nextTick()
+  if (props.start === 'server') {
+    tab.value = 'servers'
+    await serversTab.value?.add()
+  } else {
+    tab.value = 'routes'
+    await routesTab.value?.add()
+  }
+  if (state.value) initial.value = snapshot(state.value)
+}
+let started = false
 
 onMounted(load)
 
@@ -126,10 +151,10 @@ function onTabKey(e: KeyboardEvent, i: number) {
         </div>
         <div class="panels">
           <div v-show="tab === 'servers'" id="editor-panel-servers" class="panel" role="tabpanel" aria-labelledby="editor-tab-servers">
-            <EditorServersTab :state="state" />
+            <EditorServersTab ref="serversTab" :state="state" />
           </div>
           <div v-show="tab === 'routes'" id="editor-panel-routes" class="panel" role="tabpanel" aria-labelledby="editor-tab-routes">
-            <EditorRoutesTab :state="state" />
+            <EditorRoutesTab ref="routesTab" :state="state" />
           </div>
           <div v-show="tab === 'groups'" id="editor-panel-groups" class="panel" role="tabpanel" aria-labelledby="editor-tab-groups">
             <EditorGroupsTab :state="state" />
