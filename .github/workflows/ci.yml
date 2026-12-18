@@ -48,7 +48,7 @@ jobs:
           args: --build-tags desktop,production,webkit2_41
       - name: govulncheck
         if: runner.os == 'Linux'
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -tags desktop,production,webkit2_41 ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -tags desktop,production,webkit2_41 ./...
       - name: npm audit (production dependencies)
         if: runner.os == 'Linux'
         working-directory: frontend
