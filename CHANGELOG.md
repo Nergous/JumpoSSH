@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version comes from the `VERSION` file.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-19
 
 ### Added
 - A tab can be opened in a **separate window**: drag it away from the tab bar (or use the first button on the right of the tab bar). Letting go over another JumpoSSH window moves the tab into it; the button of an extra window returns the tab to the main one. The SSH session keeps running while the tab moves, and the terminal keeps its text, colours and scrollback. There is one main window; closing it ends the program. Closing another window with live connections asks whether to send them back or close them.
