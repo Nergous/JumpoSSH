@@ -80,7 +80,7 @@ func Run(assets fs.FS, icon []byte) error {
 		OnShutdown: a.shutdown,
 	})
 
-	h := &wailsHost{app: app, icon: icon, onDrop: a.filesDropped, wins: map[string]*application.WebviewWindow{}}
+	h := &wailsHost{app: app, icon: icon, onDrop: a.filesDropped, wins: map[string]*application.WebviewWindow{}, focus: map[string]int64{}}
 	a.setHost(h)
 	main := h.newWindow(windowSpec{Name: mainWindow, Title: "JumpoSSH", Width: 1180, Height: 740})
 	// With open sessions the window is not closed here: the frontend shows its own dialog and
@@ -104,8 +104,10 @@ type wailsHost struct {
 	icon   []byte
 	onDrop func(window string, paths []string, target *application.DropTargetDetails)
 
-	mu   sync.Mutex
-	wins map[string]*application.WebviewWindow
+	mu    sync.Mutex
+	wins  map[string]*application.WebviewWindow
+	focus map[string]int64 // window -> when it last got the focus
+	seq   int64
 }
 
 // newWindow creates a window and makes it show up once its page is running.
@@ -134,9 +136,18 @@ func (h *wailsHost) newWindow(spec windowSpec) *application.WebviewWindow {
 		EnableFileDrop: true,
 		Linux:          application.LinuxWindow{Icon: h.icon},
 	})
+	if spec.Placed {
+		win.SetPosition(spec.X, spec.Y)
+	}
 	h.mu.Lock()
 	h.wins[spec.Name] = win
 	h.mu.Unlock()
+	win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) {
+		h.mu.Lock()
+		h.seq++
+		h.focus[spec.Name] = h.seq
+		h.mu.Unlock()
+	})
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { win.Show() })
 	win.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
 		h.onDrop(spec.Name, e.Context().DroppedFiles(), e.Context().DropTargetDetails())
@@ -174,6 +185,23 @@ func (h *wailsHost) openWindow(spec windowSpec, canClose func() bool) error {
 		h.mu.Unlock()
 	})
 	return nil
+}
+
+func (h *wailsHost) windows() []windowInfo {
+	h.mu.Lock()
+	wins := make(map[string]*application.WebviewWindow, len(h.wins))
+	order := make(map[string]int64, len(h.wins))
+	for name, w := range h.wins {
+		wins[name] = w
+		order[name] = h.focus[name]
+	}
+	h.mu.Unlock()
+	list := make([]windowInfo, 0, len(wins))
+	for name, w := range wins {
+		b := w.Bounds()
+		list = append(list, windowInfo{Name: name, X: b.X, Y: b.Y, Width: b.Width, Height: b.Height, Minimised: w.IsMinimised(), Order: order[name]})
+	}
+	return list
 }
 
 func (h *wailsHost) closeWindow(name string) {

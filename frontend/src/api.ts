@@ -64,9 +64,10 @@ interface AppBinding {
   InstallUpdate(force: boolean): Promise<void>
   HoldSessions(sids: string[]): Promise<void>
   ReleaseSessions(sids: string[]): Promise<void>
-  DetachTab(payload: string, sids: string[], title: string): Promise<string>
+  DetachTab(payload: string, sids: string[], title: string, at: DropPoint | null): Promise<string>
   TakeDetached(window: string): Promise<string>
-  AdoptTab(payload: string): Promise<void>
+  DropTarget(from: string, dx: number, dy: number): Promise<DropPoint>
+  AdoptTab(window: string, payload: string): Promise<void>
   CloseWindow(window: string): Promise<void>
 }
 
@@ -135,12 +136,14 @@ export const api = {
   holdSessions: (sids: string[]) => binding().HoldSessions(sids),
   /** Lets the output of held sessions flow again, to the window that shows them. */
   releaseSessions: (sids: string[]) => binding().ReleaseSessions(sids),
-  /** Opens a window for a tab (payload: see tabTransfer.ts); returns the window's name. */
-  detachTab: (payload: string, sids: string[], title: string) => binding().DetachTab(payload, sids, title),
+  /** Opens a window for a tab (payload: see tabTransfer.ts), at the point when given; returns the window's name. */
+  detachTab: (payload: string, sids: string[], title: string, at: DropPoint | null = null) => binding().DetachTab(payload, sids, title, at),
   /** What a new window was opened for (once); empty when nothing. */
   takeDetached: (window: string) => binding().TakeDetached(window),
-  /** Sends a tab back to the main window (it receives the 	ab:adopt event). */
-  adoptTab: (payload: string) => binding().AdoptTab(payload),
+  /** Where a tab was let go: the screen point (pointer relative to the corner of window `from`) and the other window there. */
+  dropTarget: (from: string, dx: number, dy: number) => binding().DropTarget(from, dx, dy),
+  /** Sends a tab to an open window; it receives the "tab:adopt" event. */
+  adoptTab: (window: string, payload: string) => binding().AdoptTab(window, payload),
   /** Closes an extra window without asking again. */
   closeWindow: (window: string) => binding().CloseWindow(window),
 }
@@ -185,6 +188,13 @@ export function onFileDrop(callback: FileDropHandler): () => void {
   }
 }
 
+/** A place on the screen and the window (other than the asking one) that is there; window is empty over the desktop. */
+export interface DropPoint {
+  window: string
+  x: number
+  y: number
+}
+
 /** Files dropped on the window (only those on an element with `data-file-drop-target` arrive). */
 export interface FilesDroppedEvent {
   paths: string[]
@@ -208,8 +218,8 @@ export interface AppEvents {
   'update:available': UpdateInfo
   'update:progress': UpdateProgressEvent
   'files:dropped': FilesDroppedEvent
-  /** A tab comes back to the main window (the payload is a TabPayload as JSON). */
-  'tab:adopt': string
+  /** A tab is handed to a window (the payload is a TabPayload as JSON). */
+  'tab:adopt': { window: string; payload: string }
   /** The user tried to close an extra window; its page decides (it asks when connections are open). */
   'window:close-request': { window: string }
 }

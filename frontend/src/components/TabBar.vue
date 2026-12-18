@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useCloseConfirm } from '../composables/useCloseConfirm'
 import { useHotkeyBindings } from '../composables/useHotkeyBindings'
 import { useNow } from '../composables/useNow'
+import { useTabDrag } from '../composables/useTabDrag'
 import { useTabWindows } from '../composables/useTabWindows'
 import { isMainWindow } from '../windowRole'
 import { MAX_PANES, secondsUntil, useSessions, type Tab } from '../composables/useSessions'
@@ -18,6 +19,8 @@ const { requestCloseTab } = useCloseConfirm()
 const { titleWith } = useHotkeyBindings()
 const transfers = useTransfers()
 const windows = useTabWindows()
+const barEl = ref<HTMLElement>()
+const tabDrag = useTabDrag(barEl, (tab, dx, dy) => void windows.dropTab(tab, dx, dy))
 const now = useNow()
 
 const canSplit = computed(() => !!active.value && active.value.panes.length < MAX_PANES)
@@ -61,13 +64,13 @@ function tabLabel(tab: Tab): string {
 </script>
 
 <template>
-  <div class="tabbar">
+  <div ref="barEl" class="tabbar">
     <div class="tabs" role="tablist" :aria-label="t('tabs.list')">
       <div
         v-for="(tab, i) in tabs"
         :key="tab.key"
         class="tab"
-        :class="[status(tab), { active: tab.key === activeKey }]"
+        :class="[status(tab), { active: tab.key === activeKey, lifted: tabDrag.drag.value?.tab === tab }]"
         role="presentation"
         @auxclick.middle.prevent="requestCloseTab(tab)"
       >
@@ -79,7 +82,11 @@ function tabLabel(tab: Tab): string {
           :aria-selected="tab.key === activeKey"
           :tabindex="tab.key === activeKey ? 0 : -1"
           :title="tabLabel(tab)"
-          @click="activate(tab)"
+          @click="!tabDrag.swallowClick() && activate(tab)"
+          @pointerdown="tabDrag.down($event, tab)"
+          @pointermove="tabDrag.move"
+          @pointerup="tabDrag.up"
+          @pointercancel="tabDrag.cancel"
           @keydown="onTabKey($event, i)"
         >
           <span class="dot" aria-hidden="true" />
@@ -141,6 +148,10 @@ function tabLabel(tab: Tab): string {
         </button>
       </template>
     </div>
+    <!-- Follows the pointer while a tab is dragged; it is highlighted once letting go would open a window. -->
+    <div v-if="tabDrag.drag.value" class="ghost" :class="{ torn: tabDrag.drag.value.torn }" :style="{ left: tabDrag.drag.value.x + 14 + 'px', top: tabDrag.drag.value.y + 14 + 'px' }" aria-hidden="true">
+      {{ tabDrag.drag.value.tab.panes[0]?.server.name }}
+    </div>
   </div>
 </template>
 
@@ -148,12 +159,17 @@ function tabLabel(tab: Tab): string {
 .tabbar { position: relative; display: flex; align-items: center; min-height: 40px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .tabs { flex: 1; min-width: 0; display: flex; gap: 4px; align-items: center; padding: 6px 8px; overflow-x: auto; }
 .tab {
+  animation: tab-in .18s var(--ease-out);
   display: flex; align-items: center; gap: 2px; padding-right: 4px;
   border: 1px solid transparent; border-radius: var(--r-md); color: var(--muted); white-space: nowrap;
 }
+.tab { transition: background-color .14s ease, color .14s ease, border-color .14s ease, box-shadow .14s ease, opacity .14s ease; }
 .tab:hover { background: var(--panel-2); color: var(--text); }
 .tab.active { background: var(--tab-active-bg); border-color: var(--line); box-shadow: var(--tab-shadow); color: var(--text); }
-.label { display: flex; align-items: center; gap: 8px; padding: 5px 4px 5px 12px; background: none; border: none; border-radius: var(--r-md); color: inherit; }
+.label { display: flex; align-items: center; gap: 8px; padding: 5px 4px 5px 12px; background: none; border: none; border-radius: var(--r-md); color: inherit; touch-action: none; }
+.tab.lifted { opacity: .55; }
+.ghost { position: fixed; z-index: 40; max-width: 260px; padding: 5px 12px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.ghost.torn { border-color: var(--accent); color: var(--text); }
 .label:focus-visible { outline-offset: -2px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .connecting .dot { background: var(--warn); }

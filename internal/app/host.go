@@ -23,6 +23,8 @@ type host interface {
 	closeWindow(name string)
 	// focusWindow brings a window to the front.
 	focusWindow(name string)
+	// windows lists the open windows with their place on the screen.
+	windows() []windowInfo
 	// quit ends the program.
 	quit()
 	// openFile asks for one file ("" when cancelled).
@@ -43,6 +45,18 @@ type windowSpec struct {
 	Title  string
 	Width  int
 	Height int
+	// Placed puts the window at X, Y (device-independent pixels of the whole screen); otherwise the system chooses.
+	Placed bool
+	X, Y   int
+}
+
+// windowInfo is an open window and where it is. Order grows with every time the window got the focus.
+type windowInfo struct {
+	Name          string
+	X, Y          int
+	Width, Height int
+	Minimised     bool
+	Order         int64
 }
 
 // mainWindow is the name of the window the program starts with.

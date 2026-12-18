@@ -14,6 +14,7 @@ type fakeHost struct {
 	focused  []string
 	canClose map[string]func() bool
 	openErr  error
+	list     []windowInfo
 }
 
 func newFakeHost() *fakeHost { return &fakeHost{canClose: map[string]func() bool{}} }
@@ -42,6 +43,7 @@ func (f *fakeHost) closeWindow(n string) {
 		can()
 	}
 }
+func (f *fakeHost) windows() []windowInfo { return f.list }
 func (f *fakeHost) focusWindow(n string) {
 	f.mu.Lock()
 	f.focused = append(f.focused, n)
@@ -71,7 +73,7 @@ func windowTestApp(t *testing.T) (*App, *fakeHost, *[]string) {
 
 func TestDetachOpensAWindowThatTakesItsTabOnce(t *testing.T) {
 	a, h, _ := windowTestApp(t)
-	name, err := a.DetachTab(`{"tab":1}`, nil, "web-01")
+	name, err := a.DetachTab(`{"tab":1}`, nil, "web-01", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,8 +93,8 @@ func TestDetachOpensAWindowThatTakesItsTabOnce(t *testing.T) {
 
 func TestEachDetachedWindowHasItsOwnName(t *testing.T) {
 	a, _, _ := windowTestApp(t)
-	n1, _ := a.DetachTab("a", nil, "")
-	n2, _ := a.DetachTab("b", nil, "")
+	n1, _ := a.DetachTab("a", nil, "", nil)
+	n2, _ := a.DetachTab("b", nil, "", nil)
 	if n1 == n2 {
 		t.Fatalf("both windows are called %q", n1)
 	}
@@ -101,7 +103,7 @@ func TestEachDetachedWindowHasItsOwnName(t *testing.T) {
 func TestDetachFailureLeavesNothingPending(t *testing.T) {
 	a, h, _ := windowTestApp(t)
 	h.openErr = errors.New("no memory")
-	if _, err := a.DetachTab("x", nil, ""); err == nil {
+	if _, err := a.DetachTab("x", nil, "", nil); err == nil {
 		t.Fatal("expected the error of the window system")
 	}
 	a.win.mu.Lock()
@@ -114,14 +116,14 @@ func TestDetachFailureLeavesNothingPending(t *testing.T) {
 
 func TestDetachWithoutWindowSystemFails(t *testing.T) {
 	a, _ := testApp(t)
-	if _, err := a.DetachTab("x", nil, ""); !errors.Is(err, errNoWindow) {
+	if _, err := a.DetachTab("x", nil, "", nil); !errors.Is(err, errNoWindow) {
 		t.Fatalf("got %v", err)
 	}
 }
 
 func TestClosingAnExtraWindowAsksTheFrontendFirst(t *testing.T) {
 	a, h, events := windowTestApp(t)
-	name, _ := a.DetachTab("x", nil, "")
+	name, _ := a.DetachTab("x", nil, "", nil)
 	a.TakeDetached(name)
 	if h.canClose[name]() {
 		t.Fatal("the window closed although its connections were never asked about")
@@ -144,7 +146,7 @@ func TestClosingAnExtraWindowAsksTheFrontendFirst(t *testing.T) {
 
 func TestAWindowClosedBeforeItTookItsTabIsClosedWithoutAsking(t *testing.T) {
 	a, h, _ := windowTestApp(t)
-	name, _ := a.DetachTab("x", nil, "")
+	name, _ := a.DetachTab("x", nil, "", nil)
 	if !h.canClose[name]() {
 		t.Fatal("a window without a tab has nobody to ask")
 	}
@@ -155,7 +157,7 @@ func TestAWindowClosedBeforeItTookItsTabIsClosedWithoutAsking(t *testing.T) {
 
 func TestQuitClosesEveryWindowWithoutAsking(t *testing.T) {
 	a, h, _ := windowTestApp(t)
-	name, _ := a.DetachTab("x", nil, "")
+	name, _ := a.DetachTab("x", nil, "", nil)
 	a.TakeDetached(name)
 	a.forceQuit.Store(true)
 	if !h.canClose[name]() {
@@ -175,19 +177,88 @@ func TestOnlyExtraWindowsCanBeClosedFromTheFrontend(t *testing.T) {
 	}
 }
 
-func TestAdoptSendsTheTabToTheMainWindow(t *testing.T) {
+func TestAdoptSendsTheTabToTheNamedWindow(t *testing.T) {
 	a, h, events := windowTestApp(t)
-	if err := a.AdoptTab("{}"); err != nil {
+	h.list = []windowInfo{{Name: "main"}, {Name: "w-1"}}
+	if err := a.AdoptTab("w-1", "{}"); err != nil {
 		t.Fatal(err)
 	}
-	if len(*events) != 1 || (*events)[0] != "tab:adopt" {
+	if len(*events) != 1 || (*events)[0] != "tab:adopt:w-1" {
 		t.Fatalf("events %v", *events)
 	}
-	if len(h.focused) != 1 || h.focused[0] != mainWindow {
+	if len(h.focused) != 1 || h.focused[0] != "w-1" {
 		t.Fatalf("focused %v", h.focused)
+	}
+	if err := a.AdoptTab("w-9", "{}"); err == nil {
+		t.Fatal("a window that is not open cannot take a tab")
 	}
 }
 
+func TestDetachCanPlaceTheNewWindowAtThePointer(t *testing.T) {
+	a, h, _ := windowTestApp(t)
+	if _, err := a.DetachTab("x", nil, "", &DropPoint{X: 500, Y: 300}); err != nil {
+		t.Fatal(err)
+	}
+	s := h.opened[0]
+	if !s.Placed || s.X != 440 || s.Y != 252 {
+		t.Fatalf("spec %+v", s)
+	}
+	if _, err := a.DetachTab("y", nil, "", &DropPoint{X: 10, Y: 5}); err != nil {
+		t.Fatal(err)
+	}
+	if s := h.opened[1]; s.Y != 0 {
+		t.Fatalf("the window must not start above the screen: %+v", s)
+	}
+	if _, err := a.DetachTab("z", nil, "", nil); err != nil {
+		t.Fatal(err)
+	}
+	if h.opened[2].Placed {
+		t.Fatal("without a point the system chooses the place")
+	}
+}
+
+func TestDropTargetFindsTheWindowUnderThePointer(t *testing.T) {
+	a, h, _ := windowTestApp(t)
+	h.list = []windowInfo{
+		{Name: "main", X: 100, Y: 100, Width: 1000, Height: 700, Order: 1},
+		{Name: "w-1", X: 1200, Y: 100, Width: 500, Height: 400, Order: 2},
+	}
+	p, err := a.DropTarget("w-1", -400, 50) // screen (800, 150): over main
+	if err != nil || p.Window != "main" || p.X != 800 || p.Y != 150 {
+		t.Fatalf("got %+v %v", p, err)
+	}
+	p, _ = a.DropTarget("main", 1300, 100) // screen (1400, 200): over w-1
+	if p.Window != "w-1" {
+		t.Fatalf("got %+v", p)
+	}
+	p, _ = a.DropTarget("main", 1700, 100) // screen (1800, 200): nothing
+	if p.Window != "" || p.X != 1800 {
+		t.Fatalf("got %+v", p)
+	}
+	if _, err := a.DropTarget("w-7", 0, 0); err == nil {
+		t.Fatal("an unknown source window must be refused")
+	}
+}
+
+func TestPickWindowSkipsTheSourceMinimisedAndPrefersTheLatestFocus(t *testing.T) {
+	list := []windowInfo{
+		{Name: "a", X: 0, Y: 0, Width: 100, Height: 100, Order: 5},
+		{Name: "b", X: 50, Y: 50, Width: 100, Height: 100, Order: 9},
+		{Name: "c", X: 50, Y: 50, Width: 100, Height: 100, Order: 20, Minimised: true},
+	}
+	if got := pickWindow(list, "", 60, 60); got != "b" {
+		t.Fatalf("overlap: got %q", got)
+	}
+	if got := pickWindow(list, "b", 60, 60); got != "a" {
+		t.Fatalf("source excluded: got %q", got)
+	}
+	if got := pickWindow(list, "", 150, 150); got != "" {
+		t.Fatalf("the right and bottom edges are outside: got %q", got)
+	}
+	if got := pickWindow(list, "", 10, 10); got != "a" {
+		t.Fatalf("got %q", got)
+	}
+}
 func TestDroppedFilesSayWhichWindowTheyCameFrom(t *testing.T) {
 	a, _, events := windowTestApp(t)
 	a.filesDropped("w-2", []string{`C:\a.txt`}, nil)

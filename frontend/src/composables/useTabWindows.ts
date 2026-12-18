@@ -1,9 +1,9 @@
 import { computed, nextTick, ref, watch } from 'vue'
-import { api, errorText, onEvent } from '../api'
+import { api, errorText, onEvent, type DropPoint } from '../api'
 import { t } from '../i18n'
 import { markSeveralWindows } from '../ownership'
 import { parseTabPayload, sessionsOf } from '../tabTransfer'
-import { isMainWindow, windowName } from '../windowRole'
+import { isMainWindow, ownWindow, windowName } from '../windowRole'
 import { movable, useSessions, type Tab } from './useSessions'
 import { pushToast } from './useToasts'
 import { useTransfers } from './useTransfers'
@@ -51,16 +51,36 @@ export function useTabWindows() {
   }
 
   /** Main window: shows the tab in a window of its own. */
-  async function popOut(tab: Tab): Promise<boolean> {
+  async function popOut(tab: Tab, at: DropPoint | null = null): Promise<boolean> {
     const title = tab.panes[0]?.server.name ?? ''
-    const ok = await handOver(tab, (payload, sids) => api.detachTab(payload, sids, title))
+    const ok = await handOver(tab, (payload, sids) => api.detachTab(payload, sids, title, at))
     if (ok) markSeveralWindows()
     return ok
   }
 
-  /** Extra window: sends the tab back to the main window; this window then closes itself (it has no tabs). */
-  function popIn(tab: Tab): Promise<boolean> {
-    return handOver(tab, (payload) => api.adoptTab(payload))
+  /** Sends the tab to another open window (the main one by default); a window left without tabs closes itself. */
+  async function popIn(tab: Tab, window = 'main'): Promise<boolean> {
+    const ok = await handOver(tab, (payload) => api.adoptTab(window, payload))
+    if (ok) markSeveralWindows()
+    return ok
+  }
+
+  /**
+   * The tab was let go at (dx, dy), relative to the corner of this window (the pointer may be outside it): over another
+   * window the tab joins it, anywhere else it gets a window of its own there.
+   */
+  async function dropTab(tab: Tab, dx: number, dy: number): Promise<boolean> {
+    let target: DropPoint
+    try {
+      target = await api.dropTarget(ownWindow, Math.round(dx), Math.round(dy))
+    } catch (e) {
+      pushToast(errorText(e))
+      return false
+    }
+    if (target.window) return popIn(tab, target.window)
+    // The only tab of an extra window already is in a window of its own.
+    if (!isMainWindow && sessions.tabs.value.length === 1) return false
+    return popOut(tab, target)
   }
 
   /** Extra window, at start: takes the tab it was opened for and goes on with its sessions. */
@@ -84,10 +104,10 @@ export function useTabWindows() {
     if (sids.length) await api.releaseSessions(sids).catch((e) => pushToast(errorText(e)))
   }
 
-  /** Main window: a tab comes back from an extra window. */
-  function adopt(text: string) {
-    if (!isMainWindow) return
-    const payload = parseTabPayload(text)
+  /** A tab was handed to this window (from the main window or from an extra one). */
+  function adopt(m: { window: string; payload: string }) {
+    if (m.window !== ownWindow) return
+    const payload = parseTabPayload(m.payload)
     if (!payload) {
       pushToast(t('windows.badTab'))
       return
@@ -143,5 +163,5 @@ export function useTabWindows() {
     }
   }
 
-  return { closeAsk, busy, popOut, popIn, claim, listen, requestClose, closeAndDisconnect, returnAll, liveSessions }
+  return { closeAsk, busy, popOut, popIn, dropTab, claim, listen, requestClose, closeAndDisconnect, returnAll, liveSessions }
 }
