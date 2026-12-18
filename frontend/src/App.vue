@@ -1,0 +1,175 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AppSidebar from './components/AppSidebar.vue'
+import CloseDialog from './components/CloseDialog.vue'
+import CloseTabDialog from './components/CloseTabDialog.vue'
+import EditorDialog from './components/EditorDialog.vue'
+import ExportDialog from './components/ExportDialog.vue'
+import HelpDialog from './components/HelpDialog.vue'
+import ImportDialog from './components/ImportDialog.vue'
+import PromptDialog from './components/PromptDialog.vue'
+import RestoreDialog from './components/RestoreDialog.vue'
+import SettingsDialog from './components/SettingsDialog.vue'
+import StorageBanner from './components/StorageBanner.vue'
+import TabBar from './components/TabBar.vue'
+import TabView from './components/TabView.vue'
+import TitleBar from './components/TitleBar.vue'
+import ToastHost from './components/ToastHost.vue'
+import UpdateDialog from './components/UpdateDialog.vue'
+import { useCloseConfirm } from './composables/useCloseConfirm'
+import { useCloseGuard } from './composables/useCloseGuard'
+import { useHotkeyBindings } from './composables/useHotkeyBindings'
+import { useHotkeys } from './composables/useHotkeys'
+import { initLanguage } from './composables/useLanguage'
+import { useOpenRequests } from './composables/useOpenRequests'
+import { usePrompts } from './composables/usePrompts'
+import { useRemoteEdits } from './composables/useRemoteEdits'
+import { useServers } from './composables/useServers'
+import { useSessionRestore } from './composables/useSessionRestore'
+import { useSessions } from './composables/useSessions'
+import { focusSearch } from './composables/useSidebarFocus'
+import { pushToast } from './composables/useToasts'
+import { useTransfers } from './composables/useTransfers'
+import { useUpdates } from './composables/useUpdates'
+import { DIGITS } from './hotkeys'
+import { hasCustomTitleBar } from './platform'
+import { errorText } from './utils'
+
+const { t } = useI18n()
+const { tabs, active, activeKey, listen: listenSessions, activateNumber, cycleTab, focusNeighbor, split, toggleFiles } = useSessions()
+const { current: prompt, error: promptError, busy: promptBusy, listen: listenPrompts, answer } = usePrompts()
+const { pending: closeCount, listen: listenClose, stay, confirm: confirmClose } = useCloseGuard()
+const { dialogOpen: updateOpen, listen: listenUpdates, close: closeUpdate, open: openUpdate } = useUpdates()
+const { load, loaded } = useServers()
+const { request: closeRequest, requestCloseTab, confirm: confirmCloseTab, cancel: cancelCloseTab } = useCloseConfirm()
+const { offer: restoreOffer, start: startRestore, accept: acceptRestore, discard: discardRestore, flush: flushLayout } = useSessionRestore()
+const transfers = useTransfers()
+const remoteEdits = useRemoteEdits()
+const openRequests = useOpenRequests()
+
+const editorOpen = ref(false)
+const settingsOpen = ref(false)
+const exportOpen = ref(false)
+const importOpen = ref(false)
+const helpOpen = ref(false)
+
+const { keyText } = useHotkeyBindings()
+/** The copy / paste hint of the empty screen, quoting the current hotkeys; hidden when both are removed. */
+const clipboardHint = computed(() => {
+  const copy = keyText('clipboard.copy')
+  const paste = keyText('clipboard.paste')
+  return copy || paste ? t('main.clipboardHint', { copy: copy || t('keys.none'), paste: paste || t('keys.none') }) : ''
+})
+
+const closeName = computed(() => closeRequest.value?.pane?.server.name ?? closeRequest.value?.tab.panes[0]?.server.name ?? '')
+const restoreTabs = computed(() => restoreOffer.value?.layout.tabs.length ?? 0)
+const restorePanes = computed(() => restoreOffer.value?.layout.tabs.reduce((n, x) => n + x.panes.length, 0) ?? 0)
+
+useHotkeys({
+  ...Object.fromEntries(DIGITS.map((n) => [`tab.goto.${n}`, () => activateNumber(n)])),
+  'tab.next': () => cycleTab(1),
+  'tab.next.alt': () => cycleTab(1),
+  'tab.prev': () => cycleTab(-1),
+  'tab.prev.alt': () => cycleTab(-1),
+  'search.focus': () => void focusSearch(),
+  'tab.close': () => active.value && requestCloseTab(active.value),
+  'pane.left': () => void focusNeighbor('left'),
+  'pane.right': () => void focusNeighbor('right'),
+  'pane.up': () => void focusNeighbor('up'),
+  'pane.down': () => void focusNeighbor('down'),
+  'split.right': () => void split('row'),
+  'split.down': () => void split('column'),
+  'files.toggle': () => active.value && toggleFiles(active.value),
+  'settings.open': () => (settingsOpen.value = true),
+  'help.open': () => (helpOpen.value = true),
+})
+
+/** Subscribes to one kind of Go events; a missing Wails runtime (plain browser) is reported, not fatal. */
+function tryListen(fn: () => () => void): () => void {
+  try {
+    return fn()
+  } catch (e) {
+    pushToast(errorText(e))
+    return () => {}
+  }
+}
+
+/** The window is going away: write the tab layout now instead of after the debounce. */
+const onUnload = () => void flushLayout()
+
+let stop: Array<() => void> = []
+onMounted(async () => {
+  // All listeners are in place before initLanguage: Go sends a queued "open this server" request right after it.
+  stop = [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, openRequests.listen].map(tryListen)
+  // Go must know the language before it produces any text (list errors, prompts).
+  await initLanguage()
+  void load()
+  window.addEventListener('beforeunload', onUnload)
+})
+onBeforeUnmount(() => {
+  stop.forEach((off) => off())
+  window.removeEventListener('beforeunload', onUnload)
+})
+
+// Once the list is known, offer to bring the previous tabs back.
+watch(loaded, (ok) => ok && startRestore(), { immediate: true })
+</script>
+
+<template>
+  <div class="app">
+    <TitleBar v-if="hasCustomTitleBar" />
+    <StorageBanner />
+    <div class="body">
+      <AppSidebar @edit="editorOpen = true" @settings="settingsOpen = true" @help="helpOpen = true" />
+      <main>
+        <TabBar />
+        <div class="terminals">
+          <TabView v-for="tab in tabs" :key="tab.key" :tab="tab" :visible="tab.key === activeKey" />
+          <div v-if="tabs.length === 0" class="empty">
+            <div>
+              <div class="big">{{ t('main.pick') }}</div>
+              <div>
+                {{ t('main.tabsHint') }}<br>
+                <template v-if="clipboardHint">{{ clipboardHint }}</template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <EditorDialog v-if="editorOpen" @close="editorOpen = false" @saved="load" />
+    <SettingsDialog
+      v-if="settingsOpen"
+      @close="settingsOpen = false"
+      @export="((settingsOpen = false), (exportOpen = true))"
+      @import="((settingsOpen = false), (importOpen = true))"
+      @update="((settingsOpen = false), openUpdate())"
+    />
+    <HelpDialog v-if="helpOpen" @close="helpOpen = false" />
+    <ExportDialog v-if="exportOpen" @close="exportOpen = false" />
+    <ImportDialog v-if="importOpen" @close="importOpen = false" @imported="load" />
+    <UpdateDialog v-if="updateOpen" @close="closeUpdate" />
+    <RestoreDialog v-if="restoreOffer" :tabs="restoreTabs" :panes="restorePanes" :skipped="restoreOffer.skipped" @restore="acceptRestore" @discard="discardRestore" />
+    <CloseTabDialog v-if="closeRequest" :request="closeRequest" :name="closeName" @cancel="cancelCloseTab" @confirm="confirmCloseTab" />
+    <PromptDialog
+      v-if="prompt"
+      :key="prompt.id"
+      :prompt="prompt"
+      :error="promptError"
+      :busy="promptBusy"
+      @answer="(ok, values) => answer(ok, values)"
+    />
+    <CloseDialog v-if="closeCount !== null" :count="closeCount" @stay="stay" @confirm="confirmClose" />
+    <ToastHost />
+  </div>
+</template>
+<style scoped>
+.app { display: flex; flex-direction: column; height: 100%; }
+.body { flex: 1; min-height: 0; display: flex; }
+main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.terminals { flex: 1; position: relative; min-height: 0; background: var(--term-bg); }
+.empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); text-align: center; }
+.big { margin-bottom: 8px; color: var(--text); font-size: 18px; }
+</style>

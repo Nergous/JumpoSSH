@@ -1,0 +1,278 @@
+// Shapes exchanged with the Go side (config_api.go, sftp_api.go, update_api.go). Field names follow the json tags there.
+
+// --- server list (what the sidebar sees; no passwords) ---------------------------------
+
+export interface ServerView {
+  id: string
+  name: string
+  host: string
+  user: string
+  port: number
+  hasPassword: boolean
+  /** Group ID or "". */
+  group: string
+  tags: string[]
+  favorite: boolean
+  /** Name of the route in use, "" for a direct connection. */
+  routeName: string
+}
+
+export interface GroupView {
+  id: string
+  name: string
+  /** "" = inherit, "direct" or a route ID. */
+  route: string
+}
+
+export interface HopView {
+  host: string
+  user: string
+  port: number
+}
+
+export interface RouteView {
+  id: string
+  name: string
+  hops: HopView[]
+}
+
+export interface SettingsView {
+  /** Route ID or "". */
+  defaultRoute: string
+  autoReconnect: boolean
+  updateUrl: string
+  checkUpdates: boolean
+}
+
+export interface Overview {
+  dir: string
+  error: string
+  version: string
+  /** Where passwords live: the system credential store or (when there is none) the file. */
+  storage: 'system' | 'file'
+  /** Why the passwords are in the file: "" (no reason: system store in use), "env" or "unavailable". */
+  storageReason: string
+  /** Details of the failure when the system credential store is unavailable (shown with storage "file"). */
+  storageError: string
+  servers: ServerView[]
+  groups: GroupView[]
+  routes: RouteView[]
+  settings: SettingsView
+}
+
+// --- editor ------------------------------------------------------------------------------
+
+export type AuthMode = '' | 'password' | 'key'
+export type PasswordAction = 'keep' | 'set' | 'clear'
+
+/** A login (server or jump host) of the editor. The saved password is never sent: only hasPassword. */
+export interface EndpointDTO {
+  /** "" for a new row. */
+  id: string
+  host: string
+  user: string
+  port: number
+  auth: AuthMode
+  keyPath: string
+  hasPassword: boolean
+  password: string
+  passwordAction: PasswordAction
+}
+
+export interface ServerDTO extends EndpointDTO {
+  name: string
+  group: string
+  tags: string[]
+  favorite: boolean
+  /** "" = inherit (group, then default), "direct" or a route ID. */
+  route: string
+}
+
+export interface RouteDTO {
+  /** Chosen by the editor for new routes (groups and servers refer to it). */
+  id: string
+  name: string
+  hops: EndpointDTO[]
+}
+
+export interface GroupDTO {
+  /** Chosen by the editor for new groups. */
+  id: string
+  name: string
+  route: string
+}
+
+export interface EditableConfig {
+  servers: ServerDTO[]
+  groups: GroupDTO[]
+  routes: RouteDTO[]
+  /** Route ID or "". */
+  defaultRoute: string
+  /** Version of the stored list this copy was read from; pass it back unchanged in SaveConfig. */
+  revision: string
+}
+
+// --- export / import -------------------------------------------------------------------
+
+export interface ImportInfo {
+  cancelled: boolean
+  path: string
+  encrypted: boolean
+  /** Counts are known only for files that are not encrypted. */
+  servers: number
+  routes: number
+  /** Problems met while converting (ssh config import); a list or just its length. */
+  warnings?: string[] | number | null
+}
+
+export interface ImportResult {
+  added: number
+  skipped: number
+  routesAdded: number
+  groupsAdded: number
+  defaultTaken: boolean
+  servers: number
+  routes: number
+  /** File name of the automatic backup made before a "replace" import ("" when none). */
+  backup?: string
+}
+
+export type ImportMode = 'merge' | 'replace'
+
+// --- prompts and sessions ------------------------------------------------------------------
+
+export type PromptKind = 'password' | 'confirm' | 'questions'
+
+export interface PromptQuestion {
+  text: string
+  echo: boolean
+}
+
+export interface PromptEvent {
+  id: string
+  sessionId: string
+  kind: PromptKind
+  title: string
+  text: string
+  questions?: PromptQuestion[]
+  /** The text comes from the remote server (keyboard-interactive banner), not from the program. */
+  fromServer?: boolean
+}
+
+/** `lost` = an established connection died (the program may reconnect by itself). */
+export type SessionState = 'connecting' | 'connected' | 'failed' | 'closed' | 'lost'
+
+/** Why a connection attempt failed (only reported with the state "failed"). */
+export type FailureKind = 'other' | 'network' | 'timeout' | 'auth' | 'hostkey_changed' | 'hostkey_rejected' | 'interactive'
+
+export interface TermStateEvent {
+  id: string
+  state: SessionState
+  message: string
+  /** Only with state "failed". */
+  kind?: FailureKind
+  /** "user@host:port" of the failing hop, or "". */
+  hop?: string
+  /** kind "hostkey_changed": the known_hosts name (pass it to replaceHostKey). */
+  hostname?: string
+  /** kind "hostkey_changed": the NEW key, SHA256:... */
+  fingerprint?: string
+  /** kind "hostkey_changed": comma-separated SHA256:... of the stored keys. */
+  oldFingerprints?: string
+  /** kind "hostkey_changed": the known_hosts file. */
+  knownHosts?: string
+}
+
+/** What the program remembers about the last failed connection attempt of a pane. */
+export interface FailureInfo {
+  kind: FailureKind
+  hop: string
+  message: string
+  hostname: string
+  fingerprint: string
+  oldFingerprints: string[]
+  knownHosts: string
+}
+
+export interface TermDataEvent {
+  id: string
+  /** base64 of the raw terminal bytes */
+  data: string
+  /** Number of bytes in `data` after decoding: acknowledge it with api.ack once it is drawn. */
+  size: number
+}
+
+// --- SFTP ------------------------------------------------------------------------------------
+
+export interface SftpEntry {
+  name: string
+  /** Full remote path (slash separated). */
+  path: string
+  size: number
+  mode: string
+  isDir: boolean
+  isLink: boolean
+  /** Unix milliseconds. */
+  modTime: number
+}
+
+export interface SftpInfo {
+  home: string
+}
+
+export type TransferState = 'running' | 'done' | 'error' | 'cancelled'
+export type TransferKind = 'upload' | 'download'
+
+export interface TransferEvent {
+  id: string
+  /** Terminal session ID the transfer belongs to. */
+  session: string
+  state: TransferState
+  kind?: TransferKind
+  /** Download: the remote source. Upload: the remote destination directory. */
+  remote?: string
+  /** Download: the local destination. Upload: the local source of the item being sent. */
+  local?: string
+  name: string
+  done: number
+  total: number
+  /** 1-based number of the item being sent, and how many there are. */
+  index: number
+  count: number
+  message: string
+}
+
+export type SftpEditState = 'watching' | 'uploading' | 'uploaded' | 'conflict' | 'error' | 'stopped'
+
+/** Progress of a remote file opened in the system editor (`sftp:edit`). */
+export interface SftpEditEvent {
+  id: string
+  /** Terminal session ID. */
+  session: string
+  name: string
+  remote: string
+  state: SftpEditState
+  message: string
+}
+
+// --- updates ---------------------------------------------------------------------------------
+
+export interface UpdateInfo {
+  available: boolean
+  current: string
+  version: string
+  notes: string
+  /** False when there is no update address (nothing to check). */
+  configured: boolean
+  /** False when this installation cannot replace itself (for example a deb/rpm package). */
+  canInstall: boolean
+  /** Open connections when the check ran. */
+  sessions: number
+}
+
+export interface UpdateProgressEvent {
+  state: 'downloading' | 'applying' | 'restarting' | 'error'
+  done: number
+  total: number
+  message: string
+}

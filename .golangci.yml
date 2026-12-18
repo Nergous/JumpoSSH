@@ -1,0 +1,22 @@
+version: "2"
+run:
+  tests: true
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - misspell
+    - bodyclose
+  exclusions:
+    rules:
+      # Best-effort cleanups (closing files, killing processes) are deliberately unchecked.
+      - linters: [errcheck]
+        # Only these calls by name: a bare "Close" would also hide e.g. "Enclose" or "ReadClosed".
+        text: 'Error return value of .*\.(Close|Remove|RemoveAll|Stop|Kill|SetDeadline|SetReadDeadline|SetWriteDeadline)` is not checked'
+formatters:
+  enable:
+    - gofmt

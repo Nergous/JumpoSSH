@@ -1,0 +1,58 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version comes from the `VERSION` file.
+
+## [1.0.0]
+
+First public release.
+
+### Connections
+- Named **routes** of jump hosts, assigned per server, per group or as the default; per-hop authentication (auto,
+  password only, key only) and key file.
+- Built-in SSH client: ssh-agent, key files with passphrase prompt, passwords, keyboard-interactive (OTP/MFA); handshake
+  timeout and keepalive detect dead connections.
+- Host keys verified against `~/.ssh/known_hosts`; a new key is confirmed in a dialog, a changed key is always rejected
+  and can be replaced from the failure strip after comparing old and new fingerprints (the old file is kept as
+  `known_hosts.bak`).
+- Panes that go through the same jump host share one connection to it (one login, one password prompt); it closes with
+  the last pane.
+- **Quick connect** `user@host:port` from the search box with a list of recent addresses.
+- Automatic reconnect with a visible countdown; it retries network errors and timeouts only, never wrong passwords,
+  host key problems or anything that needs the user's input.
+- Failure strip with the failing hop, the failure class, **Reconnect**, **Copy diagnostics** (no secrets) and
+  **Replace host key…**.
+- Tabs and panes (up to 4 per tab) can be restored after a restart.
+
+### Servers
+- Server list with groups, tags, favorites, search and keyboard navigation; a server editor with servers, routes and
+  groups, validated before saving, with conflict detection when the file was changed elsewhere.
+- Passwords in the system credential store (Windows Credential Manager, Secret Service); a plain-file fallback with a
+  visible warning.
+- Export / import (optionally encrypted with scrypt + AES-256-GCM), automatic backup before a replacing import,
+  import from `~/.ssh/config` including `ProxyJump` and `Include`.
+
+### Terminal
+- xterm.js terminal with output flow control, scrollback search (Ctrl+Shift+S) with match counter, case and regular
+  expression toggles, Ctrl+click on http(s) links, Unicode 11 widths, optional WebGL rendering with a silent fallback,
+  font size 10–24, five color themes.
+
+### SFTP
+- File manager on the same connection: browsing, upload and download of files and folders (drag & drop too), rename,
+  delete, new folder.
+- Transfers manager with progress, cancel, retry and at most 3 concurrent transfers; atomic writes through `.part`
+  files, permissions set before data is written, protection against name collisions and symlink tricks.
+- **Edit in an external editor**: the file is opened with the system's program and uploaded back after every save; a
+  file that changed on the server is never overwritten.
+
+### Application
+- Remappable hotkeys (Settings → Hotkeys) with conflict detection; matching by physical key, independent of the
+  keyboard layout.
+- Built-in help (F1) describing every feature, in English and Russian.
+- Signed automatic updates (SHA-256 and an ed25519-signed manifest); a warning before installing while connections are
+  open; package installs are pointed to the package manager.
+- Single instance per user and `jumpossh://connect/<name-or-id>` links (registered by the Windows installer and the
+  Linux packages).
+- Windows installer (Inno Setup, English and Russian wizard), Linux `.deb`, `.rpm`, Arch `PKGBUILD` and `tar.gz`.
+- Release builds refuse to build without `installer/update-public.key` (`-AllowUnsigned` for test builds); optional
+  code signing; CI with tests, linting, `govulncheck` and `npm audit`, and a tag-triggered release workflow.
+- English and Russian interface.

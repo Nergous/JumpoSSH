@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=JumpoSSH
+Comment=Connect to servers over SSH through jump hosts
+Comment[ru]=Подключение к серверам по SSH через промежуточные серверы
+Exec=jumpossh %u
+MimeType=x-scheme-handler/jumpossh;
+Icon=jumpossh
+Terminal=false
+Categories=Network;RemoteAccess;System;
+Keywords=ssh;terminal;server;jump;
+StartupWMClass=jumpossh

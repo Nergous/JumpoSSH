@@ -1,0 +1,82 @@
+name: release
+# Builds the Windows installer and the Linux packages when a version tag is pushed.
+# Secrets: UPDATE_PUBLIC_KEY (content of installer/update-public.key; the private key never
+# goes to CI: the update manifest is signed by hand with tools/signmanifest).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      JUMPOSSH_NO_KEYRING: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Update public key
+        shell: pwsh
+        run: Set-Content -NoNewline -Path installer/update-public.key -Value "${{ secrets.UPDATE_PUBLIC_KEY }}"
+      - name: Build
+        shell: pwsh
+        run: ./installer/build-installer.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/jumpossh-setup-*.exe
+            JumpoSSH.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      JUMPOSSH_NO_KEYRING: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev rpm fakeroot
+      - name: Update public key
+        run: printf '%s' "${{ secrets.UPDATE_PUBLIC_KEY }}" > installer/update-public.key
+      - name: Build
+        run: installer/linux/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.tar.gz
+            dist/jumpossh
+
+  publish:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: GitHub release (draft)
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: artifacts/**/*

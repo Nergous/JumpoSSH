@@ -1,0 +1,14 @@
+/JumpoSSH.exe
+/jumpossh.exe
+/jumpossh
+dist/
+servers.txt
+jumps.txt
+servers.json
+*.migrated
+node_modules/
+frontend/dist/
+rsrc_windows_amd64.syso
+.workflow/
+installer/update-private.key
+.gocache/

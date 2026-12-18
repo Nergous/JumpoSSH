@@ -1,0 +1,56 @@
+package catalog
+
+import "jumpossh/internal/i18n"
+
+func init() {
+	i18n.Register(i18n.EN, map[string]string{
+		"model.name_control":    "the name must not contain control characters",
+		"model.name_long":       "the name is too long (at most %d characters)",
+		"model.name_dup":        "this name is already used",
+		"model.bad_id":          "internal error: missing or duplicate identifier",
+		"model.auth_mode":       "unknown authentication mode",
+		"model.key_path":        "invalid key file path",
+		"model.group_row":       "Groups, row %d: %v",
+		"model.route_row":       "Routes, row %d: %v",
+		"model.hop_row":         "Route %q, hop %d: %v",
+		"model.route_missing":   "the selected route no longer exists",
+		"model.group_missing":   "the selected group no longer exists",
+		"model.default_missing": "the default route no longer exists",
+		"model.update_url":      "the update address must be an https:// URL",
+		"model.tags_many":       "too many tags (at most %d)",
+		"model.tag_bad":         "a tag must not contain commas or control characters and is at most %d characters long",
+		"model.default_route":   "Jump hosts",
+		"model.store_error":     "could not save the password to the system credential store: %v",
+		"model.newer_version":   "the settings file %s was written by a newer version of the program",
+		"model.import_group":    "Imported",
+		"model.import_route":    "Imported jump hosts",
+		"model.read_error":      "cannot read %s: %v",
+		"app.config_changed":    "the list was changed elsewhere: reload the editor and try again",
+		"model.backup_error":    "could not back up the current list before replacing it: %v",
+	})
+	i18n.Register(i18n.RU, map[string]string{
+		"model.name_control":    "название не должно содержать управляющих символов",
+		"model.name_long":       "название слишком длинное (не более %d символов)",
+		"model.name_dup":        "такое название уже есть",
+		"model.bad_id":          "внутренняя ошибка: нет идентификатора или он повторяется",
+		"model.auth_mode":       "неизвестный способ входа",
+		"model.key_path":        "недопустимый путь к файлу ключа",
+		"model.group_row":       "Группы, строка %d: %v",
+		"model.route_row":       "Маршруты, строка %d: %v",
+		"model.hop_row":         "Маршрут %q, сервер %d: %v",
+		"model.route_missing":   "выбранного маршрута больше нет",
+		"model.group_missing":   "выбранной группы больше нет",
+		"model.default_missing": "маршрута по умолчанию больше нет",
+		"model.update_url":      "адрес обновлений должен быть ссылкой https://",
+		"model.tags_many":       "слишком много тегов (не более %d)",
+		"model.tag_bad":         "тег не должен содержать запятых и управляющих символов, длина не более %d",
+		"model.default_route":   "Промежуточные серверы",
+		"model.store_error":     "не удалось сохранить пароль в системное хранилище: %v",
+		"model.newer_version":   "файл настроек %s создан более новой версией программы",
+		"model.import_group":    "Импорт",
+		"model.import_route":    "Импортированные промежуточные серверы",
+		"model.read_error":      "не удалось прочитать %s: %v",
+		"app.config_changed":    "список был изменён в другом месте: обновите редактор и повторите",
+		"model.backup_error":    "не удалось сохранить резервную копию списка перед заменой: %v",
+	})
+}

@@ -1,0 +1,72 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **Do not paste passwords, private keys or real host names.**
+        Security problems: please follow the [security policy](https://github.com/Nergous/JumpoSSH/security/policy).
+  - type: input
+    id: version
+    attributes:
+      label: JumpoSSH version
+      description: Settings dialog, bottom edge (for example 1.0.0)
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - Debian / Ubuntu
+        - Fedora / RHEL
+        - Arch
+        - Other Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How was it installed?
+      options:
+        - Windows installer
+        - .deb package
+        - .rpm package
+        - Arch package
+        - tar.gz
+        - Built from source
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add a route with one jump host
+        2. Connect to a server through it
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        For a failed connection use *Copy diagnostics* in the failure bar of the pane and paste the report here.
+        Read it first and remove anything private.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Anything else
+      description: Screenshots, whether it happens with a direct connection and with a route, server software, and so on.

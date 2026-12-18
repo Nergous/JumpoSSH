@@ -1,0 +1,22 @@
+# Maintainer: nergous <nergous6@yandex.ru>
+# Installs the prebuilt release tarball (jumpossh-VER-linux-amd64.tar.gz) lying next to this file.
+# Usage: makepkg -si
+pkgname=jumpossh
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='SSH launcher with jump hosts and an embedded terminal'
+arch=('x86_64')
+license=('MIT')
+depends=('gtk3' 'webkit2gtk-4.1' 'glibc')
+optdepends=('gnome-keyring: password storage (Secret Service)' 'kwallet: password storage (Secret Service)')
+options=('!strip')
+source=("jumpossh-$pkgver-linux-amd64.tar.gz")
+sha256sums=('@SHA256@')
+
+package() {
+  cd "$srcdir/jumpossh-$pkgver-linux-amd64"
+  install -Dm755 jumpossh "$pkgdir/usr/bin/jumpossh"
+  install -Dm644 jumpossh.desktop "$pkgdir/usr/share/applications/jumpossh.desktop"
+  install -Dm644 jumpossh.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/jumpossh.png"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/jumpossh/LICENSE"
+}
