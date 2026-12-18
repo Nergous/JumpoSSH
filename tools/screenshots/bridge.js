@@ -31,7 +31,7 @@
   }
 
   // --- data ---------------------------------------------------------------------------------
-  const settings = { defaultRoute: '', autoReconnect: true, updateUrl: '', defaultUpdateUrl: 'https://github.com/Nergous/JumpoSSH/releases/latest/download/latest.json', checkUpdates: true }
+  const settings = { defaultRoute: '', autoReconnect: true, updateUrl: '', defaultUpdateUrl: 'https://github.com/Nergous/JumpoSSH/releases/latest/download/latest.json', checkUpdates: true, editor: '' }
   const groups = [
     { id: 'g-prod', name: 'Production', route: 'r-bastion' },
     { id: 'g-stage', name: 'Staging', route: '' },

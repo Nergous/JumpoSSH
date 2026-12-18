@@ -82,6 +82,9 @@ type Settings struct {
 	// UpdateURL is the address of the update manifest ("" disables update checks).
 	UpdateURL    string `json:"updateUrl,omitempty"`
 	CheckUpdates bool   `json:"checkUpdates"`
+	// Editor is the program that opens remote files for editing ("" = the one the system
+	// associates with the file type). It belongs to this computer and is never exported.
+	Editor string `json:"editor,omitempty"`
 }
 
 // Config is the whole content of servers.json.
@@ -218,6 +221,7 @@ func (c *Config) RouteOf(s Server) ([]Endpoint, Route) {
 func (c *Config) Normalize() {
 	c.Version = currentVersion
 	c.Settings.UpdateURL = strings.TrimSpace(c.Settings.UpdateURL)
+	c.Settings.Editor = strings.TrimSpace(c.Settings.Editor)
 	fix := func(e *Endpoint) {
 		e.Host = strings.TrimSpace(e.Host)
 		e.User = strings.TrimSpace(e.User)
@@ -393,6 +397,9 @@ func (c *Config) Validate() error {
 		if err != nil || p.Scheme != "https" || p.Host == "" {
 			return errors.New(i18n.T("model.update_url"))
 		}
+	}
+	if e := c.Settings.Editor; hasControl(e) || len(e) > 1024 {
+		return errors.New(i18n.T("model.editor_path"))
 	}
 
 	for i, s := range c.Servers {

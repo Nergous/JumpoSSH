@@ -8,7 +8,7 @@ import type { GroupView, RouteView, ServerView, SettingsView } from '../types'
 const servers = ref<ServerView[]>([])
 const groups = ref<GroupView[]>([])
 const routes = ref<RouteView[]>([])
-const settings = ref<SettingsView>({ defaultRoute: '', autoReconnect: false, updateUrl: '', defaultUpdateUrl: '', checkUpdates: true })
+const settings = ref<SettingsView>({ defaultRoute: '', autoReconnect: false, updateUrl: '', defaultUpdateUrl: '', checkUpdates: true, editor: '' })
 const error = ref('')
 const dir = ref('')
 const version = ref('')

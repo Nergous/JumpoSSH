@@ -46,7 +46,17 @@ const error = ref('')
 const autoReconnect = ref(settings.value.autoReconnect)
 const checkUpdates = ref(settings.value.checkUpdates)
 const updateUrl = ref(settings.value.updateUrl)
+const editor = ref(settings.value.editor)
 const checkNote = ref('')
+
+async function browseEditor() {
+  try {
+    const path = await api.pickEditor()
+    if (path) editor.value = path // an empty answer = the dialog was cancelled
+  } catch (e) {
+    error.value = errorText(e)
+  }
+}
 
 async function save() {
   error.value = ''
@@ -56,6 +66,7 @@ async function save() {
       autoReconnect: autoReconnect.value,
       checkUpdates: checkUpdates.value,
       updateUrl: updateUrl.value.trim(),
+      editor: editor.value.trim(),
       defaultUpdateUrl: settings.value.defaultUpdateUrl, // read-only: ignored by the program
     })
     await load()
@@ -67,7 +78,7 @@ async function save() {
 // Every change goes through one debounced, serialized saver: typing in the address field, a toggle
 // and the final flush on close never run two saves at once and the last edit is never lost.
 const saver = createSerialSaver(save, 500)
-watch([autoReconnect, checkUpdates, updateUrl], () => saver.schedule())
+watch([autoReconnect, checkUpdates, updateUrl, editor], () => saver.schedule())
 
 const checked = (e: Event) => (e.target as HTMLInputElement).checked
 
@@ -175,6 +186,16 @@ async function checkNow() {
           <label class="check"><input type="checkbox" :checked="askBeforeClose" @change="setAsk(checked($event))"> {{ t('settings.confirmClose') }}</label>
         </section>
         <section>
+          <h3>{{ t('settings.files') }}</h3>
+          <label class="url" for="settings-editor">{{ t('settings.editor') }}</label>
+          <div class="row editor">
+            <input id="settings-editor" v-model="editor" class="field" type="text" spellcheck="false" :placeholder="t('settings.editorPlaceholder')">
+            <button type="button" class="btn" @click="browseEditor">{{ t('settings.editorBrowse') }}</button>
+            <button type="button" class="btn" :disabled="!editor" @click="editor = ''">{{ t('settings.editorReset') }}</button>
+          </div>
+          <p class="hint">{{ t('settings.editorHint') }}</p>
+        </section>
+        <section>
           <h3>{{ t('settings.updates') }}</h3>
           <label class="check"><input v-model="checkUpdates" type="checkbox"> {{ t('settings.checkUpdates') }}</label>
           <label class="url">
@@ -242,6 +263,9 @@ section { margin-bottom: 8px; }h3 { margin: 14px 0 8px; font-size: 13px; font-we
 .check { display: flex; align-items: center; gap: 8px; }
 .url { display: block; margin-top: 10px; color: var(--muted); font-size: 12px; }
 .url .field { margin-top: 4px; }
+.editor { margin-top: 4px; }
+.editor .field { flex: 1; min-width: 0; }
+.editor .btn { flex: none; padding: 6px 12px; }
 .note { color: var(--muted); font-size: 12px; }
 .error { flex: 1; color: var(--err); font-size: 12px; }
 .ver { margin-left: auto; margin-right: 8px; color: var(--muted); font-size: 12px; }

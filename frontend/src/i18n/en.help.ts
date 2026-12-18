@@ -257,7 +257,7 @@ export const enHelpDoc: HelpSection[] = [
       { type: 'h', text: 'Edit in an external editor' },
       {
         type: 'p',
-        text: 'Select one file and choose **Edit in external editor** from the context menu. The file (up to 20 MB) is downloaded to a private temporary folder and opened with the program your system associates with its type. Every time you save, it is uploaded back automatically. If the file changed on the server after you opened it, it is **not** overwritten: you get a notice and your local copy is kept. Types that the system would run (such as `.exe`, `.bat`, `.ps1`, `.lnk` on Windows and `.desktop` on Linux) are never opened from a server.',
+        text: 'Select one file and choose **Edit in external editor** from the context menu. The file (up to 20 MB) is downloaded to a private temporary folder and opened with the program your system associates with its type. Every time you save, it is uploaded back automatically. If the file changed on the server after you opened it, it is **not** overwritten: you get a notice and your local copy is kept. Types that the system would run (such as `.exe`, `.bat`, `.ps1`, `.lnk` on Windows and `.desktop` on Linux) are never opened from a server by the system. To use a particular editor (for example Notepad++ or VS Code) for every file, choose it in **Settings → General → Files**; then even those types open in it, because the program only receives the file.',
       },
     ],
   },

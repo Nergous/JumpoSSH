@@ -197,7 +197,9 @@ The *File manager* button of a connected pane opens an SFTP panel on the **same*
   temporary folder, opens it with the program your system associates with that type and uploads it back
   **after every save**. If the file changed on the server after you opened it, it is **not** overwritten: you get a
   notice and your local copy is kept. Types the system would execute (such as `.exe`, `.bat`, `.ps1`, `.lnk` on
-  Windows, `.desktop` on Linux) are not opened from a server.
+  Windows, `.desktop` on Linux) are not opened from a server. In **Settings → General → Files** you can choose the
+  program yourself (for example Notepad++ or VS Code): then every file opens in it, including those types, because
+  the program only receives the file as an argument.
 
 ### Hotkeys
 

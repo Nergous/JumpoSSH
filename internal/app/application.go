@@ -73,6 +73,12 @@ func newApp(dir string, store secrets.Store) *App {
 	a.mgr.OnEnd = a.sf.Drop
 	a.sf.SSH = a.mgr.Client
 	a.sf.Emit = a.emit
+	a.sf.Editor = func() string {
+		if cfg, err := a.cat.Load(); err == nil {
+			return cfg.Settings.Editor
+		}
+		return ""
+	}
 	return a
 }
 

@@ -397,6 +397,46 @@ func TestEditRemoteRefusals(t *testing.T) {
 	}
 }
 
+func TestEditRemoteUsesTheChosenEditor(t *testing.T) {
+	h, ev, opened := editTestHub(t)
+	var got [2]string
+	old := openWith
+	openWith = func(editor, p string) error { got = [2]string{editor, p}; return nil }
+	t.Cleanup(func() { openWith = old })
+	h.Editor = func() string { return "my-editor" }
+
+	root := t.TempDir()
+	// A type the system would run is fine here: the program receives it as a plain argument.
+	writeFile(t, filepath.Join(root, "deploy.ps1"), []byte("x"), 0o644)
+	id, err := h.EditRemote("s1", rp(filepath.Join(root, "deploy.ps1")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0] != "my-editor" || filepath.Base(got[1]) != "deploy.ps1" {
+		t.Errorf("editor call = %v", got)
+	}
+	if len(*opened) != 0 {
+		t.Errorf("the system opener must not be used, got %v", *opened)
+	}
+	ev.waitEdit(t, "watching")
+	h.StopEdit(id)
+	ev.waitEdit(t, "stopped")
+	_ = os.RemoveAll(filepath.Dir(got[1]))
+}
+
+func TestEditRemoteReportsAMissingEditor(t *testing.T) {
+	h, _, opened := editTestHub(t)
+	h.Editor = func() string { return filepath.Join(t.TempDir(), "no-such-editor") }
+	remote := filepath.Join(t.TempDir(), "a.txt")
+	writeFile(t, remote, []byte("a"), 0o644)
+	if _, err := h.EditRemote("s1", rp(remote)); err == nil {
+		t.Fatal("a missing editor must be an error")
+	}
+	if len(*opened) != 0 {
+		t.Errorf("falling back to the system opener would hide the problem, got %v", *opened)
+	}
+}
+
 func TestDropStopsEdits(t *testing.T) {
 	h, ev, opened := editTestHub(t)
 	remote := filepath.Join(t.TempDir(), "a.txt")

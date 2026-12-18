@@ -24,7 +24,7 @@ const overview = (ids: string[], extra: Partial<Overview> = {}): Overview => ({
   servers: ids.map(view),
   groups: [],
   routes: [],
-  settings: { defaultRoute: '', autoReconnect: false, updateUrl: '', defaultUpdateUrl: '', checkUpdates: true },
+  settings: { defaultRoute: '', autoReconnect: false, updateUrl: '', defaultUpdateUrl: '', checkUpdates: true, editor: '' },
   ...extra,
 })
 

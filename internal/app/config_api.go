@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"jumpossh/internal/catalog"
 	"jumpossh/internal/i18n"
@@ -55,6 +56,8 @@ type SettingsView struct {
 	AutoReconnect bool   `json:"autoReconnect"`
 	UpdateURL     string `json:"updateUrl"`
 	CheckUpdates  bool   `json:"checkUpdates"`
+	// Editor is the program that edits remote files ("" = the system's choice for the file type).
+	Editor string `json:"editor"`
 	// DefaultUpdateURL is the built-in address used while UpdateURL is empty (read-only).
 	DefaultUpdateURL string `json:"defaultUpdateUrl"`
 }
@@ -77,7 +80,7 @@ type Overview struct {
 }
 
 func settingsView(s catalog.Settings) SettingsView {
-	return SettingsView{DefaultRoute: s.DefaultRoute, AutoReconnect: s.AutoReconnect, UpdateURL: s.UpdateURL, CheckUpdates: s.CheckUpdates, DefaultUpdateURL: defaultUpdateURL}
+	return SettingsView{DefaultRoute: s.DefaultRoute, AutoReconnect: s.AutoReconnect, UpdateURL: s.UpdateURL, CheckUpdates: s.CheckUpdates, Editor: s.Editor, DefaultUpdateURL: defaultUpdateURL}
 }
 
 // Servers (re)reads the configuration.
@@ -190,8 +193,18 @@ func (a *App) SaveSettings(s SettingsView) error {
 		cfg.Settings.AutoReconnect = s.AutoReconnect
 		cfg.Settings.UpdateURL = s.UpdateURL
 		cfg.Settings.CheckUpdates = s.CheckUpdates
+		cfg.Settings.Editor = s.Editor
 		return nil
 	})
+}
+
+// PickEditor lets the user choose the program that edits remote files ("" when cancelled).
+func (a *App) PickEditor() (string, error) {
+	opts := dialogOptions{Title: i18n.T("app.editor_title")}
+	if runtime.GOOS == "windows" {
+		opts.Filters = []fileFilter{{Name: i18n.T("app.filter_programs"), Pattern: "*.exe;*.cmd;*.bat"}}
+	}
+	return pick(a, func(h host) (string, error) { return h.openFile(opts) })
 }
 
 // --- the editor ----------------------------------------------------------------------

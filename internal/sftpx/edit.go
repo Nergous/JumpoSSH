@@ -64,6 +64,21 @@ var openFile = func(p string) error {
 	return nil
 }
 
+// openWith opens a file in the program the user chose: a path or a name found on PATH (a variable
+// for tests). The file is only an argument; nothing is run through a shell.
+var openWith = func(editor, p string) error {
+	prog, err := exec.LookPath(editor)
+	if err != nil {
+		return errors.New(i18n.T("sftp.edit_no_editor", editor))
+	}
+	cmd := exec.Command(prog, p)
+	if err := cmd.Start(); err != nil {
+		return errors.New(i18n.T("sftp.edit_editor_failed", editor, err))
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
+}
+
 var (
 	// Files that the system would run instead of showing. A remote server decides the name, so
 	// these are never handed to the shell, however the user asked for them.
@@ -112,7 +127,13 @@ func (h *Hub) EditRemote(sid, remote string) (string, error) {
 	if err := checkName(name, isWindows); err != nil {
 		return "", err
 	}
-	if blockedForEdit(name, isWindows) {
+	// The system opens a file by running it when its type is executable; a program the user chose
+	// only receives the file as an argument, so every type may be edited with it.
+	editor := ""
+	if h.Editor != nil {
+		editor = h.Editor()
+	}
+	if editor == "" && blockedForEdit(name, isWindows) {
 		return "", errors.New(i18n.T("sftp.edit_blocked", name))
 	}
 
@@ -129,7 +150,11 @@ func (h *Hub) EditRemote(sid, remote string) (string, error) {
 	}
 	st, err := os.Stat(local)
 	if err == nil {
-		err = openFile(local)
+		if editor != "" {
+			err = openWith(editor, local)
+		} else {
+			err = openFile(local)
+		}
 	}
 	if err != nil {
 		cancel()

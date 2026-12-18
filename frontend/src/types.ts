@@ -44,6 +44,8 @@ export interface SettingsView {
   /** The built-in address that is used while updateUrl is empty (read-only). */
   defaultUpdateUrl: string
   checkUpdates: boolean
+  /** Program that edits remote files ("" = the system's choice for the file type). */
+  editor: string
 }
 
 export interface Overview {

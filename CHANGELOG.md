@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 ### Added
 - A tab can be opened in a **separate window**: drag it away from the tab bar (or use the first button on the right of the tab bar). Letting go over another JumpoSSH window moves the tab into it; the button of an extra window returns the tab to the main one. The SSH session keeps running while the tab moves, and the terminal keeps its text, colours and scrollback. There is one main window; closing it ends the program. Closing another window with live connections asks whether to send them back or close them.
 
+- **Program for editing remote files** (Settings → General → Files). By default the system opens a file with the program it associates with the type (Notepad for `.txt`, the browser for `.html`). Choose a text editor there and every file opens in it, including types the system would run (`.ps1`, `.bat`, `.js`), which it only receives as an argument.
 - Dialogs can be resized: drag an edge or a corner (a double click on an edge restores the original size). The size of the settings, help, editor and similar dialogs is remembered.
 - Every dialog has a close cross at the top right; the Cancel buttons stay.
 - A click outside a dialog closes it (for a question that means the safe answer; the question about restoring the previous session ignores it).

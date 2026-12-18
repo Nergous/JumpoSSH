@@ -46,6 +46,8 @@ type Hub struct {
 	SSH func(sid string) (*ssh.Client, error)
 	// Emit delivers an event ("sftp:progress", "sftp:edit") to the frontend; it must not block long.
 	Emit func(name string, payload any)
+	// Editor returns the program chosen for editing remote files ("" = the system's choice).
+	Editor func() string
 	// MaxTransfers limits the transfers that run at once (DefaultMaxTransfers when 0).
 	MaxTransfers int
 

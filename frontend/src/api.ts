@@ -27,6 +27,7 @@ interface AppBinding {
   SetServerTags(id: string, tags: string[]): Promise<void>
   DeleteServer(id: string): Promise<void>
   SaveSettings(settings: SettingsView): Promise<void>
+  PickEditor(): Promise<string>
   EditableConfig(): Promise<EditableConfig>
   RevealPassword(id: string): Promise<string>
   SaveConfig(config: EditableConfig): Promise<void>
@@ -86,6 +87,7 @@ export const api = {
   setServerTags: (id: string, tags: string[]) => binding().SetServerTags(id, tags),
   deleteServer: (id: string) => binding().DeleteServer(id),
   saveSettings: (settings: SettingsView) => binding().SaveSettings(settings),
+  pickEditor: () => binding().PickEditor(),
   editableConfig: () => binding().EditableConfig(),
   revealPassword: (id: string) => binding().RevealPassword(id),
   saveConfig: (config: EditableConfig) => binding().SaveConfig(config),
