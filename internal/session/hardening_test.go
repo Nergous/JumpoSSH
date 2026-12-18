@@ -54,7 +54,8 @@ func TestAckIgnoresNonPositive(t *testing.T) {
 
 func TestBannerIsSanitized(t *testing.T) {
 	got := bannerText("hi\x1b[2J\x1b]0;evil\x07 there\r\nline2\rfake\x9b31m\u202e\x00\n")
-	if strings.ContainsAny(got, "\x1b\x07\x00\x9b\u202e") || strings.Contains(got, "\r\r") {
+	// "\x9b" (the single-byte CSI) is not valid UTF-8, so it is searched for as a substring.
+	if strings.ContainsAny(got, "\x1b\x07\x00\u202e") || strings.Contains(got, "\x9b") || strings.Contains(got, "\r\r") {
 		t.Errorf("control characters survived: %q", got)
 	}
 	if got != "hi[2J]0;evil there\r\nline2fake31m\r\n" {

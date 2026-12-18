@@ -17,6 +17,10 @@ linters:
       - linters: [errcheck]
         # Only these calls by name: a bare "Close" would also hide e.g. "Enclose" or "ReadClosed".
         text: 'Error return value of .*\.(Close|Remove|RemoveAll|Stop|Kill|SetDeadline|SetReadDeadline|SetWriteDeadline)` is not checked'
+      # Test doubles and the developer tools in tools/ write to in-memory pipes and test servers where a
+      # failed write only fails the test (or the tool) a moment later anyway.
+      - linters: [errcheck]
+        path: '(_test\.go$|^tools/)'
 formatters:
   enable:
     - gofmt

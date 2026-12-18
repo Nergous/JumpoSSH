@@ -105,7 +105,9 @@ func TestDoneClosedWhenAJumpHostDies(t *testing.T) {
 
 func TestCountMiss(t *testing.T) {
 	n := 0
-	if !countMiss(&n, pingMissed, 3) || !countMiss(&n, pingMissed, 3) || n != 2 {
+	first := countMiss(&n, pingMissed, 3)
+	second := countMiss(&n, pingMissed, 3)
+	if !first || !second || n != 2 {
 		t.Fatalf("two misses of three must be tolerated, n=%d", n)
 	}
 	if !countMiss(&n, pingOK, 3) || n != 0 {

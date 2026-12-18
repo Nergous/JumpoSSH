@@ -203,7 +203,6 @@ func TestUploadChmodBeforeData(t *testing.T) {
 	if got := memNames(t, c, "/up"); strings.Join(got, ",") != "a" {
 		t.Errorf("leftovers after the refused upload: %v", got)
 	}
-	before = len(ev.list())
 
 	// chmod refused but 0644 or looser: carry on
 	for i, perm := range []os.FileMode{0o644, 0o755, 0o666} {

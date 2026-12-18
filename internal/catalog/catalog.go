@@ -188,11 +188,6 @@ func (c *Catalog) loadRevLocked() (*Config, string, error) {
 	return cfg, rev, nil
 }
 
-func (c *Catalog) loadLocked() (*Config, error) {
-	cfg, _, err := c.loadRevLocked()
-	return cfg, err
-}
-
 // Update reads the configuration, lets fn change it and saves the result, all under one lock,
 // so that concurrent changes cannot overwrite each other. Nothing is saved when fn fails.
 func (c *Catalog) Update(fn func(*Config) error) error { return c.UpdateIf("", fn) }

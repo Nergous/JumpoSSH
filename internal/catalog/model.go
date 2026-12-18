@@ -403,7 +403,7 @@ func (c *Config) Validate() error {
 		if err := validName(s.Name); err != nil {
 			return fail(err)
 		}
-		if err := s.Endpoint.validate(); err != nil {
+		if err := s.validate(); err != nil {
 			return fail(err)
 		}
 		if s.Group != "" {

@@ -202,7 +202,7 @@ func downloadDirPerm(m fs.FileMode) fs.FileMode {
 // to any place the user can write to.
 func checkNoSymlinks(root, p string) error {
 	rel, err := filepath.Rel(root, p)
-	if err != nil || !(rel == "." || filepath.IsLocal(rel)) {
+	if err != nil || (rel != "." && !filepath.IsLocal(rel)) {
 		return errors.New(i18n.T("sftp.unsafe_target", p))
 	}
 	if rel == "." {
