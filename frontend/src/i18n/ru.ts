@@ -15,6 +15,9 @@ export const ru: Messages = {
     close: 'Закрыть',
     closeFailed: 'Не удалось закрыть окно',
   },
+  modal: {
+    close: 'Закрыть',
+  },
   toast: {
     label: 'Уведомления',
     dismiss: 'Скрыть',

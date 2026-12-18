@@ -19,6 +19,9 @@ export const en = {
     close: 'Close',
     closeFailed: 'Could not close the window',
   },
+  modal: {
+    close: 'Close',
+  },
   toast: {
     label: 'Notifications',
     dismiss: 'Dismiss',

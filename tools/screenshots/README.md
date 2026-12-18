@@ -11,5 +11,7 @@ npm install
 node shoot.mjs
 ```
 
+`modals.mjs` checks the dialogs the same way (resizing, the close cross, a click outside, fade in and out) and writes its pictures to `dist-dev/modals`.
+
 Set `BROWSER_PATH` to a Chrome/Edge executable if none is found automatically. Edit the scenes at the end of
 `shoot.mjs`, the demo data at the top of `bridge.js`.

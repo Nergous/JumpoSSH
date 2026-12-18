@@ -102,7 +102,8 @@ async function checkNow() {
 </script>
 
 <template>
-  <ModalPanel :title="t('settings.title')" width="min(720px, 94vw)" close-on-backdrop @close="close">
+  <ModalPanel :title="t('settings.title')" width="min(720px, 94vw)" name="settings" @close="close">
+    <div class="settings">
     <div class="tabs" role="tablist" :aria-label="t('settings.tabs')">
       <button
         v-for="(id, i) in TABS"
@@ -208,6 +209,7 @@ async function checkNow() {
         </section>
       </template>
     </div>
+    </div>
     <template #footer>
       <span class="error">{{ error }}</span>
       <span class="ver">{{ t('settings.version', { version: version || '—' }) }}</span>
@@ -221,7 +223,9 @@ async function checkNow() {
 .tab:hover { color: var(--text); }
 .tab.active { color: var(--text); border-bottom-color: var(--accent); }
 .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.content { height: min(460px, 56vh); overflow-y: auto; padding: 3px; }
+.settings { display: flex; flex-direction: column; height: var(--modal-h, auto); }
+.content { flex: 1 1 var(--modal-basis, min(460px, 56vh)); min-height: 0; overflow-y: auto; padding: 3px; }
+.tabs { flex: none; }
 .result { min-height: 20px; margin: 12px 0 0; color: var(--text); font-size: 13px; overflow-wrap: anywhere; }
 .ok { color: var(--ok); font-weight: 700; }
 section { margin-bottom: 8px; }h3 { margin: 14px 0 8px; font-size: 13px; font-weight: 600; }

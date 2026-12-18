@@ -45,7 +45,7 @@ async function run() {
 </script>
 
 <template>
-  <ModalPanel :title="t('transfer.exportTitle')" width="min(520px, 94vw)" @close="emit('close')">
+  <ModalPanel :title="t('transfer.exportTitle')" width="min(520px, 94vw)" name="export" @close="emit('close')">
     <label class="check">
       <input v-model="includePasswords" type="checkbox">
       {{ t('transfer.includePasswords') }}

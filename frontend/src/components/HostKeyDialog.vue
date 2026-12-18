@@ -14,7 +14,7 @@ const host = computed(() => props.failure.hostname || props.failure.hop)
 </script>
 
 <template>
-  <ModalPanel :title="t('extra.hostKey.title')" width="min(560px, 94vw)" @close="busy ? undefined : emit('cancel')">
+  <ModalPanel :title="t('extra.hostKey.title')" width="min(560px, 94vw)" name="hostkey" :level="10" @close="busy ? undefined : emit('cancel')">
     <p class="warning" role="alert">{{ t('extra.hostKey.warning') }}</p>
     <dl>
       <dt>{{ t('extra.hostKey.host') }}</dt>

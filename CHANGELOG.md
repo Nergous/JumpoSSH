@@ -5,7 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 ## [Unreleased]
 
 ### Added
-- A tab can be opened in a **separate window** (the first button on the right of the tab bar) and returned to the main window. The SSH session keeps running while the tab moves, and the terminal keeps its text, colours and scrollback. There is one main window; closing it ends the program. Closing another window with live connections asks whether to send them back or close them.
+- A tab can be opened in a **separate window**: drag it away from the tab bar (or use the first button on the right of the tab bar). Letting go over another JumpoSSH window moves the tab into it; the button of an extra window returns the tab to the main one. The SSH session keeps running while the tab moves, and the terminal keeps its text, colours and scrollback. There is one main window; closing it ends the program. Closing another window with live connections asks whether to send them back or close them.
+
+- Dialogs can be resized: drag an edge or a corner (a double click on an edge restores the original size). The size of the settings, help, editor and similar dialogs is remembered.
+- Every dialog has a close cross at the top right; the Cancel buttons stay.
+- A click outside a dialog closes it (for a question that means the safe answer; the question about restoring the previous session ignores it).
+- Animations: dialogs, menus, lists, notifications, the search bar and new tabs ease in, dialogs fade out, buttons and tabs change colour smoothly. Nothing moves when the system asks for reduced motion.
 
 ### Changed
 - The application now runs on Wails v3 (was v2). This is the base for windows with detachable tabs. The window, dialogs, events and file drop were moved to the new API; settings and saved data are unchanged.

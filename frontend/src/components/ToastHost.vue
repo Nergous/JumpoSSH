@@ -8,7 +8,7 @@ const { toasts, dismissToast } = useToasts()
 </script>
 
 <template>
-  <div class="toasts" role="region" :aria-label="t('toast.label')">
+  <TransitionGroup name="toast" tag="div" class="toasts" role="region" :aria-label="t('toast.label')">
     <div
       v-for="x in toasts"
       :key="x.id"
@@ -21,7 +21,7 @@ const { toasts, dismissToast } = useToasts()
         <ToolIcon name="close" :size="13" />
       </button>
     </div>
-  </div>
+  </TransitionGroup>
 </template>
 
 <style scoped>
@@ -32,6 +32,11 @@ const { toasts, dismissToast } = useToasts()
   border-radius: var(--r-md); box-shadow: var(--shadow); font-size: 13px;
 }
 .toast.error { border-left-color: var(--err); }
+.toast-enter-active { transition: opacity .2s ease, transform .24s var(--ease-out); }
+.toast-leave-active { position: absolute; right: 0; transition: opacity .16s ease, transform .16s ease; }
+.toast-move { transition: transform .2s var(--ease-out); }
+.toast-enter-from { opacity: 0; transform: translateX(24px); }
+.toast-leave-to { opacity: 0; transform: translateX(24px); }
 .text { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; white-space: pre-wrap; }
 .x { display: grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; background: none; border: none; border-radius: var(--r-sm); color: var(--muted); }
 .x:hover { background: var(--panel-2); color: var(--text); }

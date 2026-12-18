@@ -81,6 +81,7 @@ function onKeydown(e: KeyboardEvent) {
 
 <style scoped>
 .tsearch {
+  animation: pop-in .14s var(--ease-out); transform-origin: top right;
   position: absolute;
   top: 8px;
   right: 18px;

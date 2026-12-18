@@ -76,6 +76,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .menu {
+  animation: pop-in .12s var(--ease-out); transform-origin: top left;
   position: absolute;
   z-index: 3;
   min-width: 180px;

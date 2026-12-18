@@ -99,6 +99,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown, true)
 
 <style scoped>
 .pop {
+  animation: pop-in .14s var(--ease-out); transform-origin: top right;
   position: absolute; top: calc(100% + 4px); right: 8px; z-index: 6; display: flex; flex-direction: column;
   width: min(460px, 94vw); max-height: min(520px, 70vh); background: var(--panel); border: 1px solid var(--line);
   border-radius: var(--r-lg); box-shadow: var(--shadow); font-size: 13px;

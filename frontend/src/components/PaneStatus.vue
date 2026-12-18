@@ -86,11 +86,13 @@ async function replaceKey() {
 
 <style scoped>
 .chip {
+  animation: fade-in .18s ease;
   position: absolute; top: 10px; right: 18px; z-index: 3; display: flex; align-items: center; gap: 8px;
   max-width: calc(100% - 36px); padding: 6px 8px 6px 12px; background: var(--panel); border: 1px solid var(--line);
   border-radius: var(--r-md); box-shadow: var(--shadow); font-size: 12px;
 }
 .strip {
+  animation: rise-in .2s var(--ease-out);
   position: absolute; left: 18px; right: 18px; bottom: 10px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   padding: 8px 10px 8px 12px; background: var(--panel); border: 1px solid var(--err); border-radius: var(--r-md);
   box-shadow: var(--shadow); font-size: 12px;

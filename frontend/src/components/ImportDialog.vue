@@ -80,7 +80,7 @@ async function run() {
 </script>
 
 <template>
-  <ModalPanel :title="t('transfer.importTitle')" width="min(560px, 94vw)" @close="emit('close')">
+  <ModalPanel :title="t('transfer.importTitle')" width="min(560px, 94vw)" name="import" @close="emit('close')">
     <template v-if="info">
       <p class="file">{{ t('transfer.file', { path: info.path }) }}</p>
       <div class="alt">

@@ -165,7 +165,7 @@ Every connection opens in its own tab. A tab can be split into up to **4 panes**
 focus between panes. Closing a tab or the window with open connections asks for confirmation (the question for tabs
 can be switched off in Settings → General); running file transfers are mentioned in the question.
 
-The first button on the right of the tab bar opens the tab in a **separate window**; the connections keep running and the\nterminal keeps its text. The window's own button returns the tab to the main window. There is always only one main\nwindow, and closing it ends the program. Tabs in other windows are not restored after a restart.
+Drag a tab away from the tab bar and let go to open it in a **separate window** there (over another JumpoSSH window it\njoins that window); the first button on the right of the tab bar does the same for the current tab; the connections keep running and the\nterminal keeps its text. The window's own button returns the tab to the main window. There is always only one main\nwindow, and closing it ends the program. Tabs in other windows are not restored after a restart.
 
 ### Terminal
 

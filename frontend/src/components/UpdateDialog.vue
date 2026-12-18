@@ -21,7 +21,7 @@ const sessions = computed(() => openSessions(info.value, connectedCount.value))
 </script>
 
 <template>
-  <ModalPanel :title="t('update.title')" width="min(520px, 94vw)" @close="busy ? undefined : close()">
+  <ModalPanel :title="t('update.title')" width="min(520px, 94vw)" name="update" @close="busy ? undefined : close()">
     <template v-if="info?.available">
       <p class="lead">{{ t('update.available', { version: info.version, current: info.current }) }}</p>
       <template v-if="info.notes">

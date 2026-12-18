@@ -123,6 +123,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .cmenu {
+  animation: pop-in .12s var(--ease-out); transform-origin: top left;
   position: fixed;
   z-index: 60;
   min-width: 210px;

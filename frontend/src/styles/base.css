@@ -3,6 +3,7 @@
   --r-md: 10px;
   --r-lg: 14px;
   --titlebar-h: 34px;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
   --ui-font: "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", Consolas, monospace;
   font-family: var(--ui-font);
@@ -13,6 +14,17 @@
 html, body, #app { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
+
+/* Motion: colours ease between states, and things that appear rise or fade in instead of snapping into place. */
+button, .btn, .field, [role='tab'], [role='option'], [role='menuitem'],
+li.server, .quick-avatar, .chip, .star, .tag, .item, .row, .topic, .crumb, .mi, .card, .lang, .select, .grip {
+  transition: background-color .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease, filter .14s ease, opacity .14s ease;
+}
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes tab-in { from { opacity: 0; transform: translateX(-8px) scale(.94); } }
+.pop-in { animation: pop-in .14s var(--ease-out); transform-origin: top left; }
 
 /* Buttons shared by dialogs */
 .btn {
@@ -93,3 +105,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* While the pointer is on a resize edge of the frameless window, the resize cursor wins over every element (see edgeCursor.ts). */
 html[data-edge],
 html[data-edge] * { cursor: var(--edge-cursor) !important; }
+
+/* Anyone who asked the system for less motion gets none: things still change, they just do not move. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

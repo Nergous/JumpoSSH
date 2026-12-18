@@ -120,7 +120,7 @@ function onTabKey(e: KeyboardEvent, i: number) {
 </script>
 
 <template>
-  <ModalPanel :title="t('editor.title')" width="min(1100px, 94vw)" @close="requestClose">
+  <ModalPanel :title="t('editor.title')" width="min(1100px, 94vw)" name="editor" @close="requestClose">
     <div class="editor">
       <p v-if="loading" class="status">{{ t('editor.loading') }}</p>
       <div v-else-if="loadError" class="status failed" role="alert">
@@ -181,7 +181,7 @@ function onTabKey(e: KeyboardEvent, i: number) {
 </template>
 
 <style scoped>
-.editor { display: flex; flex-direction: column; height: 60vh; min-height: 380px; }
+.editor { display: flex; flex-direction: column; height: var(--modal-h, 60vh); min-height: 260px; }
 .status { margin: 12px 0; color: var(--muted); }
 .status.failed { color: var(--err); }
 .status.failed p { margin: 0 0 10px; white-space: pre-wrap; }

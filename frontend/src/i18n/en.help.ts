@@ -192,7 +192,7 @@ export const enHelpDoc: HelpSection[] = [
           'Move the focus between panes with %pane.left%, %pane.right%, %pane.up% and %pane.down%. Arrows work along the direction of the split.',
           'Close a tab with its cross, with a middle click or with %tab.close%. Close a single pane with the cross in its header.',
           'A tab with several panes shows their number next to its name; a clock-like counter appears while a reconnect is pending.',
-          'The first button on the right of the tab bar opens the tab in a **new window**. The connections keep running and the terminal keeps its text. The window has its own tab; its first button sends the tab back to the main window. Closing a window that still has connections asks whether to send them back or close them. Tabs in other windows are not restored after a restart.',
+          'Drag a tab away from the tab bar (below it, or out of the window) and let go to open it in a **new window** there; let go over another JumpoSSH window to move it into that window. The first button on the right of the tab bar does the same for the current tab. The connections keep running and the terminal keeps its text. The window has its own tab; its first button sends the tab back to the main window. Closing a window that still has connections asks whether to send them back or close them. Tabs in other windows are not restored after a restart.',
         ],
       },
       {

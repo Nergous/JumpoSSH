@@ -47,7 +47,7 @@ function onNavKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <ModalPanel :title="t('help.title')" width="min(1020px, 96vw)" close-on-backdrop @close="emit('close')">
+  <ModalPanel :title="t('help.title')" width="min(1020px, 96vw)" name="help" @close="emit('close')">
     <div class="help">
       <nav class="nav" :aria-label="t('help.contents')">
         <div ref="nav" role="tablist" aria-orientation="vertical" @keydown="onNavKey">
@@ -118,7 +118,7 @@ function onNavKey(e: KeyboardEvent) {
 </template>
 
 <style scoped>
-.help { display: flex; gap: 16px; height: min(66vh, 640px); margin-top: 6px; }
+.help { display: flex; gap: 16px; height: var(--modal-h, min(66vh, 640px)); margin-top: 6px; }
 .nav { flex: none; width: 220px; overflow-y: auto; padding-right: 4px; border-right: 1px solid var(--line); }
 .topic { display: block; width: 100%; padding: 7px 10px; background: none; border: none; border-radius: var(--r-sm); color: var(--muted); font-size: 13px; text-align: left; }
 .topic:hover { background: var(--panel-2); color: var(--text); }

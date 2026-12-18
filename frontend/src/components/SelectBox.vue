@@ -211,6 +211,7 @@ onBeforeUnmount(close)
 .select[aria-expanded="true"]:hover { border-color: var(--accent); }
 
 .select-list {
+  animation: pop-in .12s var(--ease-out); transform-origin: top;
   position: fixed;
   z-index: 30;
   box-sizing: border-box;

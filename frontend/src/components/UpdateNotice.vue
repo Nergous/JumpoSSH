@@ -27,6 +27,7 @@ const { notice, dialogOpen, open, dismissNotice } = useUpdates()
 
 <style scoped>
 .notice {
+  animation: rise-in .22s var(--ease-out);
   position: fixed;
   top: calc(var(--titlebar-h) + 12px);
   right: 14px;
