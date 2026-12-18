@@ -11,4 +11,5 @@ frontend/dist/
 rsrc_windows_amd64.syso
 .workflow/
 installer/update-private.key
+installer/update-public.key
 .gocache/
