@@ -23,7 +23,7 @@ echo "== frontend (the Go package embeds frontend/dist, so it is built first)"
   npm run build )
 
 echo "== tests"
-go test ./...
+go test -tags production,gtk3 ./...
 
 echo "== binary"
 LDFLAGS="-s -w -X jumpossh/internal/app.version=$VERSION"
