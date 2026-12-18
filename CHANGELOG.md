@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version comes from the `VERSION` file.
 
-## [Unreleased]
+## [1.0.2] - 2026-12-18
 
 ### Changed
 - Updates work out of the box: the official GitHub address is built in, the address field in Settings is only for a mirror or a fork.
