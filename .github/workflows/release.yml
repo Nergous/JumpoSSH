@@ -32,7 +32,7 @@ jobs:
       - name: Build
         shell: pwsh
         run: ./installer/build-installer.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: |
@@ -59,7 +59,7 @@ jobs:
         run: printf '%s' "${{ secrets.UPDATE_PUBLIC_KEY }}" > installer/update-public.key
       - name: Build
         run: installer/linux/build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: |
