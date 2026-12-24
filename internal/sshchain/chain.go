@@ -384,6 +384,9 @@ func (c *Conn) Wait() error { return c.Target().Wait() }
 type Terminal struct {
 	sess  *ssh.Session
 	stdin io.WriteCloser
+
+	closing  sync.Once
+	closeErr error
 }
 
 // OpenShell starts a login shell with a PTY. Output (stdout and stderr merged by
@@ -443,10 +446,14 @@ func (t *Terminal) Resize(rows, cols int) error {
 	return t.sess.WindowChange(clamp(rows, 24), clamp(cols, 80))
 }
 
-// Close ends the session.
+// Close ends the session. It may be called more than once and from several goroutines: a session is
+// closed by the user and by its own end, often at the same moment.
 func (t *Terminal) Close() error {
-	t.stdin.Close()
-	return t.sess.Close()
+	t.closing.Do(func() {
+		t.stdin.Close()
+		t.closeErr = t.sess.Close()
+	})
+	return t.closeErr
 }
 
 // ExitCode extracts the remote exit status from the error given by the Terminal's

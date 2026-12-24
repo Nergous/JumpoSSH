@@ -305,8 +305,31 @@ func TestChangedHostKeyIsRejected(t *testing.T) {
 	}
 }
 
-// --- helpers -----------------------------------------------------------------
+// A session is closed by the user and by its own end, often at the same moment (found by the race
+// detector in the end-to-end tests).
+func TestTerminalCloseFromSeveralGoroutines(t *testing.T) {
+	target := startServer(t, "tu", "tpass")
+	conn, err := Dial(ctxT(t), nil, Hop{Host: "127.0.0.1", Port: target.port, User: "tu", Password: "tpass"}, &fakePrompter{confirmOK: true}, testOptions(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	term, _, err := conn.OpenShell(24, 80, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 4; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_ = term.Close()
+		}()
+	}
+	wg.Wait()
+}
 
+// --- helpers -----------------------------------------------------------------
 type safeBuffer struct {
 	mu sync.Mutex
 	b  bytes.Buffer
