@@ -9,7 +9,7 @@ type msgError struct{ key string }
 func (e *msgError) Error() string { return i18n.T(e.key) }
 
 func init() {
-	i18n.Register("en", map[string]string{
+	i18n.Register(i18n.EN, map[string]string{
 		"upd.no_asset":        "the update has no build for this platform",
 		"upd.bad_manifest":    "invalid update manifest",
 		"upd.checksum":        "the downloaded file does not match its checksum",
@@ -21,7 +21,7 @@ func init() {
 		"upd.start":           "cannot start the program",
 		"upd.signature":       "the update manifest has no valid signature: it will not be trusted",
 	})
-	i18n.Register("ru", map[string]string{
+	i18n.Register(i18n.RU, map[string]string{
 		"upd.no_asset":        "для этой платформы в обновлении нет сборки",
 		"upd.bad_manifest":    "некорректный файл описания обновления",
 		"upd.checksum":        "скачанный файл не совпадает с контрольной суммой",

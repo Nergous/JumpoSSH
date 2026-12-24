@@ -5,53 +5,47 @@ import (
 	"testing"
 )
 
-func TestCataloguesHaveSameKeys(t *testing.T) {
-	for key := range catalogues[EN] {
-		if _, ok := catalogues[RU][key]; !ok {
-			t.Errorf("key %q is missing in ru", key)
-		}
-	}
-	for key := range catalogues[RU] {
-		if _, ok := catalogues[EN][key]; !ok {
-			t.Errorf("key %q is missing in en", key)
-		}
-	}
-}
-
-// Both languages must take the same format verbs, otherwise one of them would print %!d(MISSING).
-func TestFormatVerbsMatch(t *testing.T) {
-	verbs := func(s string) string {
-		var out []byte
-		for i := 0; i+1 < len(s); i++ {
-			if s[i] == '%' {
-				out = append(out, s[i+1])
-				i++
-			}
-		}
-		return string(out)
-	}
-	for key, en := range catalogues[EN] {
-		if got, want := verbs(catalogues[RU][key]), verbs(en); got != want {
-			t.Errorf("%s: ru verbs %q, en verbs %q", key, got, want)
-		}
-	}
-}
-
+// The texts of the program are checked as a whole in internal/app/messages_test.go; here only the
+// mechanism, with keys of its own.
 func TestSetAndFallback(t *testing.T) {
+	Register(EN, map[string]string{"test.hello": "hello %d", "test.only_en": "english"})
+	Register(RU, map[string]string{"test.hello": "привет %d"})
 	defer Set(EN)
 	Set(RU)
-	if got := T("app.ended"); got != "Сеанс завершён" {
+	if got := T("test.hello", 3); got != "привет 3" {
 		t.Errorf("ru: %q", got)
+	}
+	if got := T("test.only_en"); got != "english" {
+		t.Errorf("a text missing in the language must fall back to English: %q", got)
 	}
 	Set("xx") // unsupported: ignored
 	if Current() != RU {
 		t.Errorf("unsupported language changed the selection to %q", Current())
 	}
 	Set(EN)
-	if got := T("app.exit_code", 3); !strings.Contains(got, "3") {
+	if got := T("test.hello", 3); !strings.Contains(got, "3") {
 		t.Errorf("args not applied: %q", got)
 	}
 	if got := T("no.such.key"); got != "no.such.key" {
 		t.Errorf("missing key: %q", got)
+	}
+}
+
+func TestRegisterKeepsTheFirstTextAndReportsTheSecond(t *testing.T) {
+	Register(EN, map[string]string{"test.twice": "first"})
+	Register(EN, map[string]string{"test.twice": "second"})
+	if got := Messages(EN)["test.twice"]; got != "first" {
+		t.Errorf("got %q", got)
+	}
+	found := false
+	for _, d := range Duplicates() {
+		found = found || d == "en:test.twice"
+	}
+	if !found {
+		t.Errorf("the second registration is not reported: %v", Duplicates())
+	}
+	Register("xx", map[string]string{"test.nowhere": "x"}) // an unknown language is ignored
+	if len(Messages("xx")) != 0 {
+		t.Error("a catalogue appeared for an unknown language")
 	}
 }

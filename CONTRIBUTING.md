@@ -60,8 +60,9 @@ in-process server, never a real machine.
 ## Translations
 
 Frontend texts live in `frontend/src/i18n`: `en.ts` (and `en.*.ts`) is the schema and every other language must have
-exactly the same keys (the compiler and the tests check it). Texts produced by Go live in `internal/i18n` and in the
-`messages.go` file of each package. To add a language, follow the "Languages" section of the README.
+exactly the same keys (the compiler and the tests check it). Texts produced by Go live in the `messages.go`
+file of the package that uses them, each key in one place (`internal/i18n` is only the lookup; a test in
+`internal/app` checks the whole set). To add a language, follow the "Languages" section of the README.
 
 ## Commits and pull requests
 

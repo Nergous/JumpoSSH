@@ -2,9 +2,8 @@ package sftpx
 
 import "jumpossh/internal/i18n"
 
-// Texts of this package that are not in the base catalogue.
 func init() {
-	i18n.Register("en", map[string]string{
+	i18n.Register(i18n.EN, map[string]string{
 		"sftp.name_collision":     "cannot download %s: the names %q and %q would be the same file on a case-insensitive file system",
 		"sftp.symlink_in_target":  "the download target contains a symbolic link (%s); remove it or choose another folder",
 		"sftp.unsafe_target":      "unsafe download target path %s",
@@ -18,7 +17,7 @@ func init() {
 		"sftp.edit_editor_failed": "could not start the editor %q: %v",
 		"sftp.edit_conflict":      "%s was changed on the server after it was opened; your copy was not uploaded",
 	})
-	i18n.Register("ru", map[string]string{
+	i18n.Register(i18n.RU, map[string]string{
 		"sftp.name_collision":     "нельзя скачать %s: имена %q и %q совпадут в файловой системе без учёта регистра",
 		"sftp.symlink_in_target":  "папка назначения содержит символическую ссылку (%s); удалите её или выберите другую папку",
 		"sftp.unsafe_target":      "небезопасный путь назначения %s",

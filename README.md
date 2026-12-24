@@ -453,8 +453,8 @@ and edge snapping there).
 
 The interface is available in English and Russian (Settings → Appearance; the system language by default). Frontend
 texts live in `frontend/src/i18n` (`en.ts` is the schema; the other languages must have identical key sets, which the
-compiler and the tests check). Texts produced by Go (errors, SSH prompts, banners) live in `internal/i18n` and in each
-package's `messages.go`; the frontend tells Go the language with `App.SetLanguage`. To add a language: add its files to
+compiler and the tests check). Texts produced by Go (errors, SSH prompts, banners) live in the `messages.go` of the
+package that uses them (`internal/i18n` is the lookup); the frontend tells Go the language with `App.SetLanguage`. To add a language: add its files to
 `frontend/src/i18n`, an entry in `LANGUAGES`, and a catalog in Go.
 
 ## License

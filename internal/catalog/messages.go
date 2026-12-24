@@ -23,11 +23,11 @@ func init() {
 		"model.default_route":   "Jump hosts",
 		"model.store_error":     "could not save the password to the system credential store: %v",
 		"model.newer_version":   "the settings file %s was written by a newer version of the program",
-		"model.import_group":    "Imported",
 		"model.import_route":    "Imported jump hosts",
 		"model.read_error":      "cannot read %s: %v",
 		"app.config_changed":    "the list was changed elsewhere: reload the editor and try again",
 		"model.backup_error":    "could not back up the current list before replacing it: %v",
+		"app.servers_row":       "Servers, row %d: %v",
 	})
 	i18n.Register(i18n.RU, map[string]string{
 		"model.name_control":    "название не должно содержать управляющих символов",
@@ -49,10 +49,10 @@ func init() {
 		"model.default_route":   "Промежуточные серверы",
 		"model.store_error":     "не удалось сохранить пароль в системное хранилище: %v",
 		"model.newer_version":   "файл настроек %s создан более новой версией программы",
-		"model.import_group":    "Импорт",
 		"model.import_route":    "Импортированные промежуточные серверы",
 		"model.read_error":      "не удалось прочитать %s: %v",
 		"app.config_changed":    "список был изменён в другом месте: обновите редактор и повторите",
 		"model.backup_error":    "не удалось сохранить резервную копию списка перед заменой: %v",
+		"app.servers_row":       "Серверы, строка %d: %v",
 	})
 }
