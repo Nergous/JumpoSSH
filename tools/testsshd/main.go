@@ -5,93 +5,32 @@
 package main
 
 import (
-	"crypto/ed25519"
-	"crypto/rand"
-	"errors"
 	"fmt"
-	"io"
 	"log"
-	"net"
-	"strconv"
 	"strings"
 
 	"golang.org/x/crypto/ssh"
+
+	"jumpossh/internal/sshtest"
 )
 
 func main() {
-	go listen(2201, "ju", "jpass")
+	listen(2201, "ju", "jpass")
 	listen(2200, "tu", "tpass")
+	select {}
 }
 
+// listen starts one server of internal/sshtest (the server the automatic tests use) with a shell a
+// person can type into.
 func listen(port int, user, pass string) {
-	_, priv, _ := ed25519.GenerateKey(rand.Reader)
-	signer, _ := ssh.NewSignerFromKey(priv)
-	cfg := &ssh.ServerConfig{PasswordCallback: func(c ssh.ConnMetadata, p []byte) (*ssh.Permissions, error) {
-		if c.User() == user && string(p) == pass {
-			return nil, nil
-		}
-		return nil, errors.New("denied")
-	}}
-	cfg.AddHostKey(signer)
-	ln, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
+	s, err := sshtest.Listen(sshtest.Options{
+		User: user, Password: pass, Port: port,
+		Shell: func(_ *sshtest.Server, ch ssh.Channel) { shell(ch, user) },
+	})
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("listening on %s as %s", ln.Addr(), user)
-	for {
-		c, err := ln.Accept()
-		if err != nil {
-			return
-		}
-		go serve(c, cfg, user)
-	}
-}
-
-func serve(c net.Conn, cfg *ssh.ServerConfig, user string) {
-	sc, chans, reqs, err := ssh.NewServerConn(c, cfg)
-	if err != nil {
-		return
-	}
-	defer sc.Close()
-	go ssh.DiscardRequests(reqs)
-	for nc := range chans {
-		switch nc.ChannelType() {
-		case "direct-tcpip":
-			var p struct {
-				Host     string
-				Port     uint32
-				OrigHost string
-				OrigPort uint32
-			}
-			if ssh.Unmarshal(nc.ExtraData(), &p) != nil {
-				nc.Reject(ssh.ConnectionFailed, "bad payload")
-				continue
-			}
-			dst, err := net.Dial("tcp", net.JoinHostPort(p.Host, strconv.Itoa(int(p.Port))))
-			if err != nil {
-				nc.Reject(ssh.ConnectionFailed, err.Error())
-				continue
-			}
-			ch, creqs, _ := nc.Accept()
-			go ssh.DiscardRequests(creqs)
-			go func() { io.Copy(dst, ch); dst.Close() }()
-			go func() { io.Copy(ch, dst); ch.Close() }()
-		case "session":
-			ch, creqs, _ := nc.Accept()
-			go func() {
-				for r := range creqs {
-					if r.WantReply {
-						r.Reply(r.Type == "pty-req" || r.Type == "shell" || r.Type == "window-change", nil)
-					}
-					if r.Type == "shell" {
-						go shell(ch, user)
-					}
-				}
-			}()
-		default:
-			nc.Reject(ssh.UnknownChannelType, "no")
-		}
-	}
+	log.Printf("listening on %s as %s", s.Addr(), user)
 }
 
 // shell is a line editor good enough to type "hello" and "exit".

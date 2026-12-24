@@ -61,6 +61,7 @@ All application code is under `internal/`. Each package has a `doc.go` that says
 | `config` | The text list files of the first versions, and the validation of a host, login and port |
 | `updater` | Self-update: manifest, signature, download, replacing the executable |
 | `i18n` | Lookup of the texts made in Go; the texts are in the `messages.go` of each package |
+| `sshtest` | An SSH server for tests (and for `tools/testsshd`); the program does not link it |
 
 The dependencies between them (a test keeps this list equal to the imports in the code):
 
@@ -79,6 +80,7 @@ session        -> i18n, sshchain
 sftpx          -> i18n
 sshchain       -> config, i18n
 sshconfig      -> config, transfer
+sshtest        -> -
 transfer       -> config
 updater        -> i18n
 ```
@@ -178,4 +180,6 @@ only steps 4, 5 and 7, plus step 6 if something is saved.
 | The package list above matches the imports | `internal/app/architecture_test.go` |
 | Go texts: one place per key, the same keys and verbs in every language, none unused | `internal/app/messages_test.go` |
 | Interface texts: the same keys in every language | the compiler (`i18n/schema.ts`) and `i18n/messages.test.ts` |
+| The whole path from the API to an SSH server: chains, reconnect, host keys, passwords | `internal/app/e2e_test.go` with `internal/sshtest` |
+| The `ssh_config` import ends and produces only what the list accepts | `internal/sshconfig/fuzz_test.go` |
 | Tests use temporary folders and an in-memory credential store | `JUMPOSSH_DIR`, `JUMPOSSH_NO_KEYRING=1`, `JUMPOSSH_KNOWN_HOSTS` |

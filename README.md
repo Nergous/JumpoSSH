@@ -432,9 +432,14 @@ Layout:
 | `internal/secrets` | Credential store adapters |
 | `internal/updater` | Manifest check, download, signature, replace the executable |
 | `internal/sshconfig`, `internal/config`, `internal/transfer`, `internal/i18n` | `ssh_config` import, validation, encrypted bundles, Go-side texts |
+| `internal/sshtest` | An SSH server for tests and for `tools/testsshd` (not part of the program) |
 | `frontend/src` | `App.vue`, `api.ts` (the typed bridge to Go) and `types.ts`; `components/` grouped by feature (`ui/`, `dialogs/`, `editor/`, `sftp/`, `sidebar/`, `tabs/`, `terminal/`, `settings/`, `help/`, `window/`); `composables/` (state); `models/` (pure logic); `terminal/` (xterm setup); `lib/` (framework bridge, storage, clipboard, helpers); `i18n/`; `styles/` |
 | `frontend` (Go package) / `build` | Embed the built web interface and the window icon into the executable |
 | `installer/`, `build/` | Installers, packaging, signing, icons and version resources |
+
+End-to-end tests (`internal/app/e2e_test.go`) drive the API the frontend uses against SSH servers started on local
+ports (`internal/sshtest`): jump chains, reconnect, host key and password flows. The `ssh_config` import has fuzz
+tests (`go test ./internal/sshconfig -run '^$' -fuzz FuzzParse -fuzztime 1m`).
 
 `internal/app/contract_test.go` fails when the Go methods or events and their declarations in `frontend/src/api.ts`
 drift apart. A new theme is a block in `styles/themes.css`, an xterm palette and an entry in `models/themes.ts`.

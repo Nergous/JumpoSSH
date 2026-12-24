@@ -429,9 +429,14 @@ go run ./tools/testsshd              # локальный тестовый SSH: 
 | `internal/secrets` | Адаптеры системного хранилища |
 | `internal/updater` | Проверка манифеста, загрузка, подпись, замена exe |
 | `internal/sshconfig`, `internal/config`, `internal/transfer`, `internal/i18n` | Импорт `ssh_config`, проверка данных, зашифрованные пакеты, тексты на стороне Go |
+| `internal/sshtest` | SSH-сервер для тестов и для `tools/testsshd` (в программу не входит) |
 | `frontend/src` | `App.vue`, `api.ts` (типизированный мост к Go) и `types.ts`; `components/` по возможностям (`ui/`, `dialogs/`, `editor/`, `sftp/`, `sidebar/`, `tabs/`, `terminal/`, `settings/`, `help/`, `window/`); `composables/` (состояние); `models/` (чистая логика); `terminal/` (настройка xterm); `lib/` (мост к фреймворку, хранилище, буфер обмена, утилиты); `i18n/`; `styles/` |
 | `frontend` (пакет Go) / `build` | Встраивают собранный веб-интерфейс и иконку окна в exe |
 | `installer/`, `build/` | Установщики, пакеты, подпись, иконки и ресурсы версии |
+
+Сквозные тесты (`internal/app/e2e_test.go`) вызывают тот же API, что и интерфейс, и подключаются к SSH-серверам на
+локальных портах (`internal/sshtest`): цепочки jump-хостов, переподключение, вопросы о ключе хоста и пароле. Импорт
+`ssh_config` проверяется фаззингом (`go test ./internal/sshconfig -run '^$' -fuzz FuzzParse -fuzztime 1m`).
 
 `internal/app/contract_test.go` падает, когда методы и события Go расходятся с их описанием в `frontend/src/api.ts`.
 Новая тема — блок в `styles/themes.css`, палитра xterm и запись в `models/themes.ts`.

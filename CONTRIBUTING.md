@@ -35,14 +35,29 @@ go test -race ./...
 cd frontend && npm run typecheck && npm test
 ```
 
-CI runs the same checks plus `golangci-lint` and `govulncheck`.
+CI runs the same checks plus `golangci-lint`, `govulncheck` and a short fuzzing run.
+
+What the tests cover, besides the unit tests of each package:
+
+- **End to end** (`internal/app/e2e_test.go`): the API the frontend calls, the real SSH code and SSH servers on
+  local ports (`internal/sshtest`). Jump chains, shared jump connections, reconnect, host key questions, password
+  and key logins. A change in how connections are made, asked about or reported gets a test here.
+- **Security regressions** live in the same file and in the `hardening_test.go` / `safety_test.go` files: a changed
+  host key is never accepted without the user, a saved password is sent once per attempt, no password reaches the
+  frontend, an event or the diagnostics. Do not weaken these tests to make a change pass.
+- **Fuzzing** (`internal/sshconfig/fuzz_test.go`): the `ssh_config` import must end, must not crash and must produce
+  only what the saved list accepts. Run a target with
+  `go test ./internal/sshconfig -run '^$' -fuzz FuzzParse -fuzztime 1m`; commit the input of a failure
+  (`testdata/fuzz/...`) together with the fix.
 
 ### Tests must not touch your data
 
 Tests never use the real settings, the real credential store or your real `known_hosts`. Keep it that way: use
 `t.TempDir()`, an in-memory secret store and the environment variables `JUMPOSSH_NO_KEYRING=1`, `JUMPOSSH_DIR` and
-`JUMPOSSH_KNOWN_HOSTS` (see the README). A test that needs a real SSH server uses `go run ./tools/testsshd` or an
-in-process server, never a real machine.
+`JUMPOSSH_KNOWN_HOSTS` (see the README). A test that needs an SSH server starts one with `internal/sshtest`
+(a manual test: `go run ./tools/testsshd`), never a real machine. A saved login of such a test names its
+authentication mode (`password` or `key` with a key file of the test): `auto` would offer your agent and `~/.ssh` keys
+to the test server.
 
 ## Code guidelines
 

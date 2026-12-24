@@ -3,8 +3,6 @@ package sshchain
 import (
 	"bytes"
 	"context"
-	"crypto/ed25519"
-	"crypto/rand"
 	"errors"
 	"io"
 	"net"
@@ -18,23 +16,20 @@ import (
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
+
+	"jumpossh/internal/sshtest"
 )
 
-// --- in-process SSH server: password auth, direct-tcpip, echo shell ---------
+// --- SSH server on a local port: password auth, direct-tcpip, echo shell -----
 
 type testServer struct {
-	ln   net.Listener
 	port int
 	key  ssh.Signer
 }
 
 func newSigner(t *testing.T) ssh.Signer {
 	t.Helper()
-	_, priv, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s, err := ssh.NewSignerFromKey(priv)
+	s, err := sshtest.NewSigner()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,97 +44,9 @@ func startServer(t *testing.T, user, pass string) *testServer {
 // startServerWith is startServer with a hook that may adjust the ssh server config.
 func startServerWith(t *testing.T, user, pass string, tweak func(*ssh.ServerConfig)) *testServer {
 	t.Helper()
-	cfg := &ssh.ServerConfig{
-		PasswordCallback: func(c ssh.ConnMetadata, p []byte) (*ssh.Permissions, error) {
-			if c.User() == user && string(p) == pass {
-				return nil, nil
-			}
-			return nil, errors.New("denied")
-		},
-	}
-	if tweak != nil {
-		tweak(cfg)
-	}
 	key := newSigner(t)
-	cfg.AddHostKey(key)
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := &testServer{ln: ln, port: ln.Addr().(*net.TCPAddr).Port, key: key}
-	t.Cleanup(func() { ln.Close() })
-	go func() {
-		for {
-			c, err := ln.Accept()
-			if err != nil {
-				return
-			}
-			go serve(c, cfg)
-		}
-	}()
-	return s
-}
-
-func serve(c net.Conn, cfg *ssh.ServerConfig) {
-	sc, chans, reqs, err := ssh.NewServerConn(c, cfg)
-	if err != nil {
-		return
-	}
-	defer sc.Close()
-	go ssh.DiscardRequests(reqs)
-	for nc := range chans {
-		switch nc.ChannelType() {
-		case "direct-tcpip":
-			var p struct {
-				Host     string
-				Port     uint32
-				OrigHost string
-				OrigPort uint32
-			}
-			if err := ssh.Unmarshal(nc.ExtraData(), &p); err != nil {
-				nc.Reject(ssh.ConnectionFailed, "bad payload")
-				continue
-			}
-			dst, err := net.Dial("tcp", net.JoinHostPort(p.Host, strconv.Itoa(int(p.Port))))
-			if err != nil {
-				nc.Reject(ssh.ConnectionFailed, err.Error())
-				continue
-			}
-			ch, creqs, _ := nc.Accept()
-			go ssh.DiscardRequests(creqs)
-			go func() { io.Copy(dst, ch); dst.Close() }()
-			go func() { io.Copy(ch, dst); ch.Close() }()
-		case "session":
-			ch, creqs, _ := nc.Accept()
-			go func() {
-				for r := range creqs {
-					ok := r.Type == "pty-req" || r.Type == "shell" || r.Type == "window-change"
-					if r.WantReply {
-						r.Reply(ok, nil)
-					}
-					if r.Type == "shell" {
-						go func() {
-							buf := make([]byte, 256)
-							for {
-								n, err := ch.Read(buf)
-								if err != nil {
-									return
-								}
-								if bytes.Contains(buf[:n], []byte("exit")) {
-									ch.SendRequest("exit-status", false, ssh.Marshal(struct{ S uint32 }{3}))
-									ch.Close()
-									return
-								}
-								ch.Write(append([]byte("got:"), buf[:n]...))
-							}
-						}()
-					}
-				}
-			}()
-		default:
-			nc.Reject(ssh.UnknownChannelType, "no")
-		}
-	}
+	s := sshtest.Start(t, sshtest.Options{User: user, Password: pass, HostKey: key, Tweak: tweak})
+	return &testServer{port: s.Port, key: key}
 }
 
 // --- fake prompter -----------------------------------------------------------

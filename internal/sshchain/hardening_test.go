@@ -282,7 +282,7 @@ func startHangingJump(t *testing.T) *testServer {
 			}()
 		}
 	}()
-	return &testServer{ln: ln, port: ln.Addr().(*net.TCPAddr).Port, key: key}
+	return &testServer{port: ln.Addr().(*net.TCPAddr).Port, key: key}
 }
 
 func TestSecondHopDialHasTimeout(t *testing.T) {
