@@ -35,6 +35,28 @@ export interface TunnelStateEvent {
   tunnels: TunnelState[]
 }
 
+// --- the way of a connection -------------------------------------------------------------
+
+export type HopState = 'waiting' | 'connecting' | 'connected' | 'failed'
+
+/** One server on the way of a session (Go: session.HopTrace). */
+export interface HopTrace {
+  user: string
+  host: string
+  port: number
+  state: HopState
+  /** Milliseconds of a round trip from here to this hop; null while unknown. */
+  latency: number | null
+}
+
+/** The way of a session: its jump hosts and, last, its server (Go: session.Trace). */
+export interface RouteTrace {
+  id: string
+  /** The ID of the server. */
+  server: string
+  hops: HopTrace[]
+}
+
 // --- load of the servers -----------------------------------------------------------------
 
 /** A mounted file system, in bytes (Go: monitor.Disk). */

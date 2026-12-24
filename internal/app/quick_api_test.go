@@ -61,7 +61,7 @@ func TestDiagnosticsHasNoSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := a.Servers().Servers[0].ID
-	text := a.Diagnostics(id, "auth", "u@web.example.com:22", "ssh: unable to authenticate")
+	text := a.Diagnostics(id, "auth", "u@web.example.com:22", "ssh: unable to authenticate", nil)
 	for _, want := range []string{"JumpoSSH", "u@web.example.com:22", "failure: auth", "unable to authenticate", "route: direct"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q in\n%s", want, text)

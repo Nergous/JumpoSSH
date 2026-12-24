@@ -9,13 +9,18 @@ import { api, errorText } from '../../api'
 import { writeClipboard } from '../../lib/clipboard'
 import { MAX_RETRIES, secondsUntil, useSessions, type Pane } from '../../composables/useSessions'
 import { useNow } from '../../composables/useNow'
+import { useRoutes } from '../../composables/useRoutes'
 import { pushToast, safe } from '../../composables/useToasts'
 import HostKeyDialog from '../dialogs/HostKeyDialog.vue'
+import RouteGraph from '../routes/RouteGraph.vue'
 
 const props = defineProps<{ pane: Pane }>()
 const { t } = useI18n()
 const { reconnect, stopRetry } = useSessions()
 const now = useNow()
+const { routeOf } = useRoutes()
+/** How far the failed attempt came. */
+const hops = computed(() => routeOf(props.pane.sid)?.hops ?? [])
 
 const seconds = computed(() => secondsUntil(props.pane.retryAt, now.value))
 const waiting = computed(() => seconds.value !== null)
@@ -33,7 +38,7 @@ async function copyDiagnostics() {
   if (!f || copying.value) return
   copying.value = true
   try {
-    const text = await safe(() => api.diagnostics(props.pane.server.id, f.kind, f.hop, f.message), t('extra.failure.diagnosticsFailed'))
+    const text = await safe(() => api.diagnostics(props.pane.server.id, f.kind, f.hop, f.message, hops.value), t('extra.failure.diagnosticsFailed'))
     if (text === undefined) return
     const ok = await writeClipboard(text)
     pushToast(ok ? t('extra.failure.diagnosticsCopied') : t('extra.failure.copyFailed'), ok ? 'info' : 'error')
@@ -74,6 +79,7 @@ async function replaceKey() {
       {{ t(`extra.failure.hint.${failure.kind}`) }}
       <span v-if="failure.hop" class="hop">{{ t('extra.failure.hop', { hop: failure.hop }) }}</span>
     </span>
+    <RouteGraph v-if="hops.some((h) => h.state === 'failed')" class="graph" :hops="hops" :status="pane.status" :name="pane.server.name" />
     <button type="button" class="btn primary small" @click="reconnect(pane)">{{ t('extra.failure.reconnect') }}</button>
     <button type="button" class="btn small" :disabled="copying" @click="copyDiagnostics">{{ t('extra.failure.copyDiagnostics') }}</button>
     <button v-if="failure.kind === 'hostkey_changed'" type="button" class="btn small" @click="confirming = true">{{ t('extra.failure.replaceKey') }}</button>
@@ -99,6 +105,7 @@ async function replaceKey() {
 }
 .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .strip .text { flex: 1 1 240px; white-space: normal; line-height: 1.4; }
+.graph { order: 1; flex: 1 1 100%; padding-top: 6px; }
 .hop { display: block; color: var(--muted); font-family: var(--mono); font-size: 11px; }
 .small { padding: 3px 10px; font-size: 12px; white-space: nowrap; }
 .small:disabled { opacity: .6; cursor: default; }

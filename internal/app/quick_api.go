@@ -14,6 +14,7 @@ import (
 	"jumpossh/internal/catalog"
 	"jumpossh/internal/config"
 	"jumpossh/internal/i18n"
+	"jumpossh/internal/session"
 	"jumpossh/internal/sshchain"
 )
 
@@ -118,8 +119,9 @@ func (a *App) serverByID(cfg *catalog.Config, id string) (catalog.Server, bool) 
 }
 
 // Diagnostics builds a report about a failed connection that can be pasted into a message: the
-// program and system, the route, what failed and where. It never contains passwords or key data.
-func (a *App) Diagnostics(serverID, kind, hop, message string) string {
+// program and system, the route, what failed and where, and how far the connection came (hops: the last
+// trace of the session). It never contains passwords or key data.
+func (a *App) Diagnostics(serverID, kind, hop, message string, hops []session.HopTrace) string {
 	var b strings.Builder
 	line := func(format string, args ...any) { fmt.Fprintf(&b, format+"\n", args...) }
 	line("JumpoSSH %s (%s/%s)", version, goruntime.GOOS, goruntime.GOARCH)
@@ -153,6 +155,16 @@ func (a *App) Diagnostics(serverID, kind, hop, message string) string {
 	line("failure: %s", kind)
 	if hop != "" {
 		line("failed hop: %s", hop)
+	}
+	if len(hops) > 0 {
+		line("trace:")
+	}
+	for i, h := range hops {
+		latency := ""
+		if h.Latency != nil {
+			latency = fmt.Sprintf(", round trip %.1f ms", *h.Latency)
+		}
+		line("  %d. %s@%s:%d %s%s", i+1, h.User, h.Host, h.Port, h.State, latency)
 	}
 	line("message: %s", strings.TrimSpace(message))
 	return b.String()

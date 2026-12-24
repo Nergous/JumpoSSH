@@ -51,6 +51,8 @@ type Link interface {
 	Close() error
 	// Client is the SSH client of the final server (used for SFTP).
 	Client() *ssh.Client
+	// Latency measures a round trip to every hop, the target last; -1 where no answer came in time.
+	Latency(timeout time.Duration) []time.Duration
 }
 
 // Dialer connects a chain. The default one wraps sshchain.Dial.
@@ -115,6 +117,7 @@ type Session struct {
 	server string
 	cancel context.CancelFunc
 	out    *outWriter
+	trace  *tracer
 
 	mu    sync.Mutex
 	link  Link
@@ -150,6 +153,7 @@ func (m *Manager) Connect(req ConnectRequest) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{id: req.ID, server: req.Server, cancel: cancel}
 	s.out = newOutWriter(m.em, req.ID)
+	s.trace = newTracer(m.em, req)
 
 	m.mu.Lock()
 	if _, exists := m.sessions[req.ID]; exists {
@@ -203,13 +207,17 @@ func (m *Manager) run(ctx context.Context, s *Session, req ConnectRequest) {
 		Banner: func(_ string, msg string) {
 			_, _ = s.out.Write([]byte(bannerText(msg)))
 		},
+		Progress: s.trace.progress,
 	}
 	link, err := m.dial(ctx, req.Jumps, req.Target, &uiPrompter{m: m, sid: s.id, auto: req.Auto}, opt)
 	if err != nil {
 		s.out.flush()
 		if errors.Is(err, sshchain.ErrCancelled) {
+			s.trace.end()
 			m.state(s.id, StateClosed, i18n.T("app.cancelled"))
 		} else {
+			s.trace.failed()
+			s.trace.end()
 			m.failed(s.id, err)
 		}
 		return
@@ -220,6 +228,7 @@ func (m *Manager) run(ctx context.Context, s *Session, req ConnectRequest) {
 
 	shell, done, err := link.OpenShell(req.Rows, req.Cols, s.out)
 	if err != nil {
+		s.trace.end()
 		m.state(s.id, StateFailed, err.Error())
 		return
 	}
@@ -243,6 +252,7 @@ func (m *Manager) run(ctx context.Context, s *Session, req ConnectRequest) {
 		state, msg = StateClosed, i18n.T("app.closed")
 	}
 	lost = state == StateLost
+	s.trace.end()
 	m.state(s.id, state, msg)
 }
 

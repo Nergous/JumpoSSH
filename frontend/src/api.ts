@@ -16,7 +16,9 @@ import type {
   TermDataEvent,
   TermStateEvent,
   TransferEvent,
+  HopTrace,
   LoadSampleEvent,
+  RouteTrace,
   TunnelState,
   TunnelStateEvent,
   UpdateInfo,
@@ -43,7 +45,9 @@ interface AppBinding {
   Connect(sid: string, serverId: string, rows: number, cols: number, auto: boolean): Promise<void>
   QuickConnect(spec: string): Promise<ServerView>
   ReplaceHostKey(host: string): Promise<void>
-  Diagnostics(serverId: string, kind: string, hop: string, message: string): Promise<string>
+  Diagnostics(serverId: string, kind: string, hop: string, message: string, hops: HopTrace[]): Promise<string>
+  Routes(): Promise<RouteTrace[]>
+  MeasureRoutes(sids: string[]): Promise<void>
   Write(sid: string, data: string): Promise<void>
   Resize(sid: string, rows: number, cols: number): Promise<void>
   Ack(sid: string, n: number): Promise<void>
@@ -118,7 +122,11 @@ export const api = {
   /** Forgets the stored keys of a host whose key changed; the next connect asks again. */
   replaceHostKey: (host: string) => binding().ReplaceHostKey(host),
   /** A plain-text report about a failed connection (no secrets). */
-  diagnostics: (serverId: string, kind: string, hop: string, message: string) => binding().Diagnostics(serverId, kind, hop, message),
+  diagnostics: (serverId: string, kind: string, hop: string, message: string, hops: HopTrace[]) => binding().Diagnostics(serverId, kind, hop, message, hops),
+  /** The ways of the sessions that run now; changes come as `route:state`. */
+  routes: () => binding().Routes(),
+  /** Measures the latency to every hop of these sessions over their open connections. */
+  measureRoutes: (sids: string[]) => binding().MeasureRoutes(sids),
   write: (sid: string, data: string) => binding().Write(sid, data),
   resize: (sid: string, rows: number, cols: number) => binding().Resize(sid, rows, cols),
   ack: (sid: string, n: number) => binding().Ack(sid, n),
@@ -244,6 +252,7 @@ export interface AppEvents {
   /** The OS asked to open a saved server (jumpossh://connect/<server> or a second program start). */
   'app:connect': { id: string }
   'monitor:sample': LoadSampleEvent
+  'route:state': RouteTrace
   'tunnel:state': TunnelStateEvent
   'update:available': UpdateInfo
   'update:progress': UpdateProgressEvent

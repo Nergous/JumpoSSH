@@ -176,6 +176,8 @@ export const enHelpDoc: HelpSection[] = [
       {
         type: 'ul',
         items: [
+          'The picture in the strip shows how far the attempt came: the hops that answered, the one that **failed** and those that were not reached.',
+          'The **route button** in the tab bar shows the same picture for a working connection, with the time each leg adds to a round trip. It uses the open connections and logs in to nothing.',
           '**Copy diagnostics** puts a plain-text report on the clipboard: program version, operating system, route, failing hop, kind of failure and the message. It never contains passwords or key material, so it is safe to paste into a bug report.',
           '**Host key changed**: the connection is always refused. This happens after a server was reinstalled, but it can also mean that someone is intercepting the connection. Compare the new fingerprint with one you get from the server administrator by another channel. **Replace host key...** shows the stored and the new fingerprints; after you confirm, the old entry is removed from `known_hosts` (a copy is kept as `known_hosts.bak`) and the pane reconnects and asks about the new key.',
         ],

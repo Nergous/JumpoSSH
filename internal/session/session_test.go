@@ -113,6 +113,8 @@ func (l *fakeLink) Done() <-chan struct{} { return l.done }
 func (l *fakeLink) Close() error          { l.once.Do(func() { close(l.done) }); return nil }
 func (l *fakeLink) Client() *ssh.Client   { return nil }
 
+func (l *fakeLink) Latency(time.Duration) []time.Duration { return nil }
+
 func dialer(l *fakeLink, err error) Dialer {
 	return func(ctx context.Context, _ []sshchain.Hop, _ sshchain.Hop, _ sshchain.Prompter, opt sshchain.Options) (Link, error) {
 		if err != nil {

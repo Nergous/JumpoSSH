@@ -30,6 +30,7 @@ import { initLanguage } from './composables/useLanguage'
 import { useOpenRequests } from './composables/useOpenRequests'
 import { usePrompts } from './composables/usePrompts'
 import { useRemoteEdits } from './composables/useRemoteEdits'
+import { useRoutes } from './composables/useRoutes'
 import { useServers } from './composables/useServers'
 import { useSessionRestore } from './composables/useSessionRestore'
 import { MAX_PANES, useSessions } from './composables/useSessions'
@@ -63,6 +64,7 @@ const { offer: restoreOffer, start: startRestore, accept: acceptRestore, discard
 const transfers = useTransfers()
 const remoteEdits = useRemoteEdits()
 const tunnels = useTunnels()
+const routes = useRoutes()
 const openRequests = useOpenRequests()
 const windows = useTabWindows()
 const splitPicker = useSplitPicker()
@@ -151,8 +153,8 @@ onMounted(async () => {
   // All listeners are in place before initLanguage: Go sends a queued "open this server" request right after it.
   // A window opened for a tab only shows that tab; the servers, updates and the restore question are the main window's.
   const listeners = isMainWindow
-    ? [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, tunnels.listen, useMonitor().listen, openRequests.listen, windows.listen]
-    : [listenSessions, listenPrompts, transfers.listen, remoteEdits.listen, tunnels.listen, windows.listen]
+    ? [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, tunnels.listen, routes.listen, useMonitor().listen, openRequests.listen, windows.listen]
+    : [listenSessions, listenPrompts, transfers.listen, remoteEdits.listen, tunnels.listen, routes.listen, windows.listen]
   stop = listeners.map(tryListen)
   // Go must know the language before it produces any text (list errors, prompts).
   await initLanguage()

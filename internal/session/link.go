@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"os"
+	"time"
 
 	"golang.org/x/crypto/ssh"
 
@@ -24,6 +25,9 @@ func (l realLink) OpenShell(rows, cols int, out io.Writer) (Shell, <-chan error,
 func (l realLink) Done() <-chan struct{} { return l.c.Done() }
 func (l realLink) Close() error          { return l.c.Close() }
 func (l realLink) Client() *ssh.Client   { return l.c.Target() }
+func (l realLink) Latency(timeout time.Duration) []time.Duration {
+	return l.c.Latency(timeout)
+}
 
 type realShell struct{ t *sshchain.Terminal }
 

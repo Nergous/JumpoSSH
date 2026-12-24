@@ -63,6 +63,8 @@ type Options struct {
 	// Banner receives the pre-authentication banner a server sends (hop is
 	// the "user@host:port" label of that server). May be nil.
 	Banner func(hop string, message string)
+	// Progress is told how the hops connect, one after another. May be nil.
+	Progress Progress
 	// Pool, when not nil, shares the jump hops of this chain with the other
 	// Dial calls that use the same Pool: a jump reached through the same
 	// previous hops with the same identity is connected (and authenticated)
@@ -141,6 +143,9 @@ func Dial(ctx context.Context, jumps []Hop, target Hop, p Prompter, opt Options)
 		if i > 0 {
 			parent = c.clients[i-1]
 		}
+		if opt.Progress != nil {
+			opt.Progress(i, HopConnecting, -1)
+		}
 		if opt.Pool != nil && i < len(chain)-1 {
 			// A jump hop: reuse the pooled client of this prefix or create it
 			// (only then the handshake, and its prompts, happen).
@@ -152,6 +157,7 @@ func Dial(ctx context.Context, jumps []Hop, target Hop, p Prompter, opt Options)
 			}
 			c.clients = append(c.clients, h.client)
 			c.hops = append(c.hops, h)
+			c.progress(opt.Progress, i, h.client)
 			continue
 		}
 		cl, raw, err := d.connect(i, hop, parent)
@@ -161,6 +167,7 @@ func Dial(ctx context.Context, jumps []Hop, target Hop, p Prompter, opt Options)
 		c.clients = append(c.clients, cl)
 		c.hops = append(c.hops, nil)
 		c.closers = append(c.closers, raw)
+		c.progress(opt.Progress, i, cl)
 	}
 	ok = true
 	c.start(opt)

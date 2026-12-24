@@ -43,6 +43,7 @@ type frontend struct {
 	mu      sync.Mutex
 	states  map[string][]map[string]string // session -> its "term:state" events
 	output  map[string]*bytes.Buffer       // session -> terminal output
+	traces  map[string][]session.HopTrace
 	prompts []session.PromptEvent
 	taken   int      // prompts already handed to the test
 	log     []string // every event as the frontend would receive it
@@ -59,7 +60,7 @@ func startFrontend(t *testing.T) *frontend {
 	a, _ := testApp(t)
 	f := &frontend{
 		t: t, a: a, knownHosts: filepath.Join(t.TempDir(), "known_hosts"),
-		states: map[string][]map[string]string{}, output: map[string]*bytes.Buffer{},
+		states: map[string][]map[string]string{}, output: map[string]*bytes.Buffer{}, traces: map[string][]session.HopTrace{},
 	}
 	a.mgr.KnownHosts = f.knownHosts
 	a.ui.EmitHook = f.receive
@@ -94,6 +95,8 @@ func (f *frontend) receive(name string, payload any) {
 			f.output[id].Write(data)
 			ack, size = id, len(data)
 		}
+	case session.Trace:
+		f.traces[p.ID] = p.Hops
 	case session.PromptEvent:
 		f.prompts = append(f.prompts, p)
 	}
@@ -101,6 +104,13 @@ func (f *frontend) receive(name string, payload any) {
 	if ack != "" {
 		go f.a.Ack(ack, size) // the page confirms what it has drawn
 	}
+}
+
+// lastTrace returns the hops of the newest "route:state" event of a session.
+func (f *frontend) lastTrace(sid string) []session.HopTrace {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.traces[sid]
 }
 
 func (f *frontend) events() string {
@@ -586,7 +596,7 @@ func TestE2EWrongPasswordIsNeverSentTwice(t *testing.T) {
 	}
 
 	// What the user copies into a bug report has no secrets either.
-	report := f.a.Diagnostics(id, st["kind"], st["hop"], st["message"])
+	report := f.a.Diagnostics(id, st["kind"], st["hop"], st["message"], f.lastTrace(st["id"]))
 	for _, secret := range []string{"stale-pw", "typo-pw", "right-pw"} {
 		if strings.Contains(report, secret) {
 			t.Errorf("the diagnostics contain the password %q:\n%s", secret, report)

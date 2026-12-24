@@ -20,6 +20,7 @@ import { combinedFraction, isRunning } from '../../models/transferModel'
 import ToolIcon from '../ui/ToolIcon.vue'
 import TransfersPopover from '../sftp/TransfersPopover.vue'
 import SnippetPicker from '../snippets/SnippetPicker.vue'
+import RoutePopover from '../routes/RoutePopover.vue'
 import TunnelsPopover from '../tunnels/TunnelsPopover.vue'
 import SplitPicker from './SplitPicker.vue'
 
@@ -39,6 +40,7 @@ const { pickerOpen: snippetsOpen, openPicker: openSnippets } = useSnippets()
 const broadcast = useBroadcast()
 const tunnels = useTunnels()
 const tunnelsOpen = ref(false)
+const routeOpen = ref(false)
 /** The tunnels of the focused server in one word; it colours the button. */
 const tunnelState = computed(() => overallState(activePane.value ? tunnels.statesOf(activePane.value.server.id) : []))
 /** A tab that came from another window: its tunnels were started before this window listened. */
@@ -222,6 +224,12 @@ function tabLabel(tab: Tab): string {
             <ToolIcon name="snippets" />
           </button>
           <SnippetPicker v-if="snippetsOpen" />
+        </div>
+        <div v-if="activePane" class="picker-wrap">
+          <button type="button" data-route-toggle :class="{ on: routeOpen }" :title="t('routes.button')" :aria-label="t('routes.button')" aria-haspopup="dialog" :aria-expanded="routeOpen" @click="routeOpen = !routeOpen">
+            <ToolIcon name="route" />
+          </button>
+          <RoutePopover v-if="routeOpen" :pane="activePane" @close="routeOpen = false" />
         </div>
         <div v-if="activePane" class="picker-wrap">
           <button
