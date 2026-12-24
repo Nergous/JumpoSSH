@@ -68,3 +68,10 @@ func (a *Service) SetWindowEffect(effect string) error {
 	}
 	return catalog.WriteFileAtomic(path, data)
 }
+
+// SetWindowDark makes the effect behind a window dark or light, as the color theme of its page is.
+func (a *Service) SetWindowDark(window string, dark bool) {
+	if h := a.ui.Host(); h != nil {
+		h.SetDark(window, dark)
+	}
+}

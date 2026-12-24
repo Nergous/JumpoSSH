@@ -3,8 +3,9 @@ import { api } from '../api'
 import { deleteBlob, getBlob, putBlob } from '../lib/blobStore'
 import { preparePicture } from '../lib/picture'
 import { readJson, writeJson } from '../lib/storage'
+import { ownWindow } from '../lib/windowRole'
 import { cleanAppearance, cleanAppearances, hasCursorEffect, xtermTheme, type Appearance } from '../models/appearance'
-import { TERM_THEMES, type ThemeId } from '../models/themes'
+import { isDarkTheme, TERM_THEMES, type ThemeId } from '../models/themes'
 import type { WindowEffect, WindowEffectView } from '../types'
 import { useTheme } from './useTheme'
 import { safe } from './useToasts'
@@ -84,7 +85,14 @@ function listen(): () => void {
   }
   window.addEventListener('storage', onStorage)
   void loadEffect()
-  return () => window.removeEventListener('storage', onStorage)
+  // A light theme over a dark effect would be a muddy grey.
+  const stop = watch(() => [effect.value.active !== '', isDarkTheme(themeId.value)] as const, ([on, dark]) => {
+    if (on) void safe(() => api.setWindowDark(ownWindow, dark), '', { quiet: true })
+  }, { immediate: true })
+  return () => {
+    window.removeEventListener('storage', onStorage)
+    stop()
+  }
 }
 
 /** The look of the terminal in the current theme. Shared state. */

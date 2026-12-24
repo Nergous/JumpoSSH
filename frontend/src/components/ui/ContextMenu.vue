@@ -7,7 +7,7 @@ import { useContextMenu } from '../../composables/useContextMenu'
 import { hostColorVar } from '../../models/hostColors'
 import { firstSelectable, lastSelectable, nextSelectable, placeMenu, type MenuEntry } from '../../models/menuModel'
 
-const { state, close } = useContextMenu()
+const { state, close, pressOutside } = useContextMenu()
 
 const el = ref<HTMLElement>()
 const pos = ref({ left: 0, top: 0 })
@@ -62,7 +62,7 @@ function onKey(ev: KeyboardEvent) {
 }
 
 function onOutsideDown(ev: Event) {
-  if (state.value && !el.value?.contains(ev.target as Node)) close()
+  if (!el.value?.contains(ev.target as Node)) pressOutside(ev.target as Node)
 }
 const onAway = () => close()
 /** Scrolling of anything but the menu itself (its own list may scroll in a tiny window) closes it. */
@@ -87,6 +87,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
+    <Transition name="pop">
     <ul
       v-if="state"
       ref="el"
@@ -120,6 +121,7 @@ onBeforeUnmount(() => {
         </li>
       </template>
     </ul>
+    </Transition>
   </Teleport>
 </template>
 

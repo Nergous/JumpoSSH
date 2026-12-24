@@ -40,7 +40,7 @@ beforeEach(async () => {
 describe('models/appearance', () => {
   it('repairs what was saved', () => {
     const all = cleanAppearances({ dark: { image: 5, cover: 3, blur: 'x', glow: 1, smooth: true }, other: {} })
-    expect(all.dark).toEqual({ image: 5, cover: COVER.min, blur: PLAIN.blur, smooth: true, glow: false, trail: false })
+    expect(all.dark).toEqual({ image: 5, cover: COVER.min, blur: PLAIN.blur, glass: PLAIN.glass, smooth: true, glow: false, trail: false })
     expect(all.light).toEqual(PLAIN)
     expect(cleanAppearances(null).nord).toEqual(PLAIN)
   })

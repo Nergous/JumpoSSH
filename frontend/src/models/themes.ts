@@ -4,6 +4,8 @@ export type ThemeId = 'light' | 'dark' | 'nord' | 'sand' | 'terminal'
 
 /** Display names live in the i18n messages (themes.<id>). */
 export const THEMES: readonly ThemeId[] = ['light', 'dark', 'nord', 'sand', 'terminal']
+/** Light text on a dark background. */
+export const isDarkTheme = (id: ThemeId) => id !== 'light' && id !== 'sand'
 
 export const DEFAULT_THEME: ThemeId = 'light'
 /** Also read by the inline script in index.html, which paints the saved theme before the bundle loads. */

@@ -22,6 +22,8 @@ type Host interface {
 	FocusWindow(name string)
 	// Windows lists the open windows with their place on the screen.
 	Windows() []WindowInfo
+	// SetDark chooses the dark or the light shade of the effect behind a window (Mica, Acrylic).
+	SetDark(name string, dark bool)
 	// Quit ends the program.
 	Quit()
 	// OpenFile asks for one file ("" when cancelled).

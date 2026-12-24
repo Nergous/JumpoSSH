@@ -142,6 +142,7 @@ func (h *wailsHost) newWindow(spec desktop.WindowSpec) *application.WebviewWindo
 	if backdrop, ok := map[string]application.BackdropType{windowapi.EffectMica: application.Mica, windowapi.EffectAcrylic: application.Acrylic}[h.effect]; ok {
 		opt.BackgroundType = application.BackgroundTypeTranslucent
 		opt.Windows.BackdropType = backdrop
+		opt.Windows.Theme = application.Light // not that of the system: the page chooses with SetDark
 	}
 	win := h.app.Window.NewWithOptions(opt)
 	if spec.Placed {
@@ -225,6 +226,14 @@ func (h *wailsHost) FocusWindow(name string) {
 		w.Focus()
 	}
 }
+
+// SetDark matters only where there is an effect: everything else in the window is drawn by the page.
+func (h *wailsHost) SetDark(name string, dark bool) {
+	if w := h.window(name); w != nil && h.effect != "" {
+		application.InvokeAsync(func() { setDark(w, dark) })
+	}
+}
+
 func (h *wailsHost) Emit(name string, payload any) { h.app.Event.Emit(name, payload) }
 
 func (h *wailsHost) SetTitle(title string) {

@@ -151,7 +151,11 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
 <style scoped>
 .tabview { position: absolute; inset: 0; display: flex; background: var(--term-fill); }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.panes { flex: 1; min-width: 0; min-height: 0; display: flex; gap: 2px; background: var(--line); }
+/* The lines between the panes are borders, not a background that shows in a gap: that would lie behind the panes
+   and hide the picture or the effect of the window (terminal/TerminalBackdrop.vue). */
+.panes { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.panes.row .pane + .pane { border-left: 2px solid var(--line); }
+.panes.column .pane + .pane { border-top: 2px solid var(--line); }
 /* Broadcast input: a frame and a badge on every pane that gets the typing, a line above them all. */
 .bc-banner { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 10px; background: var(--broadcast); color: var(--broadcast-fg); font-size: 12px; font-weight: 600; }
 .bc-banner .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

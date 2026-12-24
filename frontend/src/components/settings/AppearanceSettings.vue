@@ -6,13 +6,13 @@ import { useI18n } from 'vue-i18n'
 import { useAppearance } from '../../composables/useAppearance'
 import { useTheme } from '../../composables/useTheme'
 import { pushToast } from '../../composables/useToasts'
-import { BLUR, COVER } from '../../models/appearance'
+import { BLUR, COVER, GLASS } from '../../models/appearance'
 import type { WindowEffect } from '../../types'
 import SelectBox from '../ui/SelectBox.vue'
 
 const { t } = useI18n()
 const { themeId } = useTheme()
-const { current, picture, effect, seeThrough, set, setPicture, removePicture, setEffect } = useAppearance()
+const { current, picture, effect, set, setPicture, removePicture, setEffect } = useAppearance()
 
 const file = ref<HTMLInputElement>()
 const busy = ref(false)
@@ -46,13 +46,13 @@ const number = (e: Event) => Number((e.target as HTMLInputElement).value)
       <button type="button" class="btn small" :disabled="busy" @click="file?.click()">{{ t('appearance.choose') }}</button>
       <button v-if="picture" type="button" class="btn small" @click="removePicture">{{ t('appearance.remove') }}</button>
     </div>
-    <template v-if="seeThrough">
+    <template v-if="picture">
       <label class="row slide">
         <span class="lbl">{{ t('appearance.cover') }}</span>
         <input type="range" v-bind="COVER" :value="current.cover" @input="set({ cover: number($event) })">
         <output>{{ current.cover }}%</output>
       </label>
-      <label v-if="picture" class="row slide">
+      <label class="row slide">
         <span class="lbl">{{ t('appearance.blur') }}</span>
         <input type="range" v-bind="BLUR" :value="current.blur" @input="set({ blur: number($event) })">
         <output>{{ current.blur }}</output>
@@ -70,6 +70,12 @@ const number = (e: Event) => Number((e.target as HTMLInputElement).value)
   <section v-if="effect.supported">
     <h3>{{ t('appearance.window') }}</h3>
     <SelectBox id="settings-window-effect" :aria-label="t('appearance.window')" :model-value="effect.chosen" :options="effects" @update:model-value="setEffect($event as WindowEffect, t('appearance.effectFailed'))" />
+    <label v-if="effect.chosen" class="row slide">
+      <span class="lbl">{{ t('appearance.glass') }}</span>
+      <input type="range" v-bind="GLASS" :value="current.glass" @input="set({ glass: number($event) })">
+      <output>{{ current.glass }}%</output>
+    </label>
+    <p v-if="effect.chosen && picture" class="hint">{{ t('appearance.glassHidden') }}</p>
     <p class="hint" role="status">{{ effect.chosen !== effect.active ? t('appearance.restart') : t('appearance.windowHint') }}</p>
   </section>
 </template>

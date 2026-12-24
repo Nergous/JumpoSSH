@@ -193,7 +193,7 @@ includes it as text.
 
 **Terminal appearance** (**Settings → Terminal**). A picture behind the terminal with a blur and as much of the theme color over
 it as you want, and a cursor that glides, glows or leaves a trail; each color theme keeps its own. On Windows 11 (22H2 or later)
-the window itself can be see-through (Mica or Acrylic) after a restart. Should a graphics driver not cope with that, delete
+the window itself can be see-through (Mica or Acrylic) after a restart, as much as you set with a slider. Should a graphics driver not cope with that, delete
 `window.json` in the settings folder to get the ordinary window back.
 
 **Server load.** While a Linux server is connected, its row in the sidebar shows a CPU line and bars for memory and the fullest

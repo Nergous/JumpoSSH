@@ -4,10 +4,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 
 ## [Unreleased]
 
+### Added
+- A slider for how see-through the window is (**Settings, Terminal**), for each color theme. The effect behind the window is light under a light theme and dark under a dark one.
+
 ### Fixed
 - The update dialog can no longer be closed while the update is downloaded and installed, neither with the cross, Escape nor a click outside; its buttons are switched off until the program restarts or the update fails. A download that receives nothing for a minute ends with an error instead of waiting for up to half an hour.
 - Buttons that are switched off look so in every dialog.
 - The card with the load of a server eases in and out instead of snapping, and the popovers of the tab bar (route, tunnels, snippets, transfers, split) ease out as they ease in.
+- The transparency of the window and the picture behind the terminal show in a tab with a terminal; before, only an empty window showed them.
+- A second click on a button that opened a menu, such as **+** in the sidebar, closes the menu instead of opening it again. Menus ease out too.
 
 ### Removed
 - The map of the connections and its hotkey (`Ctrl+Shift+M`). It repeated what the route view of a pane shows.

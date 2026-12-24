@@ -10,6 +10,8 @@ export interface Appearance {
   cover: number
   /** Pixels. */
   blur: number
+  /** How much of the effect behind the window (Mica, Acrylic) shows through, in percent. */
+  glass: number
   /** The cursor glides to its new place. */
   smooth: boolean
   glow: boolean
@@ -19,8 +21,10 @@ export interface Appearance {
 /** Below the minimum text would not be readable on a busy picture. */
 export const COVER = { min: 50, max: 98, step: 2 } as const
 export const BLUR = { min: 0, max: 30, step: 1 } as const
+/** The effects are smooth by themselves, so much more of them can show than of a picture. */
+export const GLASS = { min: 0, max: 90, step: 5 } as const
 
-export const PLAIN: Readonly<Appearance> = { image: 0, cover: 84, blur: 4, smooth: false, glow: false, trail: false }
+export const PLAIN: Readonly<Appearance> = { image: 0, cover: 84, blur: 4, glass: 40, smooth: false, glow: false, trail: false }
 
 function within(value: unknown, range: { min: number; max: number }, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.min(range.max, Math.max(range.min, Math.round(value))) : fallback
@@ -32,6 +36,7 @@ export function cleanAppearance(raw: unknown): Appearance {
     image: within(r.image, { min: 0, max: Number.MAX_SAFE_INTEGER }, 0),
     cover: within(r.cover, COVER, PLAIN.cover),
     blur: within(r.blur, BLUR, PLAIN.blur),
+    glass: within(r.glass, GLASS, PLAIN.glass),
     smooth: r.smooth === true,
     glow: r.glow === true,
     trail: r.trail === true,

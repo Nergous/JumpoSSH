@@ -36,6 +36,7 @@ func newFakeHost() *fakeHost { return &fakeHost{canClose: map[string]func() bool
 
 func (f *fakeHost) Emit(string, any)      {}
 func (f *fakeHost) SetTitle(string)       {}
+func (f *fakeHost) SetDark(string, bool)  {}
 func (f *fakeHost) Raise()                {}
 func (f *fakeHost) Quit()                 {}
 func (f *fakeHost) OpenPath(string) error { return nil }

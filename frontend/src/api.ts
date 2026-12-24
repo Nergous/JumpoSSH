@@ -50,6 +50,7 @@ interface AppBinding {
   Diagnostics(serverId: string, kind: string, hop: string, message: string, hops: HopTrace[]): Promise<string>
   WindowEffect(): Promise<WindowEffectView>
   SetWindowEffect(effect: string): Promise<void>
+  SetWindowDark(window: string, dark: boolean): Promise<void>
   Routes(): Promise<RouteTrace[]>
   MeasureRoutes(sids: string[]): Promise<void>
   Write(sid: string, data: string): Promise<void>
@@ -130,6 +131,8 @@ export const api = {
   windowEffect: () => binding().WindowEffect(),
   /** Chooses the effect behind the windows for the next start. */
   setWindowEffect: (effect: WindowEffect) => binding().SetWindowEffect(effect),
+  /** The shade of the effect behind a window: that of its colour theme. */
+  setWindowDark: (window: string, dark: boolean) => binding().SetWindowDark(window, dark),
   /** The ways of the sessions that run now; changes come as `route:state`. */
   routes: () => binding().Routes(),
   /** Measures the latency to every hop of these sessions over their open connections. */
