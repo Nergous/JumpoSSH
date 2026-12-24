@@ -2,7 +2,7 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version comes from the `VERSION` file.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-24
 
 ### Added
 - **German and Spanish.** The interface and the messages of the program are translated; the first language of the system that the program speaks is chosen at the first start. The built-in help is still in English and Russian only. [docs/TRANSLATING.md](docs/TRANSLATING.md) explains how to correct a translation or add a language.

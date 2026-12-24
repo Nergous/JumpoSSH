@@ -1,7 +1,7 @@
 {
   "FixedFileInfo": {
-    "FileVersion": { "Major": 1, "Minor": 1, "Patch": 0, "Build": 0 },
-    "ProductVersion": { "Major": 1, "Minor": 1, "Patch": 0, "Build": 0 },
+    "FileVersion": { "Major": 1, "Minor": 2, "Patch": 0, "Build": 0 },
+    "ProductVersion": { "Major": 1, "Minor": 2, "Patch": 0, "Build": 0 },
     "FileFlagsMask": "3f",
     "FileFlags ": "00",
     "FileOS": "040004",
@@ -10,12 +10,12 @@
   },
   "StringFileInfo": {
     "FileDescription": "JumpoSSH - SSH client with jump hosts",
-    "FileVersion": "1.1.0",
+    "FileVersion": "1.2.0",
     "InternalName": "JumpoSSH",
     "LegalCopyright": "Copyright (c) 2026 nergous. MIT License",
     "OriginalFilename": "JumpoSSH.exe",
     "ProductName": "JumpoSSH",
-    "ProductVersion": "1.1.0"
+    "ProductVersion": "1.2.0"
   },
   "VarFileInfo": {
     "Translation": { "LangID": "0409", "CharsetID": "04B0" }
