@@ -1,6 +1,6 @@
 import { watch } from 'vue'
 import { onEvent } from '../api'
-import { createOpenRequests } from '../openRequests'
+import { createOpenRequests } from '../models/openRequests'
 import { useServers } from './useServers'
 import { useSessions } from './useSessions'
 

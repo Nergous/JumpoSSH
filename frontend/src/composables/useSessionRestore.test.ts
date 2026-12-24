@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { SavedLayout } from '../sessionLayout'
+import type { SavedLayout } from '../models/sessionLayout'
 
 const mocks = vi.hoisted(() => ({ restoreLayout: vi.fn(), toast: vi.fn() }))
 
@@ -17,7 +17,7 @@ vi.mock('./useSessions', async () => {
   return { useSessions: () => ({ tabs, activeKey, restoreLayout: mocks.restoreLayout }) }
 })
 
-import { LAYOUT_KEY, loadLayout } from '../sessionLayout'
+import { LAYOUT_KEY, loadLayout } from '../models/sessionLayout'
 import { LAYOUT_SAVE_DELAY_MS, RESTORE_AUTO_KEY, useSessionRestore } from './useSessionRestore'
 
 const saved = (ids: string[]): SavedLayout => ({

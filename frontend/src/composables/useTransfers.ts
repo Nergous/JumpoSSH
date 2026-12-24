@@ -1,7 +1,7 @@
 import { shallowRef } from 'vue'
 import { api, onEvent } from '../api'
 import { t } from '../i18n'
-import { isMine } from '../ownership'
+import { isMine } from '../lib/ownership'
 import {
   applyEvent,
   combinedFraction,
@@ -9,7 +9,7 @@ import {
   retryRequest,
   type TransferEntry,
   type TransferMeta,
-} from '../transferModel'
+} from '../models/transferModel'
 import type { TransferEvent } from '../types'
 import { safe } from './useToasts'
 

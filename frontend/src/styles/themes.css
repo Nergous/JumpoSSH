@@ -1,6 +1,6 @@
 /* Colour tokens. <html data-theme="light|dark|nord|sand|terminal"> selects the app theme;
    the same attribute on any element re-scopes the tokens (theme preview cards in Settings).
-   Keep the ids in sync with src/themes.ts. */
+   Keep the ids in sync with src/models/themes.ts. */
 
 :root,
 [data-theme="light"] {

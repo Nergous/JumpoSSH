@@ -1,5 +1,5 @@
 ﻿import { ref, type Ref } from 'vue'
-import { dragStarted, isTornOff } from '../tabDragModel'
+import { dragStarted, isTornOff } from '../models/tabDragModel'
 import type { Tab } from './useSessions'
 
 /** A tab being dragged: where the pointer is, and whether it is far enough from the bar to be torn out. */

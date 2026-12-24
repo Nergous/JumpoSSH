@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { blockTexts, HELP_SECTION_IDS, parseInline, type HelpBlock, type HelpSection } from '../helpModel'
-import { HOTKEYS } from '../hotkeys'
+import { blockTexts, HELP_SECTION_IDS, parseInline, type HelpBlock, type HelpSection } from '../models/helpModel'
+import { HOTKEYS } from '../models/hotkeys'
 import { enHelp, enHelpDoc } from './en.help'
 import { ruHelp, ruHelpDoc } from './ru.help'
 

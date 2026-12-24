@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { api, errorText, onEvent } from '../api'
-import { isMine } from '../ownership'
+import { isMine } from '../lib/ownership'
 import type { PromptEvent } from '../types'
 
 const queue = ref<PromptEvent[]>([])

@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { errorText } from '../utils'
+import { errorText } from '../lib/utils'
 
 export type ToastKind = 'error' | 'info'
 

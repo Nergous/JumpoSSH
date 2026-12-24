@@ -1,8 +1,8 @@
 import { shallowRef } from 'vue'
 import { api, onEvent } from '../api'
 import { t } from '../i18n'
-import { isMine } from '../ownership'
-import { editToast } from '../remoteEditModel'
+import { isMine } from '../lib/ownership'
+import { editToast } from '../models/remoteEditModel'
 import type { SftpEditEvent } from '../types'
 import { pushToast, safe } from './useToasts'
 

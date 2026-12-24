@@ -51,8 +51,9 @@ in-process server, never a real machine.
 - Go: standard `gofmt` formatting, errors wrapped with context, no `panic` for expected failures, contexts passed
   down. Every method exposed to the frontend is declared in `frontend/src/api.ts`; `internal/app/contract_test.go`
   fails when the two drift apart.
-- Frontend: Vue 3 `<script setup>` with TypeScript, logic in `composables/` and plain `*Model.ts` modules so it can be
-  unit-tested without mounting components.
+- Frontend: Vue 3 `<script setup>` with TypeScript, logic in `composables/` and plain modules in `models/` so it can
+  be unit-tested without mounting components. Components are grouped by feature under `components/`; shared helpers
+  live in `lib/`.
 - Do not add a dependency for something small. New dependencies need a reason in the pull request.
 - Secrets never go to logs, error messages, the clipboard or the diagnostics report.
 

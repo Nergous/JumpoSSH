@@ -1,8 +1,8 @@
 import { ref } from 'vue'
 import { api, errorText, onEvent } from '../api'
 import type { UpdateInfo, UpdateProgressEvent } from '../types'
-import { installStep } from '../updateModel'
-import { readDismissed, versionToAnnounce, writeDismissed } from '../updateNoticeModel'
+import { installStep } from '../models/updateModel'
+import { readDismissed, versionToAnnounce, writeDismissed } from '../models/updateNoticeModel'
 
 const info = ref<UpdateInfo | null>(null)
 /** The user saw the "connections are open" warning and may now confirm. */

@@ -52,7 +52,7 @@ class FakeTerm {
   }
 }
 
-vi.mock('../terminal', () => ({
+vi.mock('../terminal/terminal', () => ({
   createTerminal: () => ({ term: new FakeTerm(), fit: { fit: () => {} } }),
   attachTerminalKeys: () => {},
 }))

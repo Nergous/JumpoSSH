@@ -1,6 +1,6 @@
 // In-app help (Russian). The structure must match en.help.ts exactly (checked by help.test.ts).
 // Inline markup: **bold**, `code` and %action.id% (the current hotkey of an action).
-import type { HelpSection } from '../helpModel'
+import type { HelpSection } from '../models/helpModel'
 
 export const ruHelp = {
   title: 'Справка',

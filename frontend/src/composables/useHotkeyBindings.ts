@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
-import { assignBinding, HOTKEYS_KEY, isCustomized, normalizeForAction, normalizeOverrides, swapBindings, type AssignResult } from '../hotkeyConfig'
-import { compileBindings, displayCombo, HOTKEYS, parseCombo, type Binding, type Combo, type HotkeyDef, type Overrides } from '../hotkeys'
-import { readJson, removeKey, writeJson } from '../storage'
+import { assignBinding, HOTKEYS_KEY, isCustomized, normalizeForAction, normalizeOverrides, swapBindings, type AssignResult } from '../models/hotkeyConfig'
+import { compileBindings, displayCombo, HOTKEYS, parseCombo, type Binding, type Combo, type HotkeyDef, type Overrides } from '../models/hotkeys'
+import { readJson, removeKey, writeJson } from '../lib/storage'
 
 /** The saved overrides; anything unreadable or no longer valid is dropped. */
 export function loadOverrides(): Overrides {

@@ -1,8 +1,8 @@
 import { computed, ref } from 'vue'
 import { api, errorText } from '../api'
 import { t } from '../i18n'
-import { allTags, buildSections } from '../sidebarModel'
-import { readJson, writeJson } from '../storage'
+import { allTags, buildSections } from '../models/sidebarModel'
+import { readJson, writeJson } from '../lib/storage'
 import type { GroupView, RouteView, ServerView, SettingsView } from '../types'
 
 const servers = ref<ServerView[]>([])

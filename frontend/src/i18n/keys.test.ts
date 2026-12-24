@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HOTKEYS } from '../hotkeys'
+import { HOTKEYS } from '../models/hotkeys'
 import { enKeys } from './en.keys'
 import { ruKeys } from './ru.keys'
 

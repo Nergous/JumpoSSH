@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { readFlag, writeFlag } from '../storage'
+import { readFlag, writeFlag } from '../lib/storage'
 import { useServers } from './useServers'
 
 export const BANNER_KEY_PREFIX = 'jumpossh.storageBannerDismissed.'

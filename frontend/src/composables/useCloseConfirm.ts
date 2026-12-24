@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { readFlag, writeFlag } from '../storage'
+import { readFlag, writeFlag } from '../lib/storage'
 import { useSessions, type Pane, type Tab } from './useSessions'
 import { useTransfers } from './useTransfers'
 

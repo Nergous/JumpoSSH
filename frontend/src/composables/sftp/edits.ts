@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { api } from '../../api'
-import { joinPath, nameProblem, uniqueName } from '../../sftpUtils'
+import { joinPath, nameProblem, uniqueName } from '../../models/sftpUtils'
 import type { SftpEntry } from '../../types'
 import type { SftpCore } from './core'
 import type { Selection } from './selection'

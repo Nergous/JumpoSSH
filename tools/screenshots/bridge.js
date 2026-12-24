@@ -1,5 +1,5 @@
 // Demo bridge for the README screenshots. It replaces the desktop framework (the frontend's shell, see
-// frontend/src/shell.ts) in a plain browser, so the real frontend can be rendered with made-up data.
+// frontend/src/lib/shell.ts) in a plain browser, so the real frontend can be rendered with made-up data.
 // Nothing here talks to a network, a real server or the user's configuration.
 ;(() => {
   const handlers = {}

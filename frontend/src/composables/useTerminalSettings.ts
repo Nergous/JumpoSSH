@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { readFlag, readText, writeFlag, writeText } from '../storage'
+import { readFlag, readText, writeFlag, writeText } from '../lib/storage'
 
 export const FONT_MIN = 10
 export const FONT_MAX = 24

@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref } from 'vue'
-import { readText, writeText } from '../storage'
+import { readText, writeText } from '../lib/storage'
 
 export const DOCK_KEY = 'jumpossh.dockWidth'
 export const MIN_DOCK = 340

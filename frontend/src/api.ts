@@ -1,5 +1,5 @@
-import { shell } from './shell'
-import { ownWindow } from './windowRole'
+import { shell } from './lib/shell'
+import { ownWindow } from './lib/windowRole'
 import type {
   EditableConfig,
   ImportInfo,
@@ -231,4 +231,4 @@ export function onEvent<K extends keyof AppEvents>(name: K, handler: (payload: A
   return shell().on(name, (payload) => handler(payload as AppEvents[K]))
 }
 
-export { errorText } from './utils'
+export { errorText } from './lib/utils'

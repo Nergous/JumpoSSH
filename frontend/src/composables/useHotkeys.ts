@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted } from 'vue'
-import { findHotkey, type KeyLike } from '../hotkeys'
+import { findHotkey, type KeyLike } from '../models/hotkeys'
 import { activeBindings } from './useHotkeyBindings'
 import { isModalOpen } from './useModalStack'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { isHotkey, parseCombo } from '../hotkeys'
+import { isHotkey, parseCombo } from '../models/hotkeys'
 import { activeBindings, useHotkeyBindings } from './useHotkeyBindings'
 import { dispatchHotkey, type HotkeyEvent } from './useHotkeys'
 

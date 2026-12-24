@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { MenuEntry } from '../menuModel'
+import type { MenuEntry } from '../models/menuModel'
 
 export interface OpenMenu {
   x: number

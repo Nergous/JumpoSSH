@@ -60,7 +60,7 @@ func Run(assets fs.FS, icon []byte) error {
 		Name:        "JumpoSSH",
 		Description: "SSH client with jump-host routes",
 		Icon:        icon,
-		// Every exported method of App is callable from the frontend (see frontend/src/shell.ts).
+		// Every exported method of App is callable from the frontend (see frontend/src/lib/shell.ts).
 		Services: []application.Service{application.NewService(a)},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		// One program per user: a second start (or a jumpossh:// link) goes to the running one,
@@ -126,7 +126,7 @@ func (h *wailsHost) newWindow(spec windowSpec) *application.WebviewWindow {
 		Height:    spec.Height,
 		MinWidth:  min(760, spec.Width),
 		MinHeight: min(480, spec.Height),
-		// On Windows the frontend draws its own title bar (components/TitleBar.vue).
+		// On Windows the frontend draws its own title bar (components/window/TitleBar.vue).
 		Frameless: frameless,
 		// Shown once the page is up and has painted its colour theme (no flash).
 		Hidden:           true,

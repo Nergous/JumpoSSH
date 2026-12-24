@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { DEFAULT_THEME, isThemeId, TERM_THEMES, THEME_KEY, type ThemeId } from '../themes'
+import { DEFAULT_THEME, isThemeId, TERM_THEMES, THEME_KEY, type ThemeId } from '../models/themes'
 
 function readSaved(): ThemeId {
   try {

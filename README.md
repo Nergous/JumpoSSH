@@ -428,12 +428,12 @@ Layout:
 | `internal/secrets` | Credential store adapters |
 | `internal/updater` | Manifest check, download, signature, replace the executable |
 | `internal/sshconfig`, `internal/config`, `internal/transfer`, `internal/i18n` | `ssh_config` import, validation, encrypted bundles, Go-side texts |
-| `frontend/src` | `App.vue`, `components/`, `composables/`, `api.ts` (the typed bridge to Go), `i18n/`, themes |
+| `frontend/src` | `App.vue`, `api.ts` (the typed bridge to Go) and `types.ts`; `components/` grouped by feature (`ui/`, `dialogs/`, `editor/`, `sftp/`, `sidebar/`, `tabs/`, `terminal/`, `settings/`, `help/`, `window/`); `composables/` (state); `models/` (pure logic); `terminal/` (xterm setup); `lib/` (framework bridge, storage, clipboard, helpers); `i18n/`; `styles/` |
 | `frontend` (Go package) / `build` | Embed the built web interface and the window icon into the executable |
 | `installer/`, `build/` | Installers, packaging, signing, icons and version resources |
 
 `internal/app/contract_test.go` fails when the Go methods or events and their declarations in `frontend/src/api.ts`
-drift apart. A new theme is a block in `styles/themes.css`, an xterm palette and an entry in `themes.ts`.
+drift apart. A new theme is a block in `styles/themes.css`, an xterm palette and an entry in `models/themes.ts`.
 
 The README screenshots in `docs/screenshots` are regenerated with `tools/screenshots` (it renders the built frontend in
 a headless Chrome or Edge against a demo bridge, so no server or real settings are involved).
@@ -443,7 +443,7 @@ Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulner
 
 ### Window
 
-On Windows the program draws its own title bar (`Frameless` in Wails, `components/TitleBar.vue`): dragging, double click
+On Windows the program draws its own title bar (`Frameless` in Wails, `components/window/TitleBar.vue`): dragging, double click
 to maximize, minimize / maximize / close. On Linux the window manager draws the frame (a frameless window loses resizing
 and edge snapping there).
 

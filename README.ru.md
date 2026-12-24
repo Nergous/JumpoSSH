@@ -424,12 +424,12 @@ go run ./tools/testsshd              # локальный тестовый SSH: 
 | `internal/secrets` | Адаптеры системного хранилища |
 | `internal/updater` | Проверка манифеста, загрузка, подпись, замена exe |
 | `internal/sshconfig`, `internal/config`, `internal/transfer`, `internal/i18n` | Импорт `ssh_config`, проверка данных, зашифрованные пакеты, тексты на стороне Go |
-| `frontend/src` | `App.vue`, `components/`, `composables/`, `api.ts` (типизированный мост к Go), `i18n/`, темы |
+| `frontend/src` | `App.vue`, `api.ts` (типизированный мост к Go) и `types.ts`; `components/` по возможностям (`ui/`, `dialogs/`, `editor/`, `sftp/`, `sidebar/`, `tabs/`, `terminal/`, `settings/`, `help/`, `window/`); `composables/` (состояние); `models/` (чистая логика); `terminal/` (настройка xterm); `lib/` (мост к фреймворку, хранилище, буфер обмена, утилиты); `i18n/`; `styles/` |
 | `frontend` (пакет Go) / `build` | Встраивают собранный веб-интерфейс и иконку окна в exe |
 | `installer/`, `build/` | Установщики, пакеты, подпись, иконки и ресурсы версии |
 
 `internal/app/contract_test.go` падает, когда методы и события Go расходятся с их описанием в `frontend/src/api.ts`.
-Новая тема — блок в `styles/themes.css`, палитра xterm и запись в `themes.ts`.
+Новая тема — блок в `styles/themes.css`, палитра xterm и запись в `models/themes.ts`.
 
 Скриншоты для README в `docs/screenshots` пересоздаются командой из `tools/screenshots` (она открывает собранный
 фронтенд в headless Chrome или Edge с демонстрационным мостом, поэтому никакие серверы и настоящие настройки не
@@ -440,7 +440,7 @@ go run ./tools/testsshd              # локальный тестовый SSH: 
 
 ### Окно
 
-В Windows программа рисует собственный заголовок окна (`Frameless` в Wails, `components/TitleBar.vue`): перетаскивание,
+В Windows программа рисует собственный заголовок окна (`Frameless` в Wails, `components/window/TitleBar.vue`): перетаскивание,
 двойной щелчок — развернуть, кнопки свернуть / развернуть / закрыть. В Linux рамку рисует оконный менеджер (безрамочное
 окно там теряет изменение размера и привязку к краям).
 

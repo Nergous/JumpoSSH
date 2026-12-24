@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { api } from '../api'
-import { isMainWindow } from '../windowRole'
+import { isMainWindow } from '../lib/windowRole'
 import { DEFAULT_LANG, i18n, isLang, LANG_KEY, type Lang } from '../i18n'
 
 async function apply(lang: Lang) {
