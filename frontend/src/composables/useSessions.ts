@@ -4,7 +4,7 @@ import { neighborPane, type Arrow } from '../models/hotkeys'
 import type { SavedLayout } from '../models/sessionLayout'
 import type { ServerView } from '../types'
 import { base64ToBytes, newSessionId } from '../lib/utils'
-import { applyState, connect, disposePane, makePane, reconnect, stopRetry } from './sessions/connection'
+import { applyState, connect, disposePane, makePane, paneTaps, reconnect, stopRetry } from './sessions/connection'
 import { active, activeKey, activePane, bySid, connectedCount, findSession, MAX_PANES, tabs, type Pane, type SplitDirection, type Tab } from './sessions/state'
 import { exportTab, forgetTab, importTab } from './sessions/windowMove'
 import { safe } from './useToasts'
@@ -166,6 +166,7 @@ function listen(): () => void {
       if (!pane) return
       const bytes = base64ToBytes(m.data)
       const sid = m.id
+      for (const tap of [...paneTaps.output]) tap(pane, bytes)
       // Acknowledge once xterm has drawn the bytes: Go pauses reading when the page falls behind.
       pane.term.write(bytes, () => {
         void safe(() => api.ack(sid, m.size ?? bytes.length), '', { quiet: true })

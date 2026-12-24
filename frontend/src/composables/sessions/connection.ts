@@ -181,6 +181,12 @@ export function setInputRouter(router: InputRouter | null) {
   inputRouter = router
 }
 
+/** Listeners of what goes through a pane: keys of the user, output of the server (macros are run and recorded with them). */
+export const paneTaps = {
+  input: new Set<(pane: Pane, data: string) => void>(),
+  output: new Set<(pane: Pane, bytes: Uint8Array) => void>(),
+}
+
 export function makePane(server: ServerView): Pane {
   const { term, fit } = createTerminal(termTheme.value)
   const pane = reactive({
@@ -214,6 +220,7 @@ export function makePane(server: ServerView): Pane {
       if (data === '\r') reconnect(pane)
       return
     }
+    for (const tap of [...paneTaps.input]) tap(pane, data)
     if (inputRouter?.(pane, data)) return
     pane.input.push(data)
   })

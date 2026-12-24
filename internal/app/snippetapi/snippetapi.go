@@ -10,6 +10,14 @@ type Service struct {
 // New makes the service over the settings.
 func New(cat *catalog.Catalog) *Service { return &Service{cat: cat} }
 
+// StepDTO is a step of a macro (see catalog.Step).
+type StepDTO struct {
+	Kind    string `json:"kind"`
+	Text    string `json:"text"`
+	Run     bool   `json:"run"`
+	Seconds int    `json:"seconds"`
+}
+
 // SnippetDTO is a saved command as the frontend sees it (see catalog.Snippet).
 type SnippetDTO struct {
 	ID      string   `json:"id"` // "" for a new one
@@ -20,13 +28,20 @@ type SnippetDTO struct {
 	Confirm bool     `json:"confirm"`
 	Servers []string `json:"servers"`
 	Groups  []string `json:"groups"`
+	// Steps make it a macro; empty for a plain command.
+	Steps []StepDTO `json:"steps"`
 }
 
 func list(in []string) []string { return append([]string{}, in...) }
 
 func toDTO(s catalog.Snippet) SnippetDTO {
+	steps := []StepDTO{}
+	for _, st := range s.Steps {
+		steps = append(steps, StepDTO(st))
+	}
 	return SnippetDTO{
-		ID: s.ID, Name: s.Name, Text: s.Text, Tags: list(s.Tags), Run: s.Run, Confirm: s.Confirm,
+		Steps: steps,
+		ID:    s.ID, Name: s.Name, Text: s.Text, Tags: list(s.Tags), Run: s.Run, Confirm: s.Confirm,
 		Servers: list(s.Servers), Groups: list(s.Groups),
 	}
 }
@@ -48,11 +63,15 @@ func (a *Service) Snippets() ([]SnippetDTO, error) {
 // One command is saved at a time, so windows cannot overwrite each other's lists.
 func (a *Service) SaveSnippet(in SnippetDTO) (SnippetDTO, error) {
 	var saved catalog.Snippet
+	var steps []catalog.Step
+	for _, st := range in.Steps {
+		steps = append(steps, catalog.Step(st))
+	}
 	err := a.cat.Update(func(cfg *catalog.Config) error {
 		var err error
 		saved, err = cfg.SaveSnippet(catalog.Snippet{
 			ID: in.ID, Name: in.Name, Text: in.Text, Tags: in.Tags, Run: in.Run, Confirm: in.Confirm,
-			Servers: in.Servers, Groups: in.Groups,
+			Servers: in.Servers, Groups: in.Groups, Steps: steps,
 		})
 		return err
 	})

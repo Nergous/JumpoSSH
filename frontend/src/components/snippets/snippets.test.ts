@@ -47,7 +47,7 @@ const t = i18n.global.t
 const server = (id: string, extra: Partial<ServerView> = {}): ServerView => ({
   id, name: id, host: `${id}.lan`, user: 'root', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', color: '', production: false, ...extra,
 })
-const snippet = (extra: Partial<Snippet> = {}): Snippet => ({ id: 'n1', name: 'Uptime', text: 'uptime', tags: [], run: true, confirm: false, servers: [], groups: [], ...extra })
+const snippet = (extra: Partial<Snippet> = {}): Snippet => ({ id: 'n1', name: 'Uptime', text: 'uptime', tags: [], run: true, confirm: false, servers: [], groups: [], steps: [], ...extra })
 
 const sessions = useSessions()
 const s = useSnippets()
@@ -348,5 +348,70 @@ describe('SnippetsDialog', () => {
     useAsk().answer('')
     await settle()
     expect(mocks.deleteSnippet).toHaveBeenCalledWith('n1')
+  })
+})
+
+describe('macros in the dialogs', () => {
+  const steps = [
+    { kind: 'send' as const, text: 'login {{password}}', run: true, seconds: 0 },
+    { kind: 'send' as const, text: 'id {{user}}', run: false, seconds: 0 },
+  ]
+
+  it('asks for the variables of the steps, shows them in words and runs them', async () => {
+    const tab = open(server('a'))
+    s.start(snippet({ text: '', steps }))
+    mount()
+    await settle()
+    await type(host.querySelector<HTMLInputElement>('.vars input')!, 'hunter2')
+    expect(host.querySelector('pre')!.textContent).toBe([t('macros.show.enter', { text: 'login ••••••' }), t('macros.show.send', { text: 'id root' })].join('\n'))
+    expect(button(t('snippets.send.paste'))).toBeUndefined()
+    button(t('snippets.send.run')).click()
+    await settle()
+    expect(written(tab.panes[0]!)).toBe('login hunter2\rid root')
+  })
+
+  it('a recorded macro opens as a form that is not saved yet', async () => {
+    const closed = vi.fn()
+    s.openManager({ ...snippet({ id: '', name: 'Recorded', text: '' }), steps })
+    mount(closed)
+    await settle()
+    expect([...host.querySelectorAll<HTMLInputElement>('input.what')].map((x) => x.value)).toEqual(['login {{password}}', 'id {{user}}'])
+    host.querySelector('[role="dialog"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await settle()
+    expect(useAsk().current.value?.title).toBe(t('snippets.edit.leaveTitle'))
+    useAsk().answer(null)
+    await settle()
+
+    host.querySelector<HTMLButtonElement>(`button[aria-label="${t('macros.down')}"]`)!.click()
+    await nextTick()
+    const kind = host.querySelector<HTMLSelectElement>('.kind')!
+    kind.value = 'expect'
+    kind.dispatchEvent(new Event('change'))
+    await nextTick()
+    mocks.saveSnippet.mockImplementationOnce(async (x: Snippet) => ({ ...x, id: 'new', tags: [] }))
+    host.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await settle()
+    expect(mocks.saveSnippet.mock.lastCall![0]).toMatchObject({
+      id: '', text: '', steps: [{ kind: 'expect', text: 'id {{user}}', run: false, seconds: 30 }, steps[0]],
+    })
+  })
+
+  it('turns a command into a macro line by line, and back without losing it', async () => {
+    mocks.stored = [snippet({ text: 'cd /srv\nls' })]
+    s.openManager()
+    mount()
+    await settle()
+    host.querySelector<HTMLElement>('.list .row')!.click()
+    await settle()
+    const [command, macro] = host.querySelectorAll<HTMLInputElement>('.type input')
+    macro!.click()
+    await nextTick()
+    expect([...host.querySelectorAll<HTMLInputElement>('input.what')].map((x) => x.value)).toEqual(['cd /srv', 'ls'])
+    command!.click()
+    await nextTick()
+    mocks.saveSnippet.mockImplementationOnce(async (x: Snippet) => x)
+    host.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await settle()
+    expect(mocks.saveSnippet.mock.lastCall![0]).toMatchObject({ text: 'cd /srv\nls', steps: [] })
   })
 })

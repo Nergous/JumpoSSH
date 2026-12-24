@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Snippet } from '../types'
 import { badValue, builtinValues, encode, expand, findSnippets, isSecretName, looksDestructive, looksLikeSecret, offeredFor, runsAnyway, variablesOf } from './snippetModel'
 
-const snippet = (extra: Partial<Snippet> = {}): Snippet => ({ id: 'n', name: 'n', text: 'ls', tags: [], run: true, confirm: false, servers: [], groups: [], ...extra })
+const snippet = (extra: Partial<Snippet> = {}): Snippet => ({ id: 'n', name: 'n', text: 'ls', tags: [], run: true, confirm: false, servers: [], groups: [], steps: [], ...extra })
 
 describe('variables', () => {
   it('asks for each one once, in order, and not for the built-in ones', () => {

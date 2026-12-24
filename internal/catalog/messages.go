@@ -36,6 +36,13 @@ func init() {
 		"model.snippet_bindings": "too many servers and groups (at most %d)",
 		"model.snippet_missing":  "the snippet no longer exists",
 		"model.snippets_many":    "too many snippets (at most %d)",
+		"model.step_row":         "step %d: %v",
+		"model.step_empty":       "the text is empty",
+		"model.step_text":        "the text is too long or has control characters or line breaks",
+		"model.step_seconds":     "the time must be between 1 and %d seconds",
+		"model.step_kind":        "unknown kind %q",
+		"model.steps_many":       "too many steps (at most %d)",
+		"model.steps_idle":       "the macro sends nothing",
 	})
 	i18n.Register(i18n.RU, map[string]string{
 		"model.name_control":     "название не должно содержать управляющих символов",
@@ -70,5 +77,12 @@ func init() {
 		"model.snippet_bindings": "слишком много серверов и групп (не более %d)",
 		"model.snippet_missing":  "этого сниппета больше нет",
 		"model.snippets_many":    "слишком много сниппетов (не более %d)",
+		"model.step_row":         "шаг %d: %v",
+		"model.step_empty":       "текст пуст",
+		"model.step_text":        "текст слишком длинный или содержит управляющие символы или переводы строк",
+		"model.step_seconds":     "время должно быть от 1 до %d секунд",
+		"model.step_kind":        "неизвестный вид %q",
+		"model.steps_many":       "слишком много шагов (не более %d)",
+		"model.steps_idle":       "макрос ничего не отправляет",
 	})
 }

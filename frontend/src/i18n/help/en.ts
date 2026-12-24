@@ -229,6 +229,8 @@ export const enHelpDoc: HelpSection[] = [
           'You are asked first, with the exact text shown, when a value is missing, the command looks destructive, the server is a **production server**, several panes would get it, or the snippet is set to always ask. Recognizing destructive commands is a hint, not a protection.',
           'In that question you can send to all connected panes of the window or to those of one group.',
           'Do not write **passwords** into a snippet: the library is not encrypted. Use a variable with a name such as password or token: it is typed hidden, asked for every time and never saved.',
+          'A **macro** is a snippet made of steps: type a text, wait until a text appears in the output, or pause. If the text does not appear in time, the macro stops. It also stops on Ctrl+C, with its **Stop** button and when the connection ends. Steps do not check whether a command succeeded.',
+          '**Record a macro** in the list turns the lines you type in the terminal into steps, for you to check and save. A line that is not shown on the screen while you type it is taken for a password: a variable is recorded instead. Prompts differ between servers, so look over the texts to wait for.',
           'Snippets are part of export and import.',
         ],
       },

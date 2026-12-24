@@ -144,6 +144,16 @@ export interface ImportInfo {
   warnings?: string[] | number | null
 }
 
+/** A step of a macro (Go: snippetapi.StepDTO). */
+export interface MacroStep {
+  /** Type the text; wait until it appears in the output, at most `seconds`; do nothing for `seconds`. */
+  kind: 'send' | 'expect' | 'wait'
+  text: string
+  /** Press Enter after the text (`send`). */
+  run: boolean
+  seconds: number
+}
+
 /** A saved command (Go: snippetapi.SnippetDTO). Without servers and groups it is offered everywhere. */
 export interface Snippet {
   /** '' for a new one. */
@@ -157,6 +167,8 @@ export interface Snippet {
   confirm: boolean
   servers: string[]
   groups: string[]
+  /** Not empty: a macro; `text` and `run` are then unused. */
+  steps: MacroStep[]
 }
 
 export interface ImportResult {

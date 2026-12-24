@@ -1,18 +1,20 @@
 <script setup lang="ts">
 // The library of saved commands: the list on the left, the chosen one as a form on the right.
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorText } from '../../api'
 import { useAsk } from '../../composables/useAsk'
 import { useServers } from '../../composables/useServers'
 import { useSnippets } from '../../composables/useSnippets'
-import { findSnippets, looksLikeSecret } from '../../models/snippetModel'
+import { sendStep } from '../../models/macroModel'
+import { findSnippets, looksLikeSecret, textOf } from '../../models/snippetModel'
 import type { Snippet } from '../../types'
 import ModalPanel from '../ui/ModalPanel.vue'
+import MacroSteps from './MacroSteps.vue'
 
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
-const { list, save, remove } = useSnippets()
+const { list, save, remove, draft } = useSnippets()
 const { servers, groups, load: loadServers, loaded } = useServers()
 const ask = useAsk()
 
@@ -25,6 +27,7 @@ const rows = computed(() => findSnippets(list.value, query.value))
 const form = ref<Snippet | null>(null)
 const tagText = ref('')
 const limited = ref(false)
+const macro = ref(false)
 const error = ref('')
 const busy = ref(false)
 const nameField = ref<HTMLInputElement>()
@@ -36,7 +39,7 @@ onMounted(() => {
   if (!loaded.value) void loadServers()
 })
 
-const content = () => JSON.stringify([form.value, tagText.value, limited.value])
+const content = () => JSON.stringify([form.value, tagText.value, limited.value, macro.value])
 
 /** How many servers and groups of the snippet were deleted. They stay in it: see catalog.Snippet in Go. */
 const lost = computed(() => {
@@ -51,7 +54,8 @@ async function mayLeave(): Promise<boolean> {
 }
 
 function show(s: Snippet) {
-  form.value = { ...s, tags: [...s.tags], servers: [...s.servers], groups: [...s.groups] }
+  form.value = { ...s, tags: [...s.tags], servers: [...s.servers], groups: [...s.groups], steps: s.steps.map((x) => ({ ...x })) }
+  macro.value = s.steps.length > 0
   tagText.value = s.tags.join(', ')
   limited.value = s.servers.length + s.groups.length > 0
   error.value = ''
@@ -62,9 +66,24 @@ async function open(s: Snippet) {
 }
 async function add() {
   if (!(await mayLeave())) return
-  show({ id: '', name: '', text: '', tags: [], run: true, confirm: false, servers: [], groups: [] })
+  show({ id: '', name: '', text: '', tags: [], run: true, confirm: false, servers: [], groups: [], steps: [] })
   await nextTick()
   nameField.value?.focus()
+}
+// A recorded macro is a new form with something in it: closing asks.
+watch(draft, (d) => {
+  if (!d) return
+  show(d)
+  opened = ''
+  draft.value = null
+}, { immediate: true })
+
+/** The first step of a command that becomes a macro is the command. */
+function setMacro(on: boolean) {
+  const f = form.value
+  if (!f) return
+  macro.value = on
+  if (on && f.steps.length === 0) f.steps = (f.text || ' ').split('\n').map((x) => sendStep(x.trim(), f.run))
 }
 function flip(ids: string[], id: string) {
   const i = ids.indexOf(id)
@@ -82,7 +101,7 @@ async function store() {
   busy.value = true
   error.value = ''
   try {
-    show(await save({ ...f, tags: tagText.value.split(','), servers: limited.value ? f.servers : [], groups: limited.value ? f.groups : [] }))
+    show(await save({ ...f, text: macro.value ? '' : f.text, steps: macro.value ? f.steps : [], tags: tagText.value.split(','), servers: limited.value ? f.servers : [], groups: limited.value ? f.groups : [] }))
   } catch (e) {
     error.value = errorText(e)
   } finally {
@@ -122,11 +141,19 @@ async function close() {
 
       <form v-if="form" class="form" @submit.prevent="store">
         <label>{{ t('snippets.edit.name') }}<input ref="nameField" v-model="form.name" class="field" maxlength="100" autocomplete="off"></label>
-        <label>{{ t('snippets.edit.text') }}<textarea v-model="form.text" class="field code" rows="6" spellcheck="false" autocomplete="off" aria-describedby="snippet-vars" /></label>
+        <div class="type" role="radiogroup" :aria-label="t('snippets.edit.text')">
+          <label class="check"><input type="radio" :checked="!macro" @change="setMacro(false)"> {{ t('macros.typeCommand') }}</label>
+          <label class="check"><input type="radio" :checked="macro" @change="setMacro(true)"> {{ t('macros.typeMacro') }}</label>
+        </div>
+        <template v-if="macro">
+          <MacroSteps v-model="form.steps" aria-describedby="snippet-vars" />
+          <p class="hint">{{ t('macros.hint') }}</p>
+        </template>
+        <label v-else>{{ t('snippets.edit.text') }}<textarea v-model="form.text" class="field code" rows="6" spellcheck="false" autocomplete="off" aria-describedby="snippet-vars" /></label>
         <p id="snippet-vars" class="hint">{{ t('snippets.edit.varsHint', EXAMPLES) }}</p>
-        <p v-if="looksLikeSecret(form.text)" class="warn secret" role="status">{{ t('snippets.edit.secret', { example: SECRET_EXAMPLE }) }}</p>
+        <p v-if="looksLikeSecret(macro ? textOf(form) : form.text)" class="warn secret" role="status">{{ t('snippets.edit.secret', { example: SECRET_EXAMPLE }) }}</p>
         <label>{{ t('snippets.edit.tags') }}<input v-model="tagText" class="field" autocomplete="off"></label>
-        <label class="check"><input v-model="form.run" type="checkbox"> {{ t('snippets.edit.run') }}</label>
+        <label v-if="!macro" class="check run"><input v-model="form.run" type="checkbox"> {{ t('snippets.edit.run') }}</label>
         <label class="check"><input v-model="form.confirm" type="checkbox"> {{ t('snippets.edit.confirm') }}</label>
         <label class="check"><input v-model="limited" type="checkbox"> {{ t('snippets.edit.limited') }}</label>
         <fieldset v-if="limited" class="where">
@@ -160,6 +187,7 @@ async function close() {
 .tags { color: var(--muted); font-size: 11px; }
 .form { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; }
 .form > label:not(.check) { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+.type { display: flex; gap: 16px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .field { padding: 7px 10px; }
 .code { resize: vertical; font-family: var(--mono, monospace); font-size: 12px; white-space: pre; }

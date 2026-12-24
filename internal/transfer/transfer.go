@@ -81,15 +81,24 @@ type GroupItem struct {
 	Production bool   `json:"production,omitempty"`
 }
 
+// StepItem is a step of a macro (see catalog.Step).
+type StepItem struct {
+	Kind    string `json:"kind"`
+	Text    string `json:"text,omitempty"`
+	Run     bool   `json:"run,omitempty"`
+	Seconds int    `json:"seconds,omitempty"`
+}
+
 // SnippetItem is a saved command. Servers and groups are referred to by name ("" for one that is gone).
 type SnippetItem struct {
-	Name    string   `json:"name"`
-	Text    string   `json:"text"`
-	Tags    []string `json:"tags,omitempty"`
-	Run     bool     `json:"run,omitempty"`
-	Confirm bool     `json:"confirm,omitempty"`
-	Servers []string `json:"servers,omitempty"`
-	Groups  []string `json:"groups,omitempty"`
+	Name    string     `json:"name"`
+	Text    string     `json:"text"`
+	Tags    []string   `json:"tags,omitempty"`
+	Run     bool       `json:"run,omitempty"`
+	Confirm bool       `json:"confirm,omitempty"`
+	Steps   []StepItem `json:"steps,omitempty"` // a macro; Text is then empty
+	Servers []string   `json:"servers,omitempty"`
+	Groups  []string   `json:"groups,omitempty"`
 }
 
 // Bundle is the exported content.
@@ -333,8 +342,13 @@ func validate(b Bundle) error {
 			return err
 		}
 		// Unseen keys (an escape sequence, Ctrl+C) have no place in a text that is typed into a terminal.
-		if strings.TrimSpace(s.Text) == "" || strings.IndexFunc(s.Text, func(r rune) bool { return unicode.IsControl(r) && !strings.ContainsRune("\r\n\t", r) }) >= 0 {
+		if (strings.TrimSpace(s.Text) == "" && len(s.Steps) == 0) || strings.IndexFunc(s.Text, func(r rune) bool { return unicode.IsControl(r) && !strings.ContainsRune("\r\n\t", r) }) >= 0 {
 			return fmt.Errorf("snippets[%d]: invalid text", i+1)
+		}
+		for j, st := range s.Steps {
+			if hasControl(st.Text) || hasControl(st.Kind) {
+				return fmt.Errorf("snippets[%d].steps[%d]: invalid text", i+1, j+1)
+			}
 		}
 		for _, list := range [][]string{s.Tags, s.Servers, s.Groups} {
 			for _, x := range list {

@@ -18,6 +18,11 @@ export function builtinValues(server: Pick<ServerView, 'host' | 'user'>, now: Da
   return { host: server.host, user: server.user, date: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}` }
 }
 
+/** Everything a snippet types or looks for: its text, or the texts of its steps one per line. */
+export function textOf(s: Pick<Snippet, 'text' | 'steps'>): string {
+  return s.steps.length ? s.steps.filter((x) => x.kind !== 'wait').map((x) => x.text).join('\n') : s.text
+}
+
 /** The variables the user has to fill in, each once, in the order they appear. */
 export function variablesOf(text: string): string[] {
   const names = [...text.matchAll(VARIABLE)].filter((m) => !m[1]).map((m) => m[2]!)
@@ -93,7 +98,7 @@ export function offeredFor(s: Snippet, server: Pick<ServerView, 'id' | 'group'> 
 export function findSnippets(list: readonly Snippet[], query: string): Snippet[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const hits = list.filter((s) => {
-    const hay = `${s.name}\n${s.tags.join('\n')}\n${s.text}`.toLowerCase()
+    const hay = `${s.name}\n${s.tags.join('\n')}\n${textOf(s)}`.toLowerCase()
     return words.every((w) => hay.includes(w))
   })
   const rank = (s: Snippet) => (words.every((w) => s.name.toLowerCase().includes(w)) ? 0 : 1)

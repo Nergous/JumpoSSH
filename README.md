@@ -185,7 +185,9 @@ shows the color of its server.
 Ctrl+Enter lets you choose the panes. `{{service}}` in the text asks for a value, `{{host}}`, `{{user}}` and `{{date}}` are
 filled in, `\{{name}}` stays as it is. Commands that look destructive, production servers and several panes are always
 confirmed with the exact text on screen. The library is stored unencrypted in `servers.json`: use a variable such as
-`{{password}}` instead of writing a password down (it is typed hidden and never saved).
+`{{password}}` instead of writing a password down (it is typed hidden and never saved). A snippet can also be a **macro**:
+steps that type a text, wait for a text in the output (and stop when it does not come) or pause. **Record a macro** makes
+one from the lines you type; lines not shown on the screen are recorded as a variable, not as text.
 
 **Broadcast input** (the broadcast button of the tab bar, Ctrl+Shift+B) sends what you type in one pane to the other
 panes of the tab. Receiving panes get an orange frame and a badge, and a line above the panes says how many there

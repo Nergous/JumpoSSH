@@ -1,16 +1,20 @@
 import { computed, reactive, ref } from 'vue'
 import { api } from '../api'
 import { t } from '../i18n'
-import { builtinValues, encode, expand, findSnippets, isSecretName, looksDestructive, offeredFor, runsAnyway, variablesOf, type Values } from '../models/snippetModel'
-import type { Snippet } from '../types'
+import { builtinValues, encode, expand, findSnippets, isSecretName, looksDestructive, offeredFor, runsAnyway, textOf, variablesOf, type Values } from '../models/snippetModel'
+import type { MacroStep, Snippet } from '../types'
 import { activeKey, tabs, type Pane } from './sessions/state'
 import { useBroadcast } from './useBroadcast'
 import { useIdentity } from './useIdentity'
+import { useMacroRecorder } from './useMacroRecorder'
+import { useMacros } from './useMacros'
 import { pushToast, safe } from './useToasts'
 
 const list = ref<Snippet[]>([])
 const pickerOpen = ref(false)
 const managerOpen = ref(false)
+/** A new snippet for the library to open with (a recorded macro); nothing is stored before the user saves it. */
+const draft = ref<Snippet | null>(null)
 
 /** A snippet on its way to terminals that needs the user first: values, a choice of panes, or a "yes". */
 export interface SendRequest {
@@ -67,8 +71,8 @@ function needsAnswer(s: Snippet, panes: readonly Pane[]): boolean {
   return (
     s.confirm ||
     panes.length !== 1 ||
-    variablesOf(s.text).length > 0 ||
-    looksDestructive(s.text) ||
+    variablesOf(textOf(s)).length > 0 ||
+    looksDestructive(textOf(s)) ||
     useIdentity().productionOf(panes.map((p) => p.server)).length > 0 ||
     panes.some((p) => runsAnyway(s.text, s.run, marksPastes(p)))
   )
@@ -86,15 +90,25 @@ function start(s: Snippet, choose = false) {
   else send(s, panes, {}, s.run)
 }
 
-/** The text a pane gets. */
+/** The text a pane gets (of a macro: the texts of its steps). */
 function textFor(s: Snippet, pane: Pane, values: Values, now = new Date()): string {
-  return expand(s.text, { ...values, ...builtinValues(pane.server, now) })
+  return expand(textOf(s), { ...values, ...builtinValues(pane.server, now) })
+}
+
+/** The steps of a macro for a pane. */
+function stepsFor(s: Snippet, pane: Pane, values: Values, now = new Date()): MacroStep[] {
+  const all = { ...values, ...builtinValues(pane.server, now) }
+  return s.steps.map((x) => ({ ...x, text: expand(x.text, all) }))
 }
 
 /** Writes to the panes themselves, past the broadcast: which panes get it was decided already. */
 function send(s: Snippet, panes: readonly Pane[], values: Values, run: boolean) {
   const now = new Date()
-  for (const pane of panes) if (live(pane)) pane.input.push(encode(textFor(s, pane, values, now), run, marksPastes(pane)))
+  for (const pane of panes) {
+    if (!live(pane)) continue
+    if (s.steps.length === 0) pane.input.push(encode(textFor(s, pane, values, now), run, marksPastes(pane)))
+    else if (!useMacros().run(pane, s.name, stepsFor(s, pane, values, now), s.steps)) pushToast(t('macros.busy', { server: pane.server.name }), 'info')
+  }
   for (const [name, value] of Object.entries(values)) if (!isSecretName(name)) remembered.set(name, value)
   cancel()
 }
@@ -115,13 +129,29 @@ function openPicker() {
   pickerOpen.value = true
   void load()
 }
-function openManager() {
+function openManager(first: Snippet | null = null) {
+  draft.value = first
   pickerOpen.value = false
   managerOpen.value = true
   void load()
 }
 
+/** Records a macro in the focused pane and opens the library with it. */
+function record() {
+  pickerOpen.value = false
+  const pane = activePane.value
+  if (!pane || !live(pane)) {
+    pushToast(t('snippets.noTerminal'), 'info')
+    return
+  }
+  useMacroRecorder().start(pane, (steps) => {
+    if (steps.length === 0) pushToast(t('macros.nothing'), 'info')
+    else openManager({ id: '', name: t('macros.newName'), text: '', tags: [], run: true, confirm: false, servers: [], groups: [], steps })
+  })
+  pane.term.focus()
+}
+
 /** The library of saved commands and the way of one of them into the terminals. Shared state. */
 export function useSnippets() {
-  return { list, load, save, remove, offered, pickerOpen, openPicker, managerOpen, openManager, request, start, send, cancel, textFor, livePanes, remembered }
+  return { list, load, save, remove, offered, pickerOpen, openPicker, managerOpen, openManager, draft, record, request, start, send, cancel, textFor, stepsFor, livePanes, remembered }
 }

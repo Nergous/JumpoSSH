@@ -194,3 +194,66 @@ func TestFileWithoutSnippetsIsUnchanged(t *testing.T) {
 		t.Error("an empty list was written to the file")
 	}
 }
+
+func TestMacroSteps(t *testing.T) {
+	steps := []Step{
+		{Kind: StepSend, Text: "sudo -v", Run: true, Seconds: 9},
+		{Kind: StepExpect, Text: "password", Run: true},
+		{Kind: StepSend, Text: "{{password}}", Run: true},
+		{Kind: StepWait, Text: "ignored"},
+		{Kind: StepSend, Run: true}, // Enter alone
+	}
+	src := emptyConfig()
+	saved, err := src.SaveSnippet(Snippet{Name: "m", Text: "unused", Run: true, Steps: steps})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Step{
+		{Kind: StepSend, Text: "sudo -v", Run: true},
+		{Kind: StepExpect, Text: "password", Seconds: expectSeconds},
+		{Kind: StepSend, Text: "{{password}}", Run: true},
+		{Kind: StepWait, Seconds: 1},
+		{Kind: StepSend, Run: true},
+	}
+	if saved.Text != "" || saved.Run || !reflect.DeepEqual(saved.Steps, want) {
+		t.Fatalf("saved %+v", saved)
+	}
+	if steps[0].Seconds != 9 {
+		t.Error("the caller's steps were changed")
+	}
+
+	data, err := transfer.Export(src.ToBundle(false), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := transfer.Import(data, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst := emptyConfig()
+	if dst.Merge(b).SnippetsAdded != 1 || !reflect.DeepEqual(dst.Snippets[0].Steps, want) {
+		t.Fatalf("imported %+v", dst.Snippets)
+	}
+	if dst.Merge(b).SnippetsAdded != 0 {
+		t.Error("the same macro was added twice")
+	}
+	b.Snippets[0].Steps[0].Text = "sudo -k"
+	if dst.Merge(b).SnippetsAdded != 1 {
+		t.Error("a macro with other steps was taken for a duplicate")
+	}
+
+	for name, bad := range map[string][]Step{
+		"unknown kind":     {{Kind: "run", Text: "ls"}},
+		"nothing to send":  {{Kind: StepWait, Seconds: 1}},
+		"empty paste":      {{Kind: StepSend}},
+		"expect nothing":   {{Kind: StepSend, Text: "ls"}, {Kind: StepExpect, Text: " "}},
+		"a line break":     {{Kind: StepSend, Text: "a\nb"}},
+		"an endless wait":  {{Kind: StepSend, Text: "ls"}, {Kind: StepWait, Seconds: maxStepSeconds + 1}},
+		"a negative wait":  {{Kind: StepSend, Text: "ls"}, {Kind: StepWait, Seconds: -1}},
+		"an endless macro": make([]Step, maxSteps+1),
+	} {
+		if _, err := emptyConfig().SaveSnippet(Snippet{Name: "m", Steps: bad}); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

@@ -5,11 +5,12 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSessions } from '../../composables/useSessions'
 import { useSnippets } from '../../composables/useSnippets'
+import { textOf } from '../../models/snippetModel'
 import { moveRow } from '../../models/splitPicker'
 import type { Snippet } from '../../types'
 
 const { t } = useI18n()
-const { list, offered, pickerOpen, openManager, start } = useSnippets()
+const { list, offered, pickerOpen, openManager, record, start } = useSnippets()
 const { active, activePane } = useSessions()
 
 const root = ref<HTMLElement>()
@@ -60,7 +61,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown, true)
   <div ref="root" class="pop" role="dialog" :aria-label="t('snippets.title')" @keydown.esc.stop.prevent="close(true)">
     <header>
       <h3>{{ t('snippets.title') }}</h3>
-      <button type="button" class="btn small" @click="openManager">{{ t('snippets.manage') }}</button>
+      <button type="button" class="btn small rec" :title="t('macros.recordTitle')" @click="record">{{ t('macros.record') }}</button>
+      <button type="button" class="btn small" @click="openManager()">{{ t('snippets.manage') }}</button>
     </header>
     <input
       ref="input"
@@ -92,9 +94,9 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown, true)
       >
         <span class="text">
           <span class="name">{{ s.name }}</span>
-          <code class="cmd">{{ s.text.split('\n')[0] }}</code>
+          <code class="cmd">{{ textOf(s).split('\n')[0] }}</code>
         </span>
-        <span class="how">{{ s.run ? t('snippets.runs') : t('snippets.pastes') }}</span>
+        <span class="how">{{ s.steps.length ? t('macros.label') : s.run ? t('snippets.runs') : t('snippets.pastes') }}</span>
       </li>
     </ul>
     <p v-if="rows.length === 0" class="note" role="status">{{ list.length === 0 ? t('snippets.empty') : t('snippets.none') }}</p>

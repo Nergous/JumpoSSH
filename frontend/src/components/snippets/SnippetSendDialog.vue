@@ -6,17 +6,17 @@ import { useI18n } from 'vue-i18n'
 import { useIdentity } from '../../composables/useIdentity'
 import { useServers } from '../../composables/useServers'
 import { marksPastes, useSnippets, type SendRequest } from '../../composables/useSnippets'
-import { badValue, isSecretName, looksDestructive, runsAnyway, variablesOf, type Values } from '../../models/snippetModel'
+import { badValue, isSecretName, looksDestructive, runsAnyway, textOf, variablesOf, type Values } from '../../models/snippetModel'
 import ModalPanel from '../ui/ModalPanel.vue'
 
 const props = defineProps<{ request: SendRequest }>()
 const { t } = useI18n()
-const { livePanes, remembered, send, cancel, textFor } = useSnippets()
+const { livePanes, remembered, send, cancel, textFor, stepsFor } = useSnippets()
 const { identity, productionOf } = useIdentity()
 const { groups } = useServers()
 
 const snippet = computed(() => props.request.snippet)
-const names = variablesOf(props.request.snippet.text)
+const names = variablesOf(textOf(props.request.snippet))
 const values = reactive<Values>(Object.fromEntries(names.map((n) => [n, isSecretName(n) ? '' : (remembered.get(n) ?? '')])))
 const chosen = reactive(new Set(props.request.panes.map((p) => p.key)))
 
@@ -36,6 +36,15 @@ function flip(key: string) {
   if (!chosen.delete(key)) chosen.add(key)
 }
 
+const macro = computed(() => snippet.value.steps.length > 0)
+/** What a pane gets, as text to read: the text itself or the steps of a macro in words. */
+function describe(pane: SendRequest['panes'][number], shown: Values): string {
+  if (!macro.value) return textFor(snippet.value, pane, shown)
+  return stepsFor(snippet.value, pane, shown)
+    .map((x) => t(`macros.show.${x.kind === 'send' && x.run ? 'enter' : x.kind}`, { text: x.text, seconds: x.seconds }))
+    .join('\n')
+}
+
 const ready = computed(() => targets.value.length > 0 && names.every((n) => !badValue(values[n] ?? '')))
 /** What is typed, by pane; secrets as dots, missing values as their names. Equal texts are shown once. */
 const previews = computed(() => {
@@ -43,7 +52,7 @@ const previews = computed(() => {
   for (const n of names) if (values[n]) shown[n] = isSecretName(n) ? '••••••' : values[n]
   const by = new Map<string, string[]>()
   for (const p of targets.value) {
-    const text = textFor(snippet.value, p, shown)
+    const text = describe(p, shown)
     by.set(text, [...(by.get(text) ?? []), p.server.name])
   }
   return [...by].map(([text, servers]) => ({ text, servers: servers.join(', ') }))
@@ -76,7 +85,7 @@ function onEnter(e: KeyboardEvent) {
   if (e.isComposing) return
   const next = fields().find((el) => el.value === '')
   if (next) next.focus()
-  else if (risky.value || snippet.value.confirm || (!snippet.value.run && cannotPaste.value)) cancelButton.value?.focus()
+  else if (risky.value || snippet.value.confirm || (!macro.value && !snippet.value.run && cannotPaste.value)) cancelButton.value?.focus()
   else go(snippet.value.run)
 }
 </script>
@@ -118,8 +127,8 @@ function onEnter(e: KeyboardEvent) {
     </div>
     <template #footer>
       <button ref="cancelButton" type="button" class="btn" @click="cancel">{{ t('prompt.cancel') }}</button>
-      <button type="button" class="btn" :class="{ primary: !snippet.run }" :disabled="!ready || cannotPaste" @click="go(false)">{{ t('snippets.send.paste') }}</button>
-      <button type="button" class="btn" :class="{ primary: snippet.run, destructive: risky }" :disabled="!ready" @click="go(true)">
+      <button v-if="!macro" type="button" class="btn" :class="{ primary: !snippet.run }" :disabled="!ready || cannotPaste" @click="go(false)">{{ t('snippets.send.paste') }}</button>
+      <button type="button" class="btn" :class="{ primary: snippet.run || macro, destructive: risky }" :disabled="!ready" @click="go(true)">
         {{ targets.length > 1 ? t('snippets.send.runMany', { n: targets.length }) : t('snippets.send.run') }}
       </button>
     </template>

@@ -10,6 +10,7 @@ import { useContextMenu } from '../../composables/useContextMenu'
 import { useServerDrag } from '../../composables/useServerDrag'
 import { useSnippets } from '../../composables/useSnippets'
 import { connectedSid, useSessions, type Pane, type Tab } from '../../composables/useSessions'
+import MacroStatus from '../snippets/MacroStatus.vue'
 import PaneStatus from './PaneStatus.vue'
 import SftpPanel from '../sftp/SftpPanel.vue'
 import TerminalView from '../terminal/TerminalView.vue'
@@ -104,6 +105,7 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
           <TerminalView :pane="pane" :visible="visible" :focused="pane.key === tab.activePane" />
           <div v-if="tint && colorOf(pane.server)" class="tint" aria-hidden="true" />
           <PaneStatus :pane="pane" />
+          <MacroStatus :pane="pane" />
         </div>
         <!-- Where a server dragged from the sidebar would open: the half of the pane on that edge. -->
         <div v-if="dropEdge(pane.key)" class="drop" :class="dropEdge(pane.key)" aria-hidden="true">
