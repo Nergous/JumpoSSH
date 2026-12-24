@@ -16,10 +16,17 @@ const (
 	maxFileSize     = 1 << 20
 	maxHosts        = 1000
 	maxNameRunes    = 100 // the limit of server and route names in the catalog
-	maxChain        = 8
+	maxChain        = 8   // how deep the jump hosts of jump hosts are followed
+	maxHops         = 16  // the longest route; a host behind more jump hosts is skipped
 
 	routeDirect = "direct" // the route reference of a server that must not use any jump host
 )
+
+// maxMatchWork bounds the pattern comparisons of one import, and with them its time: every host and
+// every jump host is compared with every Host block, which a large or hostile file can turn into hours.
+// Hosts that are not reached within the limit are counted as skipped. A real configuration of a
+// thousand hosts needs a small part of it. A variable only so that tests can lower it.
+var maxMatchWork = 20_000_000
 
 // Options override the environment (tests); the zero value uses the real one.
 type Options struct {
@@ -75,7 +82,7 @@ func ParseFile(path string, opt Options) (Result, error) {
 // Parse converts the text of a configuration file.
 func Parse(data []byte, opt Options) (Result, error) {
 	opt = opt.withDefaults()
-	p := &parser{opt: opt, seen: map[string]bool{}}
+	p := &parser{opt: opt, seen: map[string]bool{}, resolved: map[string]effective{}}
 	p.cur = &block{patterns: []string{"*"}, opts: map[string]string{}}
 	p.blocks = []*block{p.cur}
 	p.files = 1

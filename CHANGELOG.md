@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 
 ### Fixed
 - A connection that broke was sometimes reported as "Session ended" instead of "Connection lost", and the tab then did not reconnect by itself. The opposite also happened: after `exit` on a server that hangs up at once, the tab could show a lost connection and reconnect. What ended first no longer decides: a shell that exited with a status is a closed session, a shell cut off by a dead connection is a lost one.
+- Importing an OpenSSH configuration with a very long `ProxyJump` list that applies to every host (`Host *`) could run for many minutes. The work of an import is now bounded; a host behind more than 16 jump hosts is skipped and counted in the warnings.
+- An OpenSSH configuration whose jump host name contains control characters no longer makes the whole import fail: the route is named after the address of that host.
 
 ## [1.1.0] - 2026-12-19
 

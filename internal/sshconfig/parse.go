@@ -23,6 +23,10 @@ type parser struct {
 	matchIgnored int
 	aliases      []string
 	seen         map[string]bool // lower-case aliases
+
+	resolved  map[string]effective // effective by lower-case name
+	work      int                  // pattern comparisons made so far
+	exhausted bool                 // maxMatchWork was reached: nothing more is resolved
 }
 
 func hasWildcard(s string) bool { return strings.ContainsAny(s, "*?") }
@@ -222,10 +226,21 @@ type effective struct {
 	hostName, user, port, identity, proxyJump, proxyCommand string
 }
 
-// effective merges the blocks that apply to name: the first value of every keyword wins.
+// effective merges the blocks that apply to name: the first value of every keyword wins. Once the
+// work limit is reached it returns nothing and sets exhausted; the caller must then drop the host.
 func (p *parser) effective(name string) effective {
+	key := strings.ToLower(name) // matching ignores case, so the result depends on this only
+	if e, ok := p.resolved[key]; ok {
+		return e
+	}
 	var e effective
 	for _, b := range p.blocks {
+		if p.work += len(b.patterns) + 1; p.work > maxMatchWork {
+			p.exhausted = true
+		}
+		if p.exhausted {
+			return effective{}
+		}
 		if !b.applies(name) {
 			continue
 		}
@@ -241,5 +256,6 @@ func (p *parser) effective(name string) effective {
 		set(&e.proxyJump, "proxyjump")
 		set(&e.proxyCommand, "proxycommand")
 	}
+	p.resolved[key] = e
 	return e
 }

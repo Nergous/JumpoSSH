@@ -7,4 +7,9 @@
 // IdentityFile, ProxyJump (comma chains, user@host:port, "none", aliases defined in the file),
 // Include with glob patterns (depth limit 5), keywords in any case, key=value, quoted values.
 // ProxyCommand and Match blocks cannot be expressed and are only counted as warnings.
+//
+// The file is somebody else's text, so the work is bounded: file size, number of files and hosts,
+// the depth of Include and of jump hosts of jump hosts, the length of a route (16 hops) and the number
+// of pattern comparisons of one import. A host that cannot be resolved within them is skipped and counted,
+// never imported in part.
 package sshconfig

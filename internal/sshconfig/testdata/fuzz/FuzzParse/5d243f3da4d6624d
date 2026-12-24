@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("ProXYJump \x00\nHostNAme 0\nHost 0")

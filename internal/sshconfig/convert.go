@@ -32,7 +32,7 @@ func (p *parser) build() Result {
 	routeNames := map[string]bool{}
 	for _, alias := range p.aliases {
 		res.Hosts++
-		if res.Servers >= maxHosts {
+		if res.Servers >= maxHosts || p.exhausted {
 			res.Skipped++
 			continue
 		}
@@ -52,7 +52,7 @@ func (p *parser) build() Result {
 		item.Name = alias
 
 		chain, ok := p.chain(alias, eff.proxyJump, map[string]bool{strings.ToLower(alias): true}, 0, &res)
-		if !ok {
+		if !ok || p.exhausted { // a host resolved in part would be imported with wrong settings
 			res.Skipped++
 			continue
 		}
@@ -229,7 +229,8 @@ func splitHop(s string) (user, host string, port int, ok bool) {
 }
 
 // chain resolves a ProxyJump value into the hops in connection order. ok is false when a hop
-// is invalid (then the server cannot be imported with a correct route).
+// is invalid or the chain is longer than maxHops (then the server cannot be imported with a
+// correct route).
 func (p *parser) chain(owner, jump string, visiting map[string]bool, depth int, res *Result) ([]hop, bool) {
 	if jump == "" || strings.EqualFold(jump, "none") || depth > maxChain {
 		return nil, true
@@ -262,7 +263,16 @@ func (p *parser) chain(owner, jump string, visiting map[string]bool, depth int, 
 		if !ok {
 			return nil, false
 		}
-		out = append(out, hop{item: it, label: host})
+		// The route is named after its hops as the file calls them. A name the list would refuse
+		// (control characters) gives way to the address, which was validated.
+		label := host
+		if strings.IndexFunc(label, unicode.IsControl) >= 0 {
+			label = it.Host
+		}
+		out = append(out, hop{item: it, label: label})
+		if len(out) > maxHops {
+			return nil, false
+		}
 	}
 	return out, true
 }

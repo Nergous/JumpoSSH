@@ -40,6 +40,12 @@ jobs:
         run: go vet -tags production,gtk3 ./...
       - name: test
         run: go test -race -tags production,gtk3 ./...
+      - name: fuzz (ssh_config import, a short run)
+        if: runner.os == 'Linux'
+        run: |
+          for target in FuzzParse FuzzSplitLine FuzzWildMatch; do
+            go test ./internal/sshconfig -run '^$' -fuzz "^${target}\$" -fuzztime 20s
+          done
       - uses: golangci/golangci-lint-action@v9
         if: runner.os == 'Linux'
         with:
