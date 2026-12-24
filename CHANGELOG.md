@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
 ### Added
 - A slider for how see-through the window is (**Settings, Terminal**), for each color theme. The effect behind the window is light under a light theme and dark under a dark one.
 - **Panes in any arrangement**, as in text editors. A pane can be split on any side, also in a tab that is already split the other way. Drag a tab onto a pane of another tab to join the two, or a pane by its header to another place, to the tab bar (a tab of its own) or out of the window (a new window); the connections go on. The lines between panes can be dragged or moved with the arrow keys, and a button arranges the panes side by side, one below the other or in a grid. The arrangement is restored after a restart.
