@@ -45,11 +45,19 @@ type Service struct {
 	// quitting is set once the program is closing: windows then close without asking.
 	quitting *atomic.Bool
 	win      windowState
+	effects  Effects
+}
+
+// Effects is how the windows of this run were created (effect.go).
+type Effects struct {
+	Dir       string // where the choice is kept
+	Supported bool
+	Active    string
 }
 
 // New makes the service. quitting is the application's "closing now" flag.
-func New(ui *desktop.Link, mgr Sessions, quitting *atomic.Bool) *Service {
-	return &Service{ui: ui, mgr: mgr, quitting: quitting}
+func New(ui *desktop.Link, mgr Sessions, quitting *atomic.Bool, effects Effects) *Service {
+	return &Service{ui: ui, mgr: mgr, quitting: quitting, effects: effects}
 }
 
 // windowNameOK says whether name is the name of an extra window (w-1, w-2, ...).

@@ -74,6 +74,8 @@ type App struct {
 	sf  sftpx.Hub
 	tn  tunnel.Hub
 	mon monitor.Hub
+	// effects is how the windows are created: read once, all windows of a run are alike.
+	effects windowapi.Effects
 
 	// storageErr is why the system credential store could not be opened ("" when it was, or
 	// was not tried because of JUMPOSSH_NO_KEYRING).
@@ -124,7 +126,11 @@ func newApp(dir string, store secrets.Store) *App {
 	a.sftpAPI = sftpapi.New(a.ui, &a.sf)
 	a.snippetAPI = snippetapi.New(a.cat)
 	a.tunnelAPI = tunnelapi.New(&a.tn)
-	a.windowAPI = windowapi.New(a.ui, a.mgr, &a.forceQuit)
+	a.effects = windowapi.Effects{Dir: dir, Supported: effectsSupported()}
+	if a.effects.Supported {
+		a.effects.Active = windowapi.LoadEffect(dir)
+	}
+	a.windowAPI = windowapi.New(a.ui, a.mgr, &a.forceQuit, a.effects)
 	a.updateAPI = updateapi.New(a.ui, updateapi.Options{
 		Version:   version,
 		PublicKey: updatePublicKey,

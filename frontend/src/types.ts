@@ -35,6 +35,19 @@ export interface TunnelStateEvent {
   tunnels: TunnelState[]
 }
 
+// --- the effect behind the windows --------------------------------------------------------
+
+export type WindowEffect = '' | 'mica' | 'acrylic'
+
+/** Go: windowapi.EffectView. */
+export interface WindowEffectView {
+  supported: boolean
+  /** What the windows were created with. */
+  active: WindowEffect
+  /** What they get at the next start. */
+  chosen: WindowEffect
+}
+
 // --- the way of a connection -------------------------------------------------------------
 
 export type HopState = 'waiting' | 'connecting' | 'connected' | 'failed'

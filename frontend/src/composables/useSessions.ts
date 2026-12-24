@@ -7,10 +7,11 @@ import { base64ToBytes, newSessionId } from '../lib/utils'
 import { applyState, connect, disposePane, makePane, paneTaps, reconnect, stopRetry } from './sessions/connection'
 import { active, activeKey, activePane, bySid, connectedCount, findSession, MAX_PANES, tabs, type Pane, type SplitDirection, type Tab } from './sessions/state'
 import { exportTab, forgetTab, importTab } from './sessions/windowMove'
+import { applyTheme } from '../terminal/terminal'
 import { safe } from './useToasts'
 import { setSessionResolver } from './useTransfers'
 import { useServers } from './useServers'
-import { useTheme } from './useTheme'
+import { useAppearance } from './useAppearance'
 
 // The tabs of this window and what the user does with them. The parts live in composables/sessions/:
 // state.ts (the tabs and panes), connection.ts (connecting and retrying) and windowMove.ts (moving a tab
@@ -19,9 +20,9 @@ import { useTheme } from './useTheme'
 export { MAX_RETRIES, retryDelay, secondsUntil } from './sessions/connection'
 export { connectedSid, MAX_PANES, movable, ownsSession, safeFit, type Pane, type SplitDirection, type Tab } from './sessions/state'
 
-const { termTheme } = useTheme()
+const { termTheme } = useAppearance()
 watch(termTheme, (theme) => {
-  for (const tab of tabs.value) for (const p of tab.panes) p.term.options.theme = theme
+  for (const tab of tabs.value) for (const p of tab.panes) applyTheme(p.term, theme)
 })
 
 const { servers } = useServers()

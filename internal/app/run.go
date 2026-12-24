@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io/fs"
 	"jumpossh/internal/app/desktop"
+	"jumpossh/internal/app/windowapi"
 	"os"
 	"path/filepath"
 	goruntime "runtime"
@@ -81,7 +82,7 @@ func Run(assets fs.FS, icon []byte) error {
 		OnShutdown: a.shutdown,
 	})
 
-	h := &wailsHost{app: app, icon: icon, onDrop: a.filesDropped, wins: map[string]*application.WebviewWindow{}, focus: map[string]int64{}}
+	h := &wailsHost{app: app, icon: icon, effect: a.effects.Active, onDrop: a.filesDropped, wins: map[string]*application.WebviewWindow{}, focus: map[string]int64{}}
 	a.ui.Set(h)
 	main := h.newWindow(desktop.WindowSpec{Name: desktop.MainWindow, Title: "JumpoSSH", Width: 1180, Height: 740})
 	// With open sessions the window is not closed here: the frontend shows its own dialog and
@@ -103,6 +104,7 @@ func Run(assets fs.FS, icon []byte) error {
 type wailsHost struct {
 	app    *application.App
 	icon   []byte
+	effect string // behind the windows: windowapi.EffectMica, EffectAcrylic or ""
 	onDrop func(window string, paths []string, target *application.DropTargetDetails)
 
 	mu    sync.Mutex
@@ -120,7 +122,7 @@ func (h *wailsHost) newWindow(spec desktop.WindowSpec) *application.WebviewWindo
 	if spec.Name != desktop.MainWindow {
 		url = "/?w=" + spec.Name
 	}
-	win := h.app.Window.NewWithOptions(application.WebviewWindowOptions{
+	opt := application.WebviewWindowOptions{
 		Name:      spec.Name,
 		Title:     spec.Title,
 		Width:     spec.Width,
@@ -136,7 +138,12 @@ func (h *wailsHost) newWindow(spec desktop.WindowSpec) *application.WebviewWindo
 		// Files dropped on an element with data-file-drop-target arrive as the "files:dropped" event.
 		EnableFileDrop: true,
 		Linux:          application.LinuxWindow{Icon: h.icon},
-	})
+	}
+	if backdrop, ok := map[string]application.BackdropType{windowapi.EffectMica: application.Mica, windowapi.EffectAcrylic: application.Acrylic}[h.effect]; ok {
+		opt.BackgroundType = application.BackgroundTypeTranslucent
+		opt.Windows.BackdropType = backdrop
+	}
+	win := h.app.Window.NewWithOptions(opt)
 	if spec.Placed {
 		win.SetPosition(spec.X, spec.Y)
 	}

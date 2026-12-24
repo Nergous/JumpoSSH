@@ -17,6 +17,7 @@ import { LANGUAGES } from '../../i18n'
 import { createSerialSaver } from '../../lib/saver'
 import { MONITOR_INTERVALS } from '../../models/monitorModel'
 import { THEMES } from '../../models/themes'
+import AppearanceSettings from './AppearanceSettings.vue'
 import HotkeySettings from './HotkeySettings.vue'
 import ModalPanel from '../ui/ModalPanel.vue'
 import SelectBox from '../ui/SelectBox.vue'
@@ -185,6 +186,7 @@ async function checkNow() {
           <label class="check"><input type="checkbox" :checked="broadcastAutoOff" @change="setBroadcastAutoOff(checked($event))"> {{ t('broadcast.settings.autoOff') }}</label>
           <p class="hint">{{ t('broadcast.settings.autoOffHint') }}</p>
         </section>
+        <AppearanceSettings />
       </template>
       <template v-else-if="tab === 'general'">
         <section>

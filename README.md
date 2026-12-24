@@ -49,6 +49,7 @@ and the application is a [Wails v3](https://v3.wails.io/) app (Go backend, Vue 3
   banner and a confirmation before closing for production servers.
 - **Quick connect**: type `user@host:port` into the search box; recently used addresses are remembered.
 - **Tabs and split panes** (up to 4 panes per tab); tabs and panes can be restored after a restart.
+- **Your own look**: a picture behind the terminal, a gliding or glowing cursor and, on Windows 11, a see-through window, per color theme.
 - **Connections map**: every connection of all windows in one picture, with shared jump hosts and live traffic.
 - **Route view**: the jump hosts on the way to a server, the latency of each leg, and the hop where a connection failed.
 - **Server load** in the sidebar: CPU, memory, disks and uptime of connected Linux servers, read over the open connection.
@@ -189,6 +190,11 @@ shows the color of its server.
 server. Latency is a round trip of the keepalive request over the connections that are already open, so nobody is logged in to;
 it is measured while the view is open. After a failed attempt the same picture shows which hop failed, and *Copy diagnostics*
 includes it as text. The **map** button (`Ctrl+Shift+M`) shows all connections together; a click on a server goes to its pane.
+
+**Terminal appearance** (**Settings → Terminal**). A picture behind the terminal with a blur and as much of the theme color over
+it as you want, and a cursor that glides, glows or leaves a trail; each color theme keeps its own. On Windows 11 (22H2 or later)
+the window itself can be see-through (Mica or Acrylic) after a restart. Should a graphics driver not cope with that, delete
+`window.json` in the settings folder to get the ordinary window back.
 
 **Server load.** While a Linux server is connected, its row in the sidebar shows a CPU line and bars for memory and the fullest
 disk; a click opens the details. The figures come from one short command (`/proc` and `df`) in a separate channel of the open

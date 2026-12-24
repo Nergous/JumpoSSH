@@ -18,7 +18,7 @@ func (noSessions) Close(string)      {}
 
 // testService is the service without a window system.
 func testService() *Service {
-	return New(&desktop.Link{}, noSessions{}, new(atomic.Bool))
+	return New(&desktop.Link{}, noSessions{}, new(atomic.Bool), Effects{})
 }
 
 // fakeHost records what the application asks of the window system.

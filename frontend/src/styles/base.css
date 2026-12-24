@@ -99,6 +99,14 @@ li.server, .quick-avatar, .chip, .star, .tag, .item, .row, .topic, .crumb, .mi, 
 ::-webkit-scrollbar-thumb:hover { background-color: var(--sb-thumb-hover); }
 ::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
 
+/* The terminals paint the background of the theme, unless something behind them is to be seen: then only
+   components/terminal/TerminalBackdrop.vue does (composables/useAppearance.ts sets the attributes). */
+:root { --term-fill: var(--term-bg); }
+:root[data-see-through] { --term-fill: transparent; }
+:root[data-window-effect] body { background: transparent; }
+@keyframes blink-a { 50% { opacity: 0; } }
+@keyframes blink-b { 50% { opacity: 0; } }
+
 /* xterm draws its own transparent viewport over the themed wrapper */
 .xterm-viewport { background-color: transparent !important; }
 

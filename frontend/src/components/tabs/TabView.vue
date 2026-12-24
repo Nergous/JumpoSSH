@@ -136,7 +136,7 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
 </template>
 
 <style scoped>
-.tabview { position: absolute; inset: 0; display: flex; background: var(--term-bg); }
+.tabview { position: absolute; inset: 0; display: flex; background: var(--term-fill); }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .panes { flex: 1; min-width: 0; min-height: 0; display: flex; gap: 2px; background: var(--line); }
 /* Broadcast input: a frame and a badge on every pane that gets the typing, a line above them all. */
@@ -148,7 +148,7 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
 .bc-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 17px; padding: 0 7px; border: none; border-radius: 999px; background: var(--broadcast); color: var(--broadcast-fg); font-size: 10px; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
 .bc-badge.skipped, .bc-badge.off { background: none; box-shadow: inset 0 0 0 1px var(--muted); color: var(--muted); letter-spacing: 0; font-weight: 500; }
 .panes.column { flex-direction: column; }
-.pane { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--term-bg); }
+.pane { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--term-fill); }
 .pane.focused { box-shadow: inset 0 0 0 1px var(--accent); }
 header { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 4px 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 12px; }
 .name { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }

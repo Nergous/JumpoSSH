@@ -10,6 +10,7 @@ import { readClipboard, writeClipboard } from '../lib/clipboard'
 import { activeBindings } from '../composables/useHotkeyBindings'
 import { useTerminalSettings } from '../composables/useTerminalSettings'
 import { findHotkey, isHotkey } from '../models/hotkeys'
+import { trackCursor } from './cursor'
 import { openExternal, openLink } from './termLinks'
 
 export interface TerminalHandle {
@@ -28,6 +29,23 @@ interface TerminalExtras {
 
 const extras = new WeakMap<Terminal, TerminalExtras>()
 
+/** Whether what is behind the terminal shows (see xtermTheme in models/appearance.ts). */
+const isTransparent = (theme: ITheme) => /^#[0-9a-f]{6}00$/i.test(theme.background ?? '')
+
+/**
+ * Changes the colours of a terminal. xterm wants to know about transparency beforehand, because WebGL draws
+ * its letters in another way then (and a little slower, so it is off unless it is needed): the renderer
+ * starts anew when that changes.
+ */
+export function applyTheme(term: Terminal, theme: ITheme) {
+  const transparent = isTransparent(theme)
+  const restart = term.options.allowTransparency !== transparent && !!extras.get(term)?.webgl
+  if (restart) setHardwareRendering(term, false)
+  term.options.allowTransparency = transparent
+  term.options.theme = theme
+  if (restart) setHardwareRendering(term, true)
+}
+
 /** Creates an xterm instance. Objects are marked raw so Vue never wraps them in proxies. */
 export function createTerminal(theme: ITheme): TerminalHandle {
   const term = new Terminal({
@@ -36,8 +54,10 @@ export function createTerminal(theme: ITheme): TerminalHandle {
     cursorBlink: true,
     scrollback: 10000,
     allowProposedApi: true,
+    allowTransparency: isTransparent(theme),
     theme,
   })
+  trackCursor(term)
   const fit = new FitAddon()
   term.loadAddon(fit)
 

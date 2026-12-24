@@ -39,6 +39,7 @@ import { useBroadcast } from './composables/useBroadcast'
 import { useSftpFollow } from './composables/sftp/follow'
 import { useSnippets } from './composables/useSnippets'
 import ConnectionMap from './components/routes/ConnectionMap.vue'
+import TerminalBackdrop from './components/terminal/TerminalBackdrop.vue'
 import SnippetsDialog from './components/snippets/SnippetsDialog.vue'
 import SnippetSendDialog from './components/snippets/SnippetSendDialog.vue'
 import BroadcastPasteDialog from './components/dialogs/BroadcastPasteDialog.vue'
@@ -46,6 +47,7 @@ import { useTabWindows } from './composables/useTabWindows'
 import { focusSearch } from './composables/useSidebarFocus'
 import { pushToast } from './composables/useToasts'
 import { useTransfers } from './composables/useTransfers'
+import { useAppearance } from './composables/useAppearance'
 import { useMonitor } from './composables/useMonitor'
 import { useTunnels } from './composables/useTunnels'
 import { useUpdates } from './composables/useUpdates'
@@ -156,8 +158,8 @@ onMounted(async () => {
   // All listeners are in place before initLanguage: Go sends a queued "open this server" request right after it.
   // A window opened for a tab only shows that tab; the servers, updates and the restore question are the main window's.
   const listeners = isMainWindow
-    ? [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, tunnels.listen, routes.listen, useMonitor().listen, openRequests.listen, windows.listen]
-    : [listenSessions, listenPrompts, transfers.listen, remoteEdits.listen, tunnels.listen, routes.listen, windows.listen]
+    ? [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, tunnels.listen, routes.listen, useAppearance().listen, useMonitor().listen, openRequests.listen, windows.listen]
+    : [listenSessions, listenPrompts, transfers.listen, remoteEdits.listen, tunnels.listen, routes.listen, useAppearance().listen, windows.listen]
   stop = listeners.map(tryListen)
   // Go must know the language before it produces any text (list errors, prompts).
   await initLanguage()
@@ -183,6 +185,7 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
       <main>
         <TabBar @edit-tunnels="editTunnels" @map="mapOpen = true" />
         <div class="terminals">
+          <TerminalBackdrop />
           <TabView v-for="tab in tabs" :key="tab.key" :tab="tab" :visible="tab.key === activeKey" />
           <div v-if="tabs.length === 0" class="empty">
             <div>
@@ -235,7 +238,7 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
 .app { display: flex; flex-direction: column; height: 100%; }
 .body { flex: 1; min-height: 0; display: flex; }
 main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.terminals { flex: 1; position: relative; min-height: 0; background: var(--term-bg); }
+.terminals { flex: 1; position: relative; min-height: 0; background: var(--term-fill); }
 .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); text-align: center; }
 .big { margin-bottom: 8px; color: var(--text); font-size: 18px; }
 </style>

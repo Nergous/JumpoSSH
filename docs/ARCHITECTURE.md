@@ -76,7 +76,7 @@ app/sftpapi    -> app/desktop, i18n, sftpx
 app/snippetapi -> catalog
 app/tunnelapi  -> catalog, tunnel
 app/updateapi  -> app/desktop, i18n, updater
-app/windowapi  -> app/desktop, i18n
+app/windowapi  -> app/desktop, catalog, i18n
 catalog        -> config, i18n, secrets, transfer
 config         -> i18n
 i18n           -> -

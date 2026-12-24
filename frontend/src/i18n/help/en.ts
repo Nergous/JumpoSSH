@@ -300,6 +300,7 @@ export const enHelpDoc: HelpSection[] = [
           '**Search** (%terminal.search%): opens a bar in the focused pane with a match counter, previous and next buttons, and toggles for case sensitivity and regular expressions. Enter goes to the next match, Shift+Enter to the previous one, Escape closes the bar.',
           '**Copy and paste**: %clipboard.copy% copies the selection and %clipboard.paste% pastes. Right click copies the selection, or pastes when nothing is selected. Plain Ctrl+C and Ctrl+V always go to the remote program.',
           '**Links**: `http://` and `https://` addresses in the output open in your browser on **Ctrl+click** (Cmd+click works too). Other schemes are ignored.',
+          '**Background and cursor** (Settings, Terminal): a picture behind the terminal, blurred and covered by as much of the theme color as you like, and a cursor that glides, glows or leaves a trail. Every color theme keeps its own choice. On Windows 11 the window can be see-through as well, after a restart.',
           '**Font size** from 10 to 24 and **Hardware rendering** are in **Settings, Terminal**. Hardware rendering draws with the graphics card (WebGL) for faster scrolling; if it fails the standard renderer is used silently. Turn it off if text looks broken.',
           '**Colors**: the theme (Light, Dark, Nord, Sand or Terminal) is chosen in Settings and also recolors the terminal.',
           'Output is batched with flow control, so a flood of output does not freeze the window.',

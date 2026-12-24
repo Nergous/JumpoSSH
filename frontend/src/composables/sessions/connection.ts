@@ -11,13 +11,13 @@ import { createInputQueue } from '../../terminal/inputQueue'
 import { attachTerminalKeys, createTerminal } from '../../terminal/terminal'
 import type { ServerView, SessionState, TermStateEvent } from '../../types'
 import { useServers } from '../useServers'
-import { useTheme } from '../useTheme'
+import { useAppearance } from '../useAppearance'
 import { safe } from '../useToasts'
 import { bySid, safeFit, type Pane } from './state'
 
 export const MAX_RETRIES = 8
 
-const { termTheme } = useTheme()
+const { termTheme } = useAppearance()
 const { settings, servers, loaded: serversLoaded } = useServers()
 
 /** Seconds to wait before automatic attempt number n (1-based): 2, 4, 8, 16, then 30. */

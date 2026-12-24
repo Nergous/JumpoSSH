@@ -18,6 +18,8 @@ import type {
   TransferEvent,
   HopTrace,
   LoadSampleEvent,
+  WindowEffect,
+  WindowEffectView,
   RouteTrace,
   TunnelState,
   TunnelStateEvent,
@@ -46,6 +48,8 @@ interface AppBinding {
   QuickConnect(spec: string): Promise<ServerView>
   ReplaceHostKey(host: string): Promise<void>
   Diagnostics(serverId: string, kind: string, hop: string, message: string, hops: HopTrace[]): Promise<string>
+  WindowEffect(): Promise<WindowEffectView>
+  SetWindowEffect(effect: string): Promise<void>
   Routes(): Promise<RouteTrace[]>
   MeasureRoutes(sids: string[]): Promise<void>
   Write(sid: string, data: string): Promise<void>
@@ -123,6 +127,9 @@ export const api = {
   replaceHostKey: (host: string) => binding().ReplaceHostKey(host),
   /** A plain-text report about a failed connection (no secrets). */
   diagnostics: (serverId: string, kind: string, hop: string, message: string, hops: HopTrace[]) => binding().Diagnostics(serverId, kind, hop, message, hops),
+  windowEffect: () => binding().WindowEffect(),
+  /** Chooses the effect behind the windows for the next start. */
+  setWindowEffect: (effect: WindowEffect) => binding().SetWindowEffect(effect),
   /** The ways of the sessions that run now; changes come as `route:state`. */
   routes: () => binding().Routes(),
   /** Measures the latency to every hop of these sessions over their open connections. */
