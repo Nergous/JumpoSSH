@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"jumpossh/internal/catalog"
 )
 
 // The Go side and the TypeScript side describe the same bridge by hand (AppBinding and AppEvents in
@@ -171,5 +173,34 @@ func TestEveryEmbeddedServiceIsBuilt(t *testing.T) {
 	a.SftpCancel("no-such-transfer")
 	if err := a.InstallUpdate(false); err == nil {
 		t.Error("InstallUpdate without a found update must fail")
+	}
+}
+
+// The colors a server can be marked with are listed twice: Go validates them, the frontend draws them.
+func TestColorListMatchesTheFrontend(t *testing.T) {
+	read := func(p string) string {
+		data, err := os.ReadFile(repoFile(p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	src := read("frontend/src/models/hostColors.ts")
+	m := regexp.MustCompile(`HOST_COLORS = \[([^\]]*)\]`).FindStringSubmatch(src)
+	if m == nil {
+		t.Fatal("HOST_COLORS not found in hostColors.ts")
+	}
+	var names []string
+	for _, q := range regexp.MustCompile(`'([a-z]+)'`).FindAllStringSubmatch(m[1], -1) {
+		names = append(names, q[1])
+	}
+	if strings.Join(names, ",") != strings.Join(catalog.Colors, ",") {
+		t.Errorf("hostColors.ts has %v, catalog.Colors has %v", names, catalog.Colors)
+	}
+	css := read("frontend/src/styles/themes.css")
+	for _, c := range catalog.Colors {
+		if n := strings.Count(css, "--host-"+c+":"); n != strings.Count(css, "--bg:") {
+			t.Errorf("themes.css defines --host-%s in %d themes of %d", c, n, strings.Count(css, "--bg:"))
+		}
 	}
 }

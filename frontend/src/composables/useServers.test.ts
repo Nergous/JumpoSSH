@@ -11,7 +11,7 @@ vi.mock('../api', () => ({
 import { useServers } from './useServers'
 
 const view = (id: string): ServerView => ({
-  id, name: id, host: 'h', user: 'u', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '',
+  id, name: id, host: 'h', user: 'u', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', color: '', production: false,
 })
 
 const overview = (ids: string[], extra: Partial<Overview> = {}): Overview => ({
@@ -24,6 +24,7 @@ const overview = (ids: string[], extra: Partial<Overview> = {}): Overview => ({
   servers: ids.map(view),
   groups: [],
   routes: [],
+  tagColors: {},
   settings: { defaultRoute: '', autoReconnect: false, updateUrl: '', defaultUpdateUrl: '', checkUpdates: true, editor: '' },
   ...extra,
 })

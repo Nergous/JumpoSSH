@@ -4,6 +4,7 @@ import {
   canReveal,
   clearPassword,
   editPassword,
+  effectiveColor,
   fromDTO,
   groupHasIssues,
   issueCounts,
@@ -21,7 +22,9 @@ import {
   routeHasIssues,
   routeUsage,
   serverIssues,
+  setTagColor,
   snapshot,
+  tagsInUse,
   toConfig,
   undoClearPassword,
 } from './editorModel'
@@ -47,6 +50,8 @@ const server = (over: Partial<ServerDTO> = {}): ServerDTO => ({
   tags: [],
   favorite: false,
   route: '',
+  color: '',
+  production: false,
   ...over,
 })
 
@@ -57,14 +62,15 @@ const config = (): EditableConfig => ({
     server({ id: 's3', name: 'Cache', route: 'r2' }),
   ],
   groups: [
-    { id: 'g1', name: 'Prod', route: 'r1' },
-    { id: 'g2', name: 'Dev', route: '' },
+    { id: 'g1', name: 'Prod', route: 'r1', color: '', production: false },
+    { id: 'g2', name: 'Dev', route: '', color: '', production: false },
   ],
   routes: [
     { id: 'r1', name: 'Bastion', hops: [endpoint({ id: 'h1', hasPassword: true })] },
     { id: 'r2', name: 'Other', hops: [] },
   ],
   defaultRoute: 'r1',
+  tagColors: {},
   revision: 'rev1',
 })
 
@@ -94,7 +100,7 @@ describe('fromDTO / toConfig', () => {
     expect(out).toEqual(cfg)
     for (const s of out.servers) {
       expect(Object.keys(s).sort()).toEqual(
-        ['auth', 'favorite', 'group', 'hasPassword', 'host', 'id', 'keyPath', 'name', 'password', 'passwordAction', 'port', 'route', 'tags', 'user'].sort(),
+        ['auth', 'color', 'favorite', 'group', 'hasPassword', 'host', 'id', 'keyPath', 'name', 'password', 'passwordAction', 'port', 'production', 'route', 'tags', 'user'].sort(),
       )
     }
     expect(Object.keys(out.routes[0]!.hops[0]!)).not.toContain('show')
@@ -108,7 +114,7 @@ describe('fromDTO / toConfig', () => {
   })
 
   it('tolerates null lists from Go', () => {
-    const state = fromDTO({ servers: null, groups: null, routes: null, defaultRoute: '', revision: '' } as unknown as EditableConfig)
+    const state = fromDTO({ servers: null, groups: null, routes: null, defaultRoute: '', tagColors: {}, revision: '' } as unknown as EditableConfig)
     expect(state.servers).toEqual([])
     expect(state.groups).toEqual([])
     expect(state.routes).toEqual([])
@@ -153,12 +159,12 @@ describe('passwords', () => {
     expect(passwordView(r)).toBe('saved')
     expect(r.password).toBe('')
     expect(canReveal(r)).toBe(true)
-    expect(toConfig({ servers: [r], groups: [], routes: [], defaultRoute: '', revision: '' }).servers[0]!.passwordAction).toBe('keep')
+    expect(toConfig({ servers: [r], groups: [], routes: [], defaultRoute: '', tagColors: {}, revision: '' }).servers[0]!.passwordAction).toBe('keep')
   })
 
   it('reveal keeps the action and does not change the saved data', () => {
     const r = saved()
-    const state = { servers: [r], groups: [], routes: [], defaultRoute: '', revision: '' }
+    const state = { servers: [r], groups: [], routes: [], defaultRoute: '', tagColors: {}, revision: '' }
     const before = snapshot(state)
     applyRevealed(r, 'secret')
     expect(r.password).toBe('secret')
@@ -172,7 +178,7 @@ describe('passwords', () => {
     const r = saved()
     editPassword(r, 'new')
     expect(r.passwordAction).toBe('set')
-    const dto = toConfig({ servers: [r], groups: [], routes: [], defaultRoute: '', revision: '' }).servers[0]!
+    const dto = toConfig({ servers: [r], groups: [], routes: [], defaultRoute: '', tagColors: {}, revision: '' }).servers[0]!
     expect(dto.password).toBe('new')
     expect(dto.passwordAction).toBe('set')
     editPassword(r, '')
@@ -184,7 +190,7 @@ describe('passwords', () => {
     editPassword(r, 'typed')
     clearPassword(r)
     expect(passwordView(r)).toBe('removing')
-    const dto = toConfig({ servers: [r], groups: [], routes: [], defaultRoute: '', revision: '' }).servers[0]!
+    const dto = toConfig({ servers: [r], groups: [], routes: [], defaultRoute: '', tagColors: {}, revision: '' }).servers[0]!
     expect(dto.passwordAction).toBe('clear')
     expect(dto.password).toBe('')
     undoClearPassword(r)
@@ -193,7 +199,7 @@ describe('passwords', () => {
 
   it('a new row: typed password is set, empty means none', () => {
     const r = newServer()
-    const state = { servers: [r], groups: [], routes: [], defaultRoute: '', revision: '' }
+    const state = { servers: [r], groups: [], routes: [], defaultRoute: '', tagColors: {}, revision: '' }
     expect(passwordView(r)).toBe('none')
     expect(canReveal(r)).toBe(false)
     expect(toConfig(state).servers[0]!.passwordAction).toBe('keep')
@@ -291,5 +297,72 @@ describe('snapshot', () => {
     expect(snapshot(s)).toBe(before)
     s.servers[0]!.name = 'Changed'
     expect(snapshot(s)).not.toBe(before)
+  })
+})
+
+describe('colours and the production mark in the editor', () => {
+  const marked = (): EditableConfig => ({
+    ...config(),
+    servers: [
+      server({ id: 's1', group: 'g1', color: 'purple', production: true, tags: ['db'] }),
+      server({ id: 's2', name: 'DB', group: 'g1', tags: ['DB', 'web'] }),
+      server({ id: 's3', name: 'Cache', group: 'g2', tags: ['misc', 'Web', 'db'] }),
+      server({ id: 's4', name: 'Plain', tags: ['misc'] }),
+    ],
+    groups: [
+      { id: 'g1', name: 'Prod', route: 'r1', color: 'red', production: true },
+      { id: 'g2', name: 'Dev', route: '', color: '', production: false },
+    ],
+    tagColors: { web: 'green', db: 'blue' },
+  })
+
+  it('round-trips the colours, the flags and the tag colours', () => {
+    const cfg = marked()
+    expect(toConfig(fromDTO(cfg))).toEqual(cfg)
+  })
+
+  it('reads a list written before colours existed', () => {
+    const old = JSON.parse(JSON.stringify(config())) as Record<string, unknown>
+    delete old.tagColors
+    const state = fromDTO(old as unknown as EditableConfig)
+    expect(state.tagColors).toEqual({})
+    expect(state.servers[0]).toMatchObject({ color: '', production: false })
+    expect(toConfig(state).tagColors).toEqual({})
+  })
+
+  it('new rows are unmarked', () => {
+    expect(newServer()).toMatchObject({ color: '', production: false })
+    expect(newGroup()).toMatchObject({ color: '', production: false })
+  })
+
+  it('lists the tags in use once, sorted, in the first spelling', () => {
+    expect(tagsInUse(fromDTO(marked()))).toEqual(['db', 'misc', 'web'])
+    expect(tagsInUse({ servers: [] })).toEqual([])
+  })
+
+  it('shows the colour a server will get: its own, its group\'s, then its first coloured tag', () => {
+    const state = fromDTO(marked())
+    expect(state.servers.map((s) => effectiveColor(state, s))).toEqual(['purple', 'red', 'green', ''])
+    // Typing a tag in another case still finds its colour.
+    state.servers[3]!.tags = 'misc, WEB'
+    expect(effectiveColor(state, state.servers[3]!)).toBe('green')
+  })
+
+  it('a tag colour is stored under the lower-case tag and removed with an empty colour', () => {
+    const state = fromDTO(marked())
+    setTagColor(state, ' Misc ', 'pink')
+    expect(state.tagColors).toEqual({ web: 'green', db: 'blue', misc: 'pink' })
+    setTagColor(state, 'WEB', '')
+    expect(state.tagColors).toEqual({ db: 'blue', misc: 'pink' })
+  })
+
+  it('a changed colour makes the editor dirty, the order of tag colours does not', () => {
+    const state = fromDTO(marked())
+    const before = snapshot(state)
+    setTagColor(state, 'web', '')
+    setTagColor(state, 'web', 'green') // the same content, added in another order
+    expect(snapshot(state)).toBe(before)
+    state.groups[1]!.production = true
+    expect(snapshot(state)).not.toBe(before)
   })
 })

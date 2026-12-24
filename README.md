@@ -45,6 +45,8 @@ and the application is a [Wails v3](https://v3.wails.io/) app (Go backend, Vue 3
 - **Jump-host routes**: named chains of intermediate servers, assigned per server, per group or as the default;
   per-hop authentication (automatic, password only, key only) and key file.
 - **Servers list** with groups, tags, favorites, instant search and full keyboard navigation.
+- **Host colors and a production mark**: a color per server, group or tag on the tab and above the terminal, a permanent
+  banner and a confirmation before closing for production servers.
 - **Quick connect**: type `user@host:port` into the search box; recently used addresses are remembered.
 - **Tabs and split panes** (up to 4 panes per tab); tabs and panes can be restored after a restart.
 - **Shared jump connections**: panes going through the same jump host log in to it once and share the connection.
@@ -111,8 +113,15 @@ before it is written; if anything is wrong the file is not touched, and open ses
 
 - **Groups** collapse in the sidebar; **tags** are filtered with one click; the **star** puts a server under
   *Favorites*.
+- **Colors**: give a server, a group or a tag one of nine colors (the editor, the **Color** entry of the server menu, or a
+  right click on a tag in the tag filter). A server shows its own color, else its group's, else that of its first
+  colored tag: as a bar in the sidebar, a stripe on the tab and a line above the terminal. Each theme has its own
+  shades of the colors. **Settings, Terminal** can also tint the terminal background.
+- **Production server** (a tick on a server or on a group in the editor): **PROD** in the sidebar and on the tab, a
+  banner with the server name above the terminal, and a question before a tab or pane with an open connection to it
+  is closed, even when "ask before closing" is off.
 - **Right click on a server** opens a menu: connect in a new tab, open in a new pane, favorite, move to a group, tags
-  (toggle existing ones or create a new one), copy the address, edit, delete (asks first; the saved password goes with it).
+  (toggle existing ones or create a new one), color, copy the address, edit, delete (asks first; the saved password goes with it).
   The menu key and Shift+F10 work too.
 - The **+** button at the top adds a new server or a new route (jump hosts) in the editor. The **reload** button says what
   it found: nothing changed, or which servers were added, removed or changed.

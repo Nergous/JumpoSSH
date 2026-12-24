@@ -3,7 +3,7 @@ import { createOpenRequests } from './openRequests'
 import type { ServerView } from '../types'
 
 const server = (id: string): ServerView => ({
-  id, name: id, host: 'h', user: 'u', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '',
+  id, name: id, host: 'h', user: 'u', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', color: '', production: false,
 })
 
 function setup(known: string[], loaded: boolean) {

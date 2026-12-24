@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"runtime"
+	"strings"
 
 	"jumpossh/internal/app/desktop"
 	"jumpossh/internal/catalog"
@@ -25,13 +26,19 @@ type ServerView struct {
 	Favorite    bool     `json:"favorite"`
 	// RouteName is the name of the route that will be used ("" for a direct connection).
 	RouteName string `json:"routeName"`
+	// Color is the color the server is marked with: its own, else its group's, else that of a tag
+	// ("" for none). Production tells that the server or its group is marked as production.
+	Color      string `json:"color"`
+	Production bool   `json:"production"`
 }
 
 // GroupView is a sidebar group.
 type GroupView struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Route string `json:"route"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Route      string `json:"route"`
+	Color      string `json:"color"`
+	Production bool   `json:"production"`
 }
 
 // HopView is one jump host of a route.
@@ -75,6 +82,8 @@ type Overview struct {
 	Groups        []GroupView  `json:"groups"`
 	Routes        []RouteView  `json:"routes"`
 	Settings      SettingsView `json:"settings"`
+	// TagColors are the colors of tags: lower-case tag -> color name.
+	TagColors map[string]string `json:"tagColors"`
 }
 
 func settingsView(s catalog.Settings) SettingsView {
@@ -85,7 +94,7 @@ func settingsView(s catalog.Settings) SettingsView {
 func (a *App) Servers() Overview {
 	ov := Overview{
 		Dir: a.dir, Version: version, Storage: a.storage(),
-		Servers: []ServerView{}, Groups: []GroupView{}, Routes: []RouteView{},
+		Servers: []ServerView{}, Groups: []GroupView{}, Routes: []RouteView{}, TagColors: map[string]string{},
 	}
 	ov.StorageReason, ov.StorageError = a.storageReason()
 	cfg, err := a.cat.Load()
@@ -94,6 +103,9 @@ func (a *App) Servers() Overview {
 		return ov
 	}
 	ov.Settings = settingsView(cfg.Settings)
+	for tag, color := range cfg.Settings.TagColors {
+		ov.TagColors[tag] = color
+	}
 	for _, r := range cfg.Routes {
 		rv := RouteView{ID: r.ID, Name: r.Name, Hops: []HopView{}}
 		for _, h := range r.Hops {
@@ -102,7 +114,7 @@ func (a *App) Servers() Overview {
 		ov.Routes = append(ov.Routes, rv)
 	}
 	for _, g := range cfg.Groups {
-		ov.Groups = append(ov.Groups, GroupView{ID: g.ID, Name: g.Name, Route: g.Route})
+		ov.Groups = append(ov.Groups, GroupView{ID: g.ID, Name: g.Name, Route: g.Route, Color: g.Color, Production: g.Production})
 	}
 	for _, s := range cfg.Servers {
 		_, route := cfg.RouteOf(s)
@@ -110,10 +122,12 @@ func (a *App) Servers() Overview {
 		if tags == nil {
 			tags = []string{}
 		}
-		ov.Servers = append(ov.Servers, ServerView{
+		view := ServerView{
 			ID: s.ID, Name: s.Name, Host: s.Host, User: s.User, Port: s.Port, HasPassword: s.Password != "",
 			Group: s.Group, Tags: tags, Favorite: s.Favorite, RouteName: route.Name,
-		})
+		}
+		view.Color, view.Production = cfg.Identity(s)
+		ov.Servers = append(ov.Servers, view)
 	}
 	return ov
 }
@@ -170,6 +184,31 @@ func (a *App) SetServerGroup(id, group string) error {
 // SetServerTags replaces the tags of a server (blank and duplicate tags are dropped).
 func (a *App) SetServerTags(id string, tags []string) error {
 	return a.updateServer(id, func(s *catalog.Server) { s.Tags = tags })
+}
+
+// SetServerColor marks a server with a color ("" removes its own color; the color of its group or of a
+// tag then shows again). An unknown color is refused.
+func (a *App) SetServerColor(id, color string) error {
+	return a.updateServer(id, func(s *catalog.Server) { s.Color = color })
+}
+
+// SetTagColor gives a tag a color; every server that has the tag and no color of its own or of its
+// group is then marked with it. "" removes the color of the tag.
+func (a *App) SetTagColor(tag, color string) error {
+	return a.cat.Update(func(cfg *catalog.Config) error {
+		next := map[string]string{}
+		for k, v := range cfg.Settings.TagColors {
+			next[k] = v
+		}
+		key := strings.ToLower(strings.TrimSpace(tag))
+		if color == "" {
+			delete(next, key)
+		} else {
+			next[key] = color
+		}
+		cfg.Settings.TagColors = next
+		return nil
+	})
 }
 
 // DeleteServer removes a server together with its saved password. Open sessions are not affected.

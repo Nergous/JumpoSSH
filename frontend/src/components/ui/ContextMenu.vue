@@ -4,6 +4,7 @@
 // Tab (closes). It closes on an outside click, scroll, resize and when the window loses focus.
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useContextMenu } from '../../composables/useContextMenu'
+import { hostColorVar } from '../../models/hostColors'
 import { firstSelectable, lastSelectable, nextSelectable, placeMenu, type MenuEntry } from '../../models/menuModel'
 
 const { state, close } = useContextMenu()
@@ -112,6 +113,7 @@ onBeforeUnmount(() => {
             @click="run(e)"
           >
             <span class="check" aria-hidden="true">{{ e.checked ? '✓' : '' }}</span>
+            <span v-if="e.swatch !== undefined" class="swatch" :class="{ empty: !hostColorVar(e.swatch) }" :style="{ background: hostColorVar(e.swatch) }" aria-hidden="true" />
             <span class="label">{{ e.label }}</span>
             <span v-if="e.hint" class="hint">{{ e.hint }}</span>
           </button>
@@ -149,6 +151,8 @@ onBeforeUnmount(() => {
 .mi[aria-disabled='true'] { color: var(--muted); cursor: default; }
 .mi.danger { color: var(--err); }
 .check { flex: none; width: 16px; text-align: center; color: var(--accent); font-size: 12px; }
+.swatch { flex: none; width: 12px; height: 12px; margin-right: 2px; border-radius: 50%; }
+.swatch.empty { box-shadow: inset 0 0 0 1px var(--muted); }
 .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hint { flex: none; color: var(--muted); font-size: 11px; }
 </style>

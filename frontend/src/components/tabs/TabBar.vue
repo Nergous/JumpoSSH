@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
+import { useIdentity } from '../../composables/useIdentity'
 import { useNow } from '../../composables/useNow'
 import { useTabDrag } from '../../composables/useTabDrag'
 import { useTabWindows } from '../../composables/useTabWindows'
@@ -22,6 +23,9 @@ const windows = useTabWindows()
 const barEl = ref<HTMLElement>()
 const tabDrag = useTabDrag(barEl, (tab, dx, dy) => void windows.dropTab(tab, dx, dy))
 const now = useNow()
+const { stripeOf, productionOf } = useIdentity()
+
+const serversOf = (tab: Tab) => tab.panes.map((p) => p.server)
 
 const canSplit = computed(() => !!active.value && active.value.panes.length < MAX_PANES)
 const tabEls = ref<HTMLElement[]>([])
@@ -74,6 +78,8 @@ function tabLabel(tab: Tab): string {
         role="presentation"
         @auxclick.middle.prevent="requestCloseTab(tab)"
       >
+        <!-- The colours of the servers in the tab; several when its panes are of differently marked servers. -->
+        <span v-if="stripeOf(serversOf(tab))" class="stripe" :style="{ background: stripeOf(serversOf(tab)) }" aria-hidden="true" />
         <button
           :ref="(el) => { if (el) tabEls[i] = el as HTMLElement }"
           type="button"
@@ -91,6 +97,7 @@ function tabLabel(tab: Tab): string {
         >
           <span class="dot" aria-hidden="true" />
           <span class="title">{{ tab.panes[0]?.server.name }}</span>
+          <span v-if="productionOf(serversOf(tab)).length" class="prod-chip" :title="t('identity.tabProd')">{{ t('identity.prodChip') }}</span>
           <span v-if="tab.panes.length > 1" class="count" :title="t('tabs.panes', { n: tab.panes.length })">{{ tab.panes.length }}</span>
           <span v-if="reconnectIn(tab) !== null" class="retry" :title="t('reconnect.chip', { seconds: reconnectIn(tab) ?? 0 })">↻ {{ reconnectIn(tab) }}{{ t('reconnect.secondsShort') }}</span>
         </button>
@@ -160,6 +167,7 @@ function tabLabel(tab: Tab): string {
 .tabs { flex: 1; min-width: 0; display: flex; gap: 4px; align-items: center; padding: 6px 8px; overflow-x: auto; }
 .tab {
   animation: tab-in .18s var(--ease-out);
+  position: relative;
   display: flex; align-items: center; gap: 2px; padding-right: 4px;
   border: 1px solid transparent; border-radius: var(--r-md); color: var(--muted); white-space: nowrap;
 }
@@ -168,6 +176,7 @@ function tabLabel(tab: Tab): string {
 .tab.active { background: var(--tab-active-bg); border-color: var(--line); box-shadow: var(--tab-shadow); color: var(--text); }
 .label { display: flex; align-items: center; gap: 8px; padding: 5px 4px 5px 12px; background: none; border: none; border-radius: var(--r-md); color: inherit; touch-action: none; }
 .tab.lifted { opacity: .55; }
+.stripe { position: absolute; left: 7px; right: 7px; bottom: -1px; height: 3px; border-radius: 2px; pointer-events: none; }
 .ghost { position: fixed; z-index: 40; max-width: 260px; padding: 5px 12px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 .ghost.torn { border-color: var(--accent); color: var(--text); }
 .label:focus-visible { outline-offset: -2px; }

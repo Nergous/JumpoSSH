@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { moveItem, newServer, removeItem, serverIssues, type EditorState } from '../../models/editorModel'
+import { effectiveColor, moveItem, newServer, removeItem, serverIssues, type EditorState } from '../../models/editorModel'
+import { hostColorVar } from '../../models/hostColors'
+import ColorSwatches from '../ui/ColorSwatches.vue'
 import EditorEndpointFields from './EditorEndpointFields.vue'
 import EditorList from './EditorList.vue'
 import EditorRouteSelect from './EditorRouteSelect.vue'
@@ -16,6 +18,8 @@ const detail = ref<HTMLElement>()
 
 const current = computed(() => props.state.servers.find((s) => s.key === selected.value) ?? null)
 const index = computed(() => props.state.servers.findIndex((s) => s.key === selected.value))
+/** The colour the group or a tag gives while the server has none of its own. */
+const inherited = computed(() => (current.value && !current.value.color ? effectiveColor(props.state, current.value) : ''))
 const groupOptions = computed(() => [
   { value: '', label: t('editor.noGroup') },
   ...props.state.groups.map((g) => ({ value: g.id, label: g.name || t('editor.unnamed') })),
@@ -109,10 +113,26 @@ function move(delta: number) {
             >
             <span class="hint">{{ t('editor.tagsHint') }}</span>
           </label>
+          <div class="wide">
+            <span :id="`sv${current.key}-color`" class="lbl">{{ t('identity.color') }}</span>
+            <div class="color">
+              <ColorSwatches v-model="current.color" :label="t('identity.color')" :none-label="t('identity.colorInherit')" />
+              <span v-if="inherited" class="hint inherited">
+                <span class="dot" :style="{ background: hostColorVar(inherited) }" aria-hidden="true" />{{ t('identity.editor.inherited', { color: t(`identity.colors.${inherited}`) }) }}
+              </span>
+            </div>
+          </div>
           <label class="check wide">
             <input v-model="current.favorite" type="checkbox">
             {{ t('editor.field.favorite') }}
           </label>
+          <div class="wide">
+            <label class="check">
+              <input v-model="current.production" type="checkbox" :aria-describedby="`sv${current.key}-prod-hint`">
+              {{ t('identity.editor.production') }}
+            </label>
+            <span :id="`sv${current.key}-prod-hint`" class="hint">{{ t('identity.editor.productionHint') }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -123,11 +143,14 @@ function move(delta: number) {
 .split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; height: 100%; min-height: 0; }
 .detail { min-height: 0; overflow-y: auto; padding: 3px 6px 3px 3px; }
 .form { display: grid; gap: 14px; }
-label { display: block; color: var(--muted); font-size: 12px; }
+label, .lbl { display: block; color: var(--muted); font-size: 12px; }
+.color { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; }
+.hint.inherited { margin: 0; color: var(--muted); }
+.dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
 .field { display: block; margin-top: 4px; }
 .extra { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; }
 .wide { grid-column: 1 / -1; }
-.hint { display: block; margin-top: 4px; font-size: 11px; }
+.hint { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
 label.check { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
 .none { margin: 12px 0; color: var(--muted); font-size: 12px; }
 </style>

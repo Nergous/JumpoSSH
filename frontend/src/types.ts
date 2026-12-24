@@ -15,6 +15,10 @@ export interface ServerView {
   favorite: boolean
   /** Name of the route in use, "" for a direct connection. */
   routeName: string
+  /** The colour the server is marked with (its own, its group's or a tag's); "" for none. See models/hostColors.ts. */
+  color: string
+  /** The server or its group is marked as production. */
+  production: boolean
 }
 
 export interface GroupView {
@@ -22,6 +26,8 @@ export interface GroupView {
   name: string
   /** "" = inherit, "direct" or a route ID. */
   route: string
+  color: string
+  production: boolean
 }
 
 export interface HopView {
@@ -61,6 +67,8 @@ export interface Overview {
   servers: ServerView[]
   groups: GroupView[]
   routes: RouteView[]
+  /** Colours of tags: lower-case tag -> colour name. */
+  tagColors: Record<string, string>
   settings: SettingsView
 }
 
@@ -90,6 +98,9 @@ export interface ServerDTO extends EndpointDTO {
   favorite: boolean
   /** "" = inherit (group, then default), "direct" or a route ID. */
   route: string
+  /** The server's own colour; "" = the colour of its group or of a tag. */
+  color: string
+  production: boolean
 }
 
 export interface RouteDTO {
@@ -104,6 +115,8 @@ export interface GroupDTO {
   id: string
   name: string
   route: string
+  color: string
+  production: boolean
 }
 
 export interface EditableConfig {
@@ -112,6 +125,8 @@ export interface EditableConfig {
   routes: RouteDTO[]
   /** Route ID or "". */
   defaultRoute: string
+  /** Colours of tags (lower-case tag -> colour name): the whole set, a tag left out loses its colour. */
+  tagColors: Record<string, string>
   /** Version of the stored list this copy was read from; pass it back unchanged in SaveConfig. */
   revision: string
 }

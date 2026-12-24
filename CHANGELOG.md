@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 
 ## [Unreleased]
 
+### Added
+- **Host colors.** A server, a group or a tag can be given one of nine colors: a server shows its own color, else the color of its group, else that of its first colored tag. The color is a bar in the sidebar, a stripe on the tab and a line above the terminal; a tab with panes of differently colored servers shows all the colors. Choose it in the editor, in the menu of a server or with a right click on a tag in the tag filter. Every theme has its own shades, checked for contrast. An option in Settings, Terminal also tints the terminal background.
+- **Production servers.** A server or a whole group can be marked as production: the sidebar and the tab show **PROD**, a banner with the name of the server stays above its terminal, and closing a tab or pane with an open connection to it always asks first, whatever the "ask before closing" setting says.
+- Colors and production marks are part of export and import. A file from a newer version with a color this version does not know is imported without that color.
+
 ### Fixed
 - A connection that broke was sometimes reported as "Session ended" instead of "Connection lost", and the tab then did not reconnect by itself. The opposite also happened: after `exit` on a server that hangs up at once, the tab could show a lost connection and reconnect. What ended first no longer decides: a shell that exited with a status is a closed session, a shell cut off by a dead connection is a lost one.
 - Importing an OpenSSH configuration with a very long `ProxyJump` list that applies to every host (`Host *`) could run for many minutes. The work of an import is now bounded; a host behind more than 16 jump hosts is skipped and counted in the warnings.

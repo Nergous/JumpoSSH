@@ -62,6 +62,9 @@ type Item struct {
 	Tags     []string `json:"tags,omitempty"`
 	Favorite bool     `json:"favorite,omitempty"`
 	Route    string   `json:"route,omitempty"` // route name, "direct" or empty (inherit)
+	// Color is the name of the color the server is marked with; Production marks a production server.
+	Color      string `json:"color,omitempty"`
+	Production bool   `json:"production,omitempty"`
 }
 
 // RouteItem is a named chain of jump hosts.
@@ -72,8 +75,10 @@ type RouteItem struct {
 
 // GroupItem is a group with its optional route (name, "direct" or empty).
 type GroupItem struct {
-	Name  string `json:"name"`
-	Route string `json:"route,omitempty"`
+	Name       string `json:"name"`
+	Route      string `json:"route,omitempty"`
+	Color      string `json:"color,omitempty"`
+	Production bool   `json:"production,omitempty"`
 }
 
 // Bundle is the exported content.
@@ -84,6 +89,8 @@ type Bundle struct {
 	Groups       []GroupItem `json:"groups,omitempty"`
 	DefaultRoute string      `json:"defaultRoute,omitempty"`
 	Servers      []Item      `json:"servers"`
+	// TagColors are the colors of tags: tag -> color name.
+	TagColors map[string]string `json:"tagColors,omitempty"`
 }
 
 // Info describes a file without decrypting it.
@@ -300,6 +307,14 @@ func validate(b Bundle) error {
 		if err := validateName("groups", i, g.Name); err != nil {
 			return err
 		}
+		if hasControl(g.Color) {
+			return fmt.Errorf("groups[%d]: invalid color", i+1)
+		}
+	}
+	for tag, color := range b.TagColors {
+		if hasControl(tag) || hasControl(color) {
+			return errors.New("tagColors: invalid entry")
+		}
 	}
 	for i, it := range b.Servers {
 		if err := validateName("servers", i, it.Name); err != nil {
@@ -312,6 +327,9 @@ func validate(b Bundle) error {
 			if hasControl(t) {
 				return fmt.Errorf("servers[%d]: invalid tag", i+1)
 			}
+		}
+		if hasControl(it.Color) {
+			return fmt.Errorf("servers[%d]: invalid color", i+1)
 		}
 	}
 	return nil

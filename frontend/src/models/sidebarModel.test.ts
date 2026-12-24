@@ -3,9 +3,9 @@ import { allTags, buildSections, matches } from './sidebarModel'
 import type { GroupView, ServerView } from '../types'
 
 const srv = (id: string, name: string, extra: Partial<ServerView> = {}): ServerView => ({
-  id, name, host: `${id}.example.com`, user: 'u', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', ...extra,
+  id, name, host: `${id}.example.com`, user: 'u', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', color: '', production: false, ...extra,
 })
-const groups: GroupView[] = [{ id: 'g1', name: 'Prod', route: '' }, { id: 'g2', name: 'Stage', route: '' }]
+const groups: GroupView[] = [{ id: 'g1', name: 'Prod', route: '', color: '', production: false }, { id: 'g2', name: 'Stage', route: '', color: '', production: false }]
 
 describe('sidebar model', () => {
   const list = [

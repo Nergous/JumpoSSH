@@ -5,6 +5,7 @@ import { app } from './app'
 import { editor } from './editor'
 import { extra } from './extra'
 import { help } from './help'
+import { identity } from './identity'
 import { keys } from './keys'
 import { sftp } from './sftp'
 import { term } from './term'
@@ -18,6 +19,7 @@ function build(lang: Lang) {
     extra: extra[lang],
     keys: keys[lang],
     help: help[lang],
+    identity: identity[lang],
   }
 }
 

@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
     setFavorite: vi.fn(),
     setServerGroup: vi.fn(),
     setServerTags: vi.fn(),
+    setServerColor: vi.fn(),
+    setTagColor: vi.fn(),
     deleteServer: vi.fn(),
     quickConnect: vi.fn(),
     openConfigDir: vi.fn(),
@@ -32,14 +34,15 @@ import AppSidebar from './AppSidebar.vue'
 const en = messages.en
 
 const view = (id: string, extra: Partial<ServerView> = {}): ServerView => ({
-  id, name: id, host: `${id}.example.com`, user: 'ops', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', ...extra,
+  id, name: id, host: `${id}.example.com`, user: 'ops', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', color: '', production: false, ...extra,
 })
 
-const overview = (servers: ServerView[]): Overview => ({
+const overview = (servers: ServerView[], tagColors: Record<string, string> = {}): Overview => ({
   dir: '/cfg', error: '', version: '1', storage: 'system', storageReason: '', storageError: '',
   servers,
-  groups: [{ id: 'g1', name: 'Production', route: '' }],
+  groups: [{ id: 'g1', name: 'Production', route: '', color: '', production: false }],
   routes: [],
+  tagColors,
   settings: { defaultRoute: '', autoReconnect: false, updateUrl: '', defaultUpdateUrl: '', checkUpdates: true, editor: '' },
 })
 
@@ -52,8 +55,8 @@ let app: App | null = null
 let host: HTMLElement
 const emitted = { edit: vi.fn(), add: vi.fn() }
 
-async function mount(servers: ServerView[]) {
-  mocks.api.servers.mockResolvedValue(overview(servers))
+async function mount(servers: ServerView[], tagColors: Record<string, string> = {}) {
+  mocks.api.servers.mockResolvedValue(overview(servers, tagColors))
   await useServers().load()
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -180,6 +183,52 @@ describe('AppSidebar', () => {
     host.querySelector<HTMLElement>('.clear')!.click()
     await flush()
     expect(host.textContent).not.toContain(en.extra.quick.recent)
+  })
+
+  it('marks a server with its colour and says that it is a production server', async () => {
+    await mount([view('db', { color: 'red', production: true, tags: ['pg'] }), view('lab'), view('odd', { color: 'ultraviolet' })])
+    const [db, lab, odd] = options().map((o) => o.parentElement!)
+    expect(db!.querySelector<HTMLElement>('.mark')!.style.background).toBe('var(--host-red)')
+    // The mark is told in words too, inside the option, so a screen reader and a colour-blind user get it.
+    expect(options()[0]!.querySelector('.prod-chip')?.textContent).toBe(en.identity.prodChip)
+    expect(options()[0]!.querySelector('.prod-chip')?.getAttribute('title')).toBe(en.identity.prodTitle)
+    expect(lab!.querySelector('.mark')).toBeNull()
+    expect(lab!.querySelector('.prod-chip')).toBeNull()
+    // A colour name this version does not know draws nothing instead of reaching the style.
+    expect(odd!.querySelector('.mark')).toBeNull()
+  })
+
+  it('changes the colour of a server from its menu', async () => {
+    await mount([view('db', { color: 'red' })])
+    mocks.api.setServerColor.mockResolvedValue(undefined)
+    const menu = useContextMenu()
+    options()[0]!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 50 }))
+    menu.state.value!.entries.find((e) => e.id === 'color')!.run!()
+    expect(menu.state.value!.entries.find((e) => e.checked)?.id).toBe('color-red')
+    menu.state.value!.entries.find((e) => e.id === 'color-teal')!.run!()
+    await flush()
+    expect(mocks.api.setServerColor).toHaveBeenCalledWith('db', 'teal')
+    expect(mocks.api.servers).toHaveBeenCalledTimes(2) // the list is read again
+  })
+
+  it('shows the colour of a tag in the filter and changes it from the menu of the tag', async () => {
+    await mount([view('db', { tags: ['Pg', 'misc'] })], { pg: 'blue' })
+    mocks.api.setTagColor.mockResolvedValue(undefined)
+    const chips = [...host.querySelectorAll<HTMLElement>('.tags .tag')]
+    const pg = chips.find((c) => c.textContent?.trim() === 'Pg')!
+    const misc = chips.find((c) => c.textContent?.trim() === 'misc')!
+    expect(pg.querySelector<HTMLElement>('.tag-dot')!.style.background).toBe('var(--host-blue)')
+    expect(misc.querySelector('.tag-dot')).toBeNull()
+
+    const menu = useContextMenu()
+    pg.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+    expect(menu.state.value!.label).toBe(i18n.global.t('identity.tagColor', { tag: 'Pg' }))
+    expect(menu.state.value!.entries.find((e) => e.checked)?.id).toBe('color-blue')
+    menu.state.value!.entries.find((e) => e.id === 'color-none')!.run!()
+    await flush()
+    expect(mocks.api.setTagColor).toHaveBeenCalledWith('Pg', '')
+    // A right click chooses a colour; it does not switch the filter.
+    expect(useServers().tag.value).toBe('')
   })
 
   it('reloads the list and says what changed', async () => {

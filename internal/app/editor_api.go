@@ -35,6 +35,9 @@ type ServerDTO struct {
 	Tags     []string `json:"tags"`
 	Favorite bool     `json:"favorite"`
 	Route    string   `json:"route"`
+	// Color is the server's own color ("" = that of the group or of a tag).
+	Color      string `json:"color"`
+	Production bool   `json:"production"`
 }
 
 // RouteDTO is a route of the editor.
@@ -46,9 +49,11 @@ type RouteDTO struct {
 
 // GroupDTO is a group of the editor.
 type GroupDTO struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Route string `json:"route"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Route      string `json:"route"`
+	Color      string `json:"color"`
+	Production bool   `json:"production"`
 }
 
 // EditableConfig is the whole list for the editor.
@@ -57,6 +62,9 @@ type EditableConfig struct {
 	Groups       []GroupDTO  `json:"groups"`
 	Routes       []RouteDTO  `json:"routes"`
 	DefaultRoute string      `json:"defaultRoute"`
+	// TagColors are the colors of tags (tag -> color name). SaveConfig takes the whole set: a tag
+	// that is not in it has no color afterwards. A missing set (null) leaves the colors as they are.
+	TagColors map[string]string `json:"tagColors"`
 	// Revision identifies the saved list the editor content was made from. Pass it back
 	// unchanged to SaveConfig: a changed list is then refused instead of overwritten.
 	Revision string `json:"revision"`
@@ -75,7 +83,13 @@ func (a *App) EditableConfig() (EditableConfig, error) {
 	if err != nil {
 		return EditableConfig{}, err
 	}
-	out := EditableConfig{Servers: []ServerDTO{}, Groups: []GroupDTO{}, Routes: []RouteDTO{}, DefaultRoute: cfg.Settings.DefaultRoute, Revision: rev}
+	out := EditableConfig{
+		Servers: []ServerDTO{}, Groups: []GroupDTO{}, Routes: []RouteDTO{}, TagColors: map[string]string{},
+		DefaultRoute: cfg.Settings.DefaultRoute, Revision: rev,
+	}
+	for tag, color := range cfg.Settings.TagColors {
+		out.TagColors[tag] = color
+	}
 	for _, s := range cfg.Servers {
 		tags := s.Tags
 		if tags == nil {
@@ -83,10 +97,11 @@ func (a *App) EditableConfig() (EditableConfig, error) {
 		}
 		out.Servers = append(out.Servers, ServerDTO{
 			EndpointDTO: endpointDTO(s.Endpoint), Name: s.Name, Group: s.Group, Tags: tags, Favorite: s.Favorite, Route: s.Route,
+			Color: s.Color, Production: s.Production,
 		})
 	}
 	for _, g := range cfg.Groups {
-		out.Groups = append(out.Groups, GroupDTO{ID: g.ID, Name: g.Name, Route: g.Route})
+		out.Groups = append(out.Groups, GroupDTO{ID: g.ID, Name: g.Name, Route: g.Route, Color: g.Color, Production: g.Production})
 	}
 	for _, r := range cfg.Routes {
 		rd := RouteDTO{ID: r.ID, Name: r.Name, Hops: []EndpointDTO{}}
@@ -146,8 +161,14 @@ func applyEditor(cur *catalog.Config, in EditableConfig) error {
 	next := cur
 	next.Servers, next.Groups, next.Routes = []catalog.Server{}, []catalog.Group{}, []catalog.Route{}
 	next.Settings.DefaultRoute = in.DefaultRoute
+	if in.TagColors != nil {
+		next.Settings.TagColors = map[string]string{}
+		for tag, color := range in.TagColors {
+			next.Settings.TagColors[tag] = color
+		}
+	}
 	for _, g := range in.Groups {
-		next.Groups = append(next.Groups, catalog.Group{ID: g.ID, Name: g.Name, Route: g.Route})
+		next.Groups = append(next.Groups, catalog.Group{ID: g.ID, Name: g.Name, Route: g.Route, Color: g.Color, Production: g.Production})
 	}
 	for _, r := range in.Routes {
 		route := catalog.Route{ID: r.ID, Name: r.Name, Hops: []catalog.Endpoint{}}
@@ -159,6 +180,7 @@ func applyEditor(cur *catalog.Config, in EditableConfig) error {
 	for _, s := range in.Servers {
 		next.Servers = append(next.Servers, catalog.Server{
 			Endpoint: endpoint(s.EndpointDTO), Name: s.Name, Group: s.Group, Tags: s.Tags, Favorite: s.Favorite, Route: s.Route,
+			Color: s.Color, Production: s.Production,
 		})
 	}
 	return nil

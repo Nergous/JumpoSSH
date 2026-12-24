@@ -1,7 +1,7 @@
 import { useI18n } from 'vue-i18n'
 import { api } from '../api'
 import { writeClipboard } from '../lib/clipboard'
-import { addressOf, buildAddMenu, buildServerMenu, toggledTags, type ServerMenuCtx } from '../models/serverMenuModel'
+import { addressOf, buildAddMenu, buildServerMenu, buildTagMenu, toggledTags, type ServerMenuCtx } from '../models/serverMenuModel'
 import type { ServerView } from '../types'
 import { useAsk } from './useAsk'
 import { useContextMenu } from './useContextMenu'
@@ -10,19 +10,19 @@ import { useSessions } from './useSessions'
 import { pushToast, safe } from './useToasts'
 
 /**
- * The context menu of a server in the sidebar and the "+" menu: what their entries do. The entries
+ * The context menu of a server in the sidebar, of a tag in the tag filter and the "+" menu: what their entries do. The entries
  * themselves are data (models/serverMenuModel.ts). Call it in a component's setup.
  */
 export function useServerMenu(on: { edit(): void; add(what: 'server' | 'route'): void }) {
   const { t } = useI18n()
-  const { groups, tags, load, toggleFavorite } = useServers()
+  const { groups, tags, tagColors, load, toggleFavorite } = useServers()
   const { openTab, openInSplit } = useSessions()
   const menu = useContextMenu()
   const { confirm, input } = useAsk()
 
   /** Runs a change of one server; the list is re-read afterwards, a failure becomes a toast. */
-  async function change(call: () => Promise<void>) {
-    await safe(call, t('extra.menu.failed'))
+  async function change(call: () => Promise<void>, failed = t('extra.menu.failed')) {
+    await safe(call, failed)
     await load()
   }
 
@@ -35,6 +35,7 @@ export function useServerMenu(on: { edit(): void; add(what: 'server' | 'route'):
     toggleFavorite: (s) => void toggleFavorite(s),
     setGroup: (s, g) => void change(() => api.setServerGroup(s.id, g)),
     toggleTag: (s, x) => void change(() => api.setServerTags(s.id, toggledTags(s, x))),
+    setColor: (s, c) => void change(() => api.setServerColor(s.id, c), t('identity.failed')),
     newTag: (s) => void addTag(s),
     copyAddress: (s) => void copyAddress(s),
     edit: () => on.edit(),
@@ -77,10 +78,17 @@ export function useServerMenu(on: { edit(): void; add(what: 'server' | 'route'):
     menu.open(x, y, buildServerMenu(s, ctx), s.name)
   }
 
+  /** Opens the colour menu of a tag below its button in the tag filter (a `contextmenu` event). */
+  function openTagMenu(e: MouseEvent, tag: string) {
+    e.preventDefault()
+    const entries = buildTagMenu(tagColors.value[tag.toLowerCase()] ?? '', (k) => t(k), (c) => void change(() => api.setTagColor(tag, c), t('identity.failed')))
+    menu.openBelow(e.currentTarget as HTMLElement, entries, t('identity.tagColor', { tag }))
+  }
+
   /** Opens the "+" menu below the button that was clicked. */
   function openAddMenu(e: MouseEvent) {
     menu.openBelow(e.currentTarget as HTMLElement, buildAddMenu((k) => t(k), { server: () => on.add('server'), route: () => on.add('route') }), t('extra.menu.add'))
   }
 
-  return { openServerMenu, openAddMenu, addTag, copyAddress, removeServer }
+  return { openServerMenu, openTagMenu, openAddMenu, addTag, copyAddress, removeServer }
 }

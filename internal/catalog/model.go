@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/url"
+	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -35,6 +36,20 @@ const (
 	maxTagRunes    = 32
 )
 
+// Colors are the names a server, a group or a tag can be marked with. They are names, not values: the
+// interface draws each of them in a shade that is readable in the theme in use.
+var Colors = []string{"red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "gray"}
+
+// ValidColor reports whether name is one of Colors.
+func ValidColor(name string) bool {
+	for _, c := range Colors {
+		if c == name {
+			return true
+		}
+	}
+	return false
+}
+
 // Endpoint is one SSH login: a target server or a hop of a route.
 type Endpoint struct {
 	ID      string `json:"id"`
@@ -58,6 +73,11 @@ type Server struct {
 	Favorite bool     `json:"favorite,omitempty"`
 	// Route is RouteInherit, RouteDirect or a Route.ID.
 	Route string `json:"route,omitempty"`
+	// Color is one of Colors or "" (then the group or a tag may give one, see Config.Identity).
+	Color string `json:"color,omitempty"`
+	// Production marks a server where a mistake is expensive: the interface keeps saying so and asks
+	// before risky actions.
+	Production bool `json:"production,omitempty"`
 }
 
 // Route is a named chain of jump hosts, shared by any number of servers and groups.
@@ -72,6 +92,9 @@ type Group struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Route string `json:"route,omitempty"` // RouteInherit, RouteDirect or a Route.ID
+	// Color and Production apply to every server of the group that has none of its own.
+	Color      string `json:"color,omitempty"`
+	Production bool   `json:"production,omitempty"`
 }
 
 // Settings are the user preferences that travel with the server list.
@@ -85,6 +108,8 @@ type Settings struct {
 	// Editor is the program that opens remote files for editing ("" = the one the system
 	// associates with the file type). It belongs to this computer and is never exported.
 	Editor string `json:"editor,omitempty"`
+	// TagColors gives tags a color: lower-case tag -> one of Colors. Only tags some server has are kept.
+	TagColors map[string]string `json:"tagColors,omitempty"`
 }
 
 // Config is the whole content of servers.json.
@@ -138,6 +163,12 @@ func NewID() string {
 func (c *Config) Clone() *Config {
 	out := *c
 	out.unreadable, out.cleared = copySet(c.unreadable), copySet(c.cleared)
+	if c.Settings.TagColors != nil {
+		out.Settings.TagColors = make(map[string]string, len(c.Settings.TagColors))
+		for k, v := range c.Settings.TagColors {
+			out.Settings.TagColors[k] = v
+		}
+	}
 	out.Routes = make([]Route, len(c.Routes))
 	for i, r := range c.Routes {
 		r.Hops = append([]Endpoint(nil), r.Hops...)
@@ -217,6 +248,27 @@ func (c *Config) RouteOf(s Server) ([]Endpoint, Route) {
 	return r.Hops, r
 }
 
+// Identity is how the interface marks s: the color (its own, else its group's, else that of its first
+// tag that has one; "" for none) and whether it is a production server (its own flag or its group's).
+func (c *Config) Identity(s Server) (color string, production bool) {
+	color, production = s.Color, s.Production
+	if g, ok := c.Group(s.Group); ok {
+		if color == "" {
+			color = g.Color
+		}
+		production = production || g.Production
+	}
+	if color == "" {
+		for _, t := range s.Tags {
+			if tc := c.Settings.TagColors[strings.ToLower(t)]; tc != "" {
+				color = tc
+				break
+			}
+		}
+	}
+	return color, production
+}
+
 // Normalize trims text, assigns missing IDs and cleans the tag lists. It never fails; Validate reports problems.
 func (c *Config) Normalize() {
 	c.Version = currentVersion
@@ -238,6 +290,7 @@ func (c *Config) Normalize() {
 		fix(&s.Endpoint)
 		s.Name = strings.TrimSpace(s.Name)
 		s.Tags = cleanTags(s.Tags)
+		s.Color = cleanColor(s.Color)
 	}
 	for i := range c.Routes {
 		r := &c.Routes[i]
@@ -258,7 +311,15 @@ func (c *Config) Normalize() {
 			g.ID = NewID()
 		}
 		g.Name = strings.TrimSpace(g.Name)
+		g.Color = cleanColor(g.Color)
 	}
+	used := map[string]bool{}
+	for _, s := range c.Servers {
+		for _, t := range s.Tags {
+			used[strings.ToLower(t)] = true
+		}
+	}
+	c.Settings.TagColors = cleanTagColors(c.Settings.TagColors, used)
 	if c.Routes == nil {
 		c.Routes = []Route{}
 	}
@@ -284,6 +345,45 @@ func cleanTags(in []string) []string {
 		out = append(out, t)
 	}
 	return out
+}
+
+func cleanColor(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
+
+// cleanTagColors makes the keys lower case and drops the tags without a color and the tags no server
+// has (a color of a tag that is gone could never be removed by the user). Of two spellings of one tag
+// the first in alphabetical order wins, so that the result does not depend on map order.
+func cleanTagColors(in map[string]string, used map[string]bool) map[string]string {
+	if len(in) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(in))
+	for k := range in {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := map[string]string{}
+	for _, k := range keys {
+		tag, color := strings.ToLower(strings.TrimSpace(k)), cleanColor(in[k])
+		if _, taken := out[tag]; !used[tag] || color == "" || taken {
+			continue
+		}
+		out[tag] = color
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func validColor(color string) error {
+	if color != "" && !ValidColor(color) {
+		return errors.New(i18n.T("model.color_bad", color))
+	}
+	return nil
+}
+
+func validTag(t string) bool {
+	return !hasControl(t) && !strings.ContainsRune(t, ',') && utf8.RuneCountInString(t) <= maxTagRunes
 }
 
 func hasControl(s string) bool {
@@ -350,6 +450,9 @@ func (c *Config) Validate() error {
 			return errors.New(i18n.T("model.group_row", i+1, errors.New(i18n.T("model.name_dup"))))
 		}
 		groupNames[k] = true
+		if err := validColor(g.Color); err != nil {
+			return errors.New(i18n.T("model.group_row", i+1, err))
+		}
 	}
 
 	routeNames := map[string]bool{}
@@ -401,6 +504,11 @@ func (c *Config) Validate() error {
 	if e := c.Settings.Editor; hasControl(e) || len(e) > 1024 {
 		return errors.New(i18n.T("model.editor_path"))
 	}
+	for _, color := range c.Settings.TagColors {
+		if err := validColor(color); err != nil {
+			return err
+		}
+	}
 
 	for i, s := range c.Servers {
 		fail := func(err error) error { return errors.New(i18n.T("app.servers_row", i+1, err)) }
@@ -425,9 +533,12 @@ func (c *Config) Validate() error {
 			return fail(errors.New(i18n.T("model.tags_many", maxTags)))
 		}
 		for _, t := range s.Tags {
-			if hasControl(t) || strings.ContainsRune(t, ',') || utf8.RuneCountInString(t) > maxTagRunes {
+			if !validTag(t) {
 				return fail(errors.New(i18n.T("model.tag_bad", maxTagRunes)))
 			}
+		}
+		if err := validColor(s.Color); err != nil {
+			return fail(err)
 		}
 	}
 	return nil

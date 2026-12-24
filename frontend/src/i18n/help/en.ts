@@ -27,7 +27,7 @@ export const enHelpDoc: HelpSection[] = [
         type: 'ul',
         items: [
           'At the top: the **server editor** (pencil), **reload the server list** from disk, **open the settings folder**, **Settings** and **Help** (this window, also %help.open%).',
-          'Below them: the search box, the tag filter and the list of servers, grouped. The **star** next to a server puts it under **Favorites**. **Right click** on a server opens a menu with the common actions (connect, new pane, favorite, group, tags, copy address, edit, delete).',
+          'Below them: the search box, the tag filter and the list of servers, grouped. The **star** next to a server puts it under **Favorites**. **Right click** on a server opens a menu with the common actions (connect, new pane, favorite, group, tags, color, copy address, edit, delete).',
           'The **+** button at the top adds a new server or a new route. **Reload** tells you what it found: nothing changed, or what was added, removed or changed.',
           'When a new program version is found, a card **Version X is available** appears in the top right corner (**View and install** opens the update dialog, **Later** hides it until the next version), and a button with the number stays under the title. The program checks at startup and then every 6 hours, so a window left open for days learns about updates too.',
         ],
@@ -64,6 +64,22 @@ export const enHelpDoc: HelpSection[] = [
           '**Tags** are shown as chips under the search box. Click a tag to show only the servers with it, click it again (or **All tags**) to clear the filter.',
           '**Favorites** are listed first. Toggle the star next to a server, or tick **Favorite** in the editor.',
           'The arrow buttons next to the editor lists change the order of servers, routes and groups.',
+        ],
+      },
+      { type: 'h', text: 'Colors and production servers' },
+      {
+        type: 'p',
+        text: 'A color makes a server easy to tell from the others, and the **production** mark makes it hard to forget where you are typing.',
+      },
+      {
+        type: 'ul',
+        items: [
+          'A **color** can be given to a server, to a group or to a tag. A server shows its own color; without one, the color of its group; without that, the color of its first tag that has one. So coloring the group `Prod` or the tag `prod` red is enough to mark every server in it.',
+          'The color is a bar on the server in the sidebar, a stripe on its tab and a line above its terminal. A tab whose panes belong to servers with different colors shows all of them. **Settings, Terminal** can also tint the terminal background with the color.',
+          'Choose the color in the editor (the server, the group, and **Tag colors** on the **Groups** tab), or faster: **right click** a server and pick **Color**, or right click a tag in the tag filter.',
+          'Each theme draws the colors in its own shades so that they stay visible on its background; the list of colors is the same everywhere.',
+          '**Production server** (a tick in the editor, on a server or on a whole group) adds the word **PROD** to the server in the sidebar and on its tab, and a banner with the name of the server above its terminal that never scrolls away. Closing a tab or a pane with an open connection to such a server always asks first, even if you turned that question off.',
+          'Colors and production marks are saved with the list and are included in export and import.',
         ],
       },
       { type: 'h', text: 'Search and keyboard' },
@@ -186,7 +202,7 @@ export const enHelpDoc: HelpSection[] = [
       },
       {
         type: 'p',
-        text: 'Closing a tab (or the whole window) while connections are open asks for confirmation, and mentions running file transfers because closing stops them. Tick **Do not ask again** in that dialog, or use **Settings, General**, to turn the question off for tabs. Closing the window always asks when connections are open.',
+        text: 'Closing a tab (or the whole window) while connections are open asks for confirmation, and mentions running file transfers because closing stops them. Tick **Do not ask again** in that dialog, or use **Settings, General**, to turn the question off for tabs. A tab with an open connection to a **production server** asks in any case. Closing the window always asks when connections are open.',
       },
     ],
   },

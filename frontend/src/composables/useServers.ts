@@ -8,6 +8,8 @@ import type { GroupView, RouteView, ServerView, SettingsView } from '../types'
 const servers = ref<ServerView[]>([])
 const groups = ref<GroupView[]>([])
 const routes = ref<RouteView[]>([])
+/** Colours of tags: lower-case tag -> colour name. */
+const tagColors = ref<Record<string, string>>({})
 const settings = ref<SettingsView>({ defaultRoute: '', autoReconnect: false, updateUrl: '', defaultUpdateUrl: '', checkUpdates: true, editor: '' })
 const error = ref('')
 const dir = ref('')
@@ -57,6 +59,7 @@ async function load(): Promise<boolean> {
     servers.value = ov.servers ?? []
     groups.value = ov.groups ?? []
     routes.value = ov.routes ?? []
+    tagColors.value = ov.tagColors ?? {}
     settings.value = ov.settings
     error.value = ov.error ? `${ov.error}\n\n${t('sidebar.folder', { dir: ov.dir })}` : ''
     dir.value = ov.dir
@@ -92,7 +95,7 @@ function onlyMatch(): ServerView | null {
 /** Saved servers, groups, routes and preferences as shown by the sidebar (no passwords). */
 export function useServers() {
   return {
-    servers, groups, routes, settings, error, dir, version, storage, storageReason, storageError, loaded, filter, tag, tags, sections, searching,
+    servers, groups, routes, tagColors, settings, error, dir, version, storage, storageReason, storageError, loaded, filter, tag, tags, sections, searching,
     isCollapsed, toggleCollapsed, load, toggleFavorite, onlyMatch,
   }
 }

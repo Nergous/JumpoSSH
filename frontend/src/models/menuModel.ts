@@ -11,6 +11,8 @@ export interface MenuEntry {
   disabled?: boolean
   /** A toggle that is on (shown with a check mark). */
   checked?: boolean
+  /** A colour of models/hostColors.ts drawn as a dot before the label ('' draws an empty one). */
+  swatch?: string
   /** The entry does not close the menu (it opens a sub-list through useContextMenu().replace). */
   keepOpen?: boolean
   /** A thin line instead of an entry (label is ignored). */

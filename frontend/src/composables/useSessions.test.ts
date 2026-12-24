@@ -61,7 +61,7 @@ import { connectedSid, MAX_PANES, MAX_RETRIES, retryDelay, secondsUntil, useSess
 import { useServers } from './useServers'
 
 const server = (id = 's1'): ServerView => ({
-  id, name: 'Web', host: 'h.example.com', user: 'u', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '',
+  id, name: 'Web', host: 'h.example.com', user: 'u', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', color: '', production: false,
 })
 
 const emit = (name: string, payload: unknown) => handlers.get(name)!(payload)

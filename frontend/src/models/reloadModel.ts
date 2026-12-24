@@ -18,7 +18,7 @@ export interface ListDiff {
 }
 
 const serverKey = (s: ServerView) =>
-  JSON.stringify([s.name, s.host, s.user, s.port, s.group, [...(s.tags ?? [])], s.favorite, s.routeName, s.hasPassword])
+  JSON.stringify([s.name, s.host, s.user, s.port, s.group, [...(s.tags ?? [])], s.favorite, s.routeName, s.hasPassword, s.color ?? '', s.production === true])
 
 export function diffLists(before: ListSnapshot, after: ListSnapshot): ListDiff {
   const old = new Map(before.servers.map((s) => [s.id, s]))

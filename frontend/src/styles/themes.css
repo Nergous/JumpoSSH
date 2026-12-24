@@ -1,6 +1,10 @@
 /* Colour tokens. <html data-theme="light|dark|nord|sand|terminal"> selects the app theme;
    the same attribute on any element re-scopes the tokens (theme preview cards in Settings).
-   Keep the ids in sync with src/models/themes.ts. */
+   Keep the ids in sync with src/models/themes.ts.
+
+   --host-<name> are the colours a server, a group or a tag can be marked with (src/models/hostColors.ts).
+   Every theme has its own shade of each, readable on its backgrounds; styles/themes.test.ts checks the
+   contrast, so a new theme or a changed shade cannot make a mark invisible. */
 
 :root,
 [data-theme="light"] {
@@ -28,6 +32,15 @@
   --av-s: 55%;
   --av-l: 88%;
   --av-fg: #243044;
+  --host-red: #c62828;
+  --host-orange: #b7500b;
+  --host-yellow: #8a6d00;
+  --host-green: #237a3b;
+  --host-teal: #0b7a75;
+  --host-blue: #1d5fd1;
+  --host-purple: #7c3aed;
+  --host-pink: #c2257d;
+  --host-gray: #5b6472;
 }
 
 [data-theme="dark"] {
@@ -55,6 +68,15 @@
   --av-s: 45%;
   --av-l: 32%;
   --av-fg: #e8edf7;
+  --host-red: #f26d6d;
+  --host-orange: #f0954a;
+  --host-yellow: #e2c044;
+  --host-green: #55c27a;
+  --host-teal: #3cc4b8;
+  --host-blue: #62a4f7;
+  --host-purple: #b18cf5;
+  --host-pink: #f07ab8;
+  --host-gray: #a0a8b6;
 }
 
 [data-theme="nord"] {
@@ -82,6 +104,15 @@
   --av-s: 28%;
   --av-l: 34%;
   --av-fg: #e5e9f0;
+  --host-red: #e0818a;
+  --host-orange: #e39a78;
+  --host-yellow: #ebcb8b;
+  --host-green: #a3be8c;
+  --host-teal: #8fbcbb;
+  --host-blue: #88b4e0;
+  --host-purple: #c79bc4;
+  --host-pink: #e89cc0;
+  --host-gray: #aeb7c8;
 }
 
 [data-theme="sand"] {
@@ -109,6 +140,15 @@
   --av-s: 50%;
   --av-l: 82%;
   --av-fg: #3d3a30;
+  --host-red: #b3261e;
+  --host-orange: #a84a06;
+  --host-yellow: #7d6200;
+  --host-green: #3f6f12;
+  --host-teal: #0f6f66;
+  --host-blue: #2457b8;
+  --host-purple: #6d3bc4;
+  --host-pink: #b02372;
+  --host-gray: #5f5a4c;
 }
 
 [data-theme="terminal"] {
@@ -136,4 +176,13 @@
   --av-s: 40%;
   --av-l: 22%;
   --av-fg: #b8f0c8;
+  --host-red: #ff6b6b;
+  --host-orange: #ff9f45;
+  --host-yellow: #e6d84a;
+  --host-green: #3ddc84;
+  --host-teal: #2fd3c2;
+  --host-blue: #5cb0ff;
+  --host-purple: #b792ff;
+  --host-pink: #ff7fc0;
+  --host-gray: #93a893;
 }

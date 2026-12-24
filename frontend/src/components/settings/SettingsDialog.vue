@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { api, errorText } from '../../api'
 import { backupNote, clearBackupNote } from '../../composables/useBackupNote'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
+import { useIdentity } from '../../composables/useIdentity'
 import { useLanguage } from '../../composables/useLanguage'
 import { useServers } from '../../composables/useServers'
 import { useSessionRestore } from '../../composables/useSessionRestore'
@@ -26,6 +27,7 @@ const { info, checking, checkError, check } = useUpdates()
 const { restoreAuto, setRestoreAuto } = useSessionRestore()
 const { askBeforeClose, setAsk } = useCloseConfirm()
 const { fontSize, hardware, setFontSize, stepFontSize, setHardware } = useTerminalSettings()
+const { tint, setTint } = useIdentity()
 
 type TabId = 'appearance' | 'terminal' | 'general' | 'backup' | 'keys'
 const TABS: TabId[] = ['appearance', 'terminal', 'general', 'backup', 'keys']
@@ -171,6 +173,8 @@ async function checkNow() {
           </div>
           <label class="check"><input type="checkbox" :checked="hardware" @change="setHardware(checked($event))"> {{ t('termx.settings.hardware') }}</label>
           <p class="hint">{{ t('termx.settings.hardwareHint') }}</p>
+          <label class="check"><input type="checkbox" :checked="tint" @change="setTint(checked($event))"> {{ t('identity.settings.tint') }}</label>
+          <p class="hint">{{ t('identity.settings.tintHint') }}</p>
         </section>
       </template>
       <template v-else-if="tab === 'general'">

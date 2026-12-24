@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { MenuEntry } from './menuModel'
-import { addressOf, buildAddMenu, buildServerMenu, hasTag, toggledTags, type ServerMenuCtx } from './serverMenuModel'
+import { HOST_COLORS } from './hostColors'
+import { addressOf, buildAddMenu, buildServerMenu, buildTagMenu, hasTag, toggledTags, type ServerMenuCtx } from './serverMenuModel'
 import type { ServerView } from '../types'
 
 const srv = (extra: Partial<ServerView> = {}): ServerView => ({
-  id: 's1', name: 'web-01', host: 'web.example.com', user: 'deploy', port: 22, hasPassword: false, group: '', tags: ['web'], favorite: false, routeName: '', ...extra,
+  id: 's1', name: 'web-01', host: 'web.example.com', user: 'deploy', port: 22, hasPassword: false, group: '', tags: ['web'], favorite: false, routeName: '', color: '', production: false, ...extra,
 })
 
 function setup(s = srv()) {
@@ -12,13 +13,14 @@ function setup(s = srv()) {
   let shown: MenuEntry[] | null = null
   const ctx: ServerMenuCtx = {
     t: (k) => k,
-    groups: [{ id: 'g1', name: 'Prod', route: '' }, { id: 'g2', name: 'Stage', route: '' }],
+    groups: [{ id: 'g1', name: 'Prod', route: '', color: '', production: false }, { id: 'g2', name: 'Stage', route: '', color: '', production: false }],
     allTags: ['db', 'web'],
     connect: () => calls.push('connect'),
     openInPane: () => calls.push('pane'),
     toggleFavorite: () => calls.push('favorite'),
     setGroup: (_s, g) => calls.push(`group:${g}`),
     toggleTag: (_s, tag) => calls.push(`tag:${tag}`),
+    setColor: (_s, c) => calls.push(`color:${c}`),
     newTag: () => calls.push('newTag'),
     copyAddress: () => calls.push('copy'),
     edit: () => calls.push('edit'),
@@ -33,7 +35,7 @@ function setup(s = srv()) {
 describe('server menu', () => {
   it('offers the actions in order and marks delete as dangerous', () => {
     const { main } = setup()
-    expect(main.filter((e) => !e.separator).map((e) => e.id)).toEqual(['connect', 'pane', 'favorite', 'group', 'tags', 'copy', 'edit', 'delete'])
+    expect(main.filter((e) => !e.separator).map((e) => e.id)).toEqual(['connect', 'pane', 'favorite', 'group', 'tags', 'color', 'copy', 'edit', 'delete'])
     expect(main.find((e) => e.id === 'delete')?.danger).toBe(true)
     expect(main[main.length - 1]!.id).toBe('delete') // the dangerous entry is last, apart from the others
   })
@@ -110,5 +112,34 @@ describe('add menu', () => {
     m[1]!.run!()
     expect(server).toHaveBeenCalledOnce()
     expect(route).toHaveBeenCalledOnce()
+  })
+})
+
+describe('colour menus', () => {
+  it('the colour list of a server offers every colour, marks the one shown and can remove the own colour', () => {
+    const { main, find, calls, shown } = setup(srv({ color: 'teal' }))
+    const entry = find(main, 'color')
+    expect(entry.swatch).toBe('teal') // the main list already shows the colour
+    expect(entry.keepOpen).toBe(true)
+    entry.run!()
+    const list = shown()
+    expect(list.filter((e) => e.swatch !== undefined).map((e) => e.swatch)).toEqual(['', ...HOST_COLORS])
+    expect(list.filter((e) => e.checked).map((e) => e.id)).toEqual(['color-teal'])
+    find(list, 'color-red').run!()
+    find(list, 'color-none').run!()
+    expect(calls).toEqual(['color:red', 'color:'])
+    find(list, 'back').run!()
+    expect(shown().some((e) => e.id === 'connect')).toBe(true)
+  })
+
+  it('the colour list of a tag marks its colour, or "none" when it has none', () => {
+    const set = vi.fn()
+    const coloured = buildTagMenu('blue', (k) => k, set)
+    expect(coloured.filter((e) => e.checked).map((e) => e.id)).toEqual(['color-blue'])
+    coloured.find((e) => e.id === 'color-pink')!.run!()
+    const plain = buildTagMenu('', (k) => k, set)
+    expect(plain.filter((e) => e.checked).map((e) => e.id)).toEqual(['color-none'])
+    plain.find((e) => e.id === 'color-none')!.run!()
+    expect(set.mock.calls).toEqual([['pink'], ['']])
   })
 })

@@ -3,7 +3,7 @@ import { describeReload, diffLists, firstNames, isUnchanged, type ListSnapshot }
 import type { ServerView } from '../types'
 
 const srv = (id: string, extra: Partial<ServerView> = {}): ServerView => ({
-  id, name: id, host: `${id}.example.com`, user: 'u', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', ...extra,
+  id, name: id, host: `${id}.example.com`, user: 'u', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', color: '', production: false, ...extra,
 })
 const snap = (servers: ServerView[], extra: Partial<ListSnapshot> = {}): ListSnapshot => ({ servers, groups: [], routes: [], ...extra })
 
@@ -27,7 +27,9 @@ describe('diffLists', () => {
   })
   it('notices favorites, groups and routes', () => {
     expect(diffLists(snap([srv('a')]), snap([srv('a', { favorite: true })])).changed).toEqual(['a'])
-    const g = diffLists(snap([]), snap([], { groups: [{ id: 'g', name: 'G', route: '' }] }))
+    expect(diffLists(snap([srv('a')]), snap([srv('a', { color: 'red' })])).changed).toEqual(['a'])
+    expect(diffLists(snap([srv('a')]), snap([srv('a', { production: true })])).changed).toEqual(['a'])
+    const g = diffLists(snap([]), snap([], { groups: [{ id: 'g', name: 'G', route: '', color: '', production: false }] }))
     expect(g.groups).toBe(true)
     expect(isUnchanged(g)).toBe(false)
     const r = diffLists(snap([]), snap([], { routes: [{ id: 'r', name: 'R', hops: [] }] }))
@@ -52,7 +54,7 @@ describe('describeReload', () => {
   })
   it('lists what changed and shortens long lists', () => {
     const before = snap([srv('x')])
-    const after = snap([srv('a'), srv('b'), srv('c'), srv('d'), srv('e')], { groups: [{ id: 'g', name: 'G', route: '' }] })
+    const after = snap([srv('a'), srv('b'), srv('c'), srv('d'), srv('e')], { groups: [{ id: 'g', name: 'G', route: '', color: '', production: false }] })
     const msg = describeReload(diffLists(before, after), 5, t)
     expect(msg).toBe('extra.reload.updated:extra.reload.added:a, b, c +2; extra.reload.removed:x; extra.reload.groups:')
   })

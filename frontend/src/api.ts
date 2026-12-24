@@ -25,6 +25,8 @@ interface AppBinding {
   SetFavorite(id: string, favorite: boolean): Promise<void>
   SetServerGroup(id: string, group: string): Promise<void>
   SetServerTags(id: string, tags: string[]): Promise<void>
+  SetServerColor(id: string, color: string): Promise<void>
+  SetTagColor(tag: string, color: string): Promise<void>
   DeleteServer(id: string): Promise<void>
   SaveSettings(settings: SettingsView): Promise<void>
   PickEditor(): Promise<string>
@@ -85,6 +87,9 @@ export const api = {
   setFavorite: (id: string, favorite: boolean) => binding().SetFavorite(id, favorite),
   setServerGroup: (id: string, group: string) => binding().SetServerGroup(id, group),
   setServerTags: (id: string, tags: string[]) => binding().SetServerTags(id, tags),
+  /** `color` is a name of models/hostColors.ts; "" removes the mark. */
+  setServerColor: (id: string, color: string) => binding().SetServerColor(id, color),
+  setTagColor: (tag: string, color: string) => binding().SetTagColor(tag, color),
   deleteServer: (id: string) => binding().DeleteServer(id),
   saveSettings: (settings: SettingsView) => binding().SaveSettings(settings),
   pickEditor: () => binding().PickEditor(),

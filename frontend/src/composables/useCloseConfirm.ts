@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { readFlag, writeFlag } from '../lib/storage'
+import { useIdentity } from './useIdentity'
 import { useSessions, type Pane, type Tab } from './useSessions'
 import { useTransfers } from './useTransfers'
 
@@ -11,6 +12,8 @@ export interface CloseImpact {
   sessions: number
   /** Transfers still running on those connections. */
   transfers: number
+  /** Names of the production servers among those connections, without repeats. */
+  production: string[]
 }
 
 export interface CloseRequest extends CloseImpact {
@@ -19,17 +22,30 @@ export interface CloseRequest extends CloseImpact {
   pane: Pane | null
 }
 
-type PaneLike = Pick<Pane, 'sid' | 'status'>
+type PaneLike = Pick<Pane, 'sid' | 'status' | 'server'>
 
-/** What closing these panes would cut off. */
-export function closeImpact(panes: readonly PaneLike[], runningTransfers: (sids: string[]) => number): CloseImpact {
+/** What closing these panes would cut off. `isProduction` tells whether a server is marked as production now. */
+export function closeImpact(
+  panes: readonly PaneLike[],
+  runningTransfers: (sids: string[]) => number,
+  isProduction: (server: PaneLike['server']) => boolean = () => false,
+): CloseImpact {
   const live = panes.filter((p) => p.sid && (p.status === 'connected' || p.status === 'connecting'))
-  return { sessions: live.length, transfers: runningTransfers(panes.flatMap((p) => (p.sid ? [p.sid] : []))) }
+  const production = [...new Set(live.filter((p) => isProduction(p.server)).map((p) => p.server.name))]
+  return { sessions: live.length, transfers: runningTransfers(panes.flatMap((p) => (p.sid ? [p.sid] : []))), production }
 }
 
-/** Running transfers always ask (their data would be cut); a live connection asks unless the user opted out. */
+/**
+ * Running transfers always ask (their data would be cut), and so does a live connection to a production
+ * server; any other live connection asks unless the user opted out.
+ */
 export function needsConfirm(impact: CloseImpact, askForSessions: boolean): boolean {
-  return impact.transfers > 0 || (impact.sessions > 0 && askForSessions)
+  return impact.transfers > 0 || impact.production.length > 0 || (impact.sessions > 0 && askForSessions)
+}
+
+/** The question can be switched off for the future only when nothing but plain connections is at stake. */
+export function canStopAsking(impact: CloseImpact): boolean {
+  return impact.transfers === 0 && impact.production.length === 0
 }
 
 const request = ref<CloseRequest | null>(null)
@@ -39,10 +55,11 @@ const askBeforeClose = ref(readFlag(CONFIRM_CLOSE_KEY, true))
 export function useCloseConfirm() {
   const sessions = useSessions()
   const transfers = useTransfers()
+  const { identity } = useIdentity()
 
   function ask(tab: Tab, pane: Pane | null) {
     const panes = pane ? [pane] : tab.panes
-    const impact = closeImpact(panes, (sids) => transfers.runningFor(sids).length)
+    const impact = closeImpact(panes, (sids) => transfers.runningFor(sids).length, (s) => identity(s).production)
     if (!needsConfirm(impact, askBeforeClose.value)) return run(tab, pane)
     request.value = { tab, pane, ...impact }
   }
@@ -57,12 +74,12 @@ export function useCloseConfirm() {
   /** Close button of a pane; the last pane of a tab closes the tab. */
   const requestClosePane = (tab: Tab, pane: Pane) => ask(tab, tab.panes.length <= 1 ? null : pane)
 
-  /** The user agreed; `dontAskAgain` stores the preference for plain (transfer-free) closes. */
+  /** The user agreed; `dontAskAgain` stores the preference for plain closes (no transfers, no production server). */
   function confirm(dontAskAgain: boolean) {
     const r = request.value
     request.value = null
     if (!r) return
-    if (dontAskAgain && r.transfers === 0) setAsk(false)
+    if (dontAskAgain && canStopAsking(r)) setAsk(false)
     run(r.tab, r.pane)
   }
 

@@ -116,18 +116,34 @@ func (c *Config) ToBundle(withPasswords bool) transfer.Bundle {
 		b.Routes = append(b.Routes, ri)
 	}
 	for _, g := range c.Groups {
-		b.Groups = append(b.Groups, transfer.GroupItem{Name: g.Name, Route: routeName(g.Route)})
+		b.Groups = append(b.Groups, transfer.GroupItem{Name: g.Name, Route: routeName(g.Route), Color: g.Color, Production: g.Production})
 	}
 	b.DefaultRoute = routeName(c.Settings.DefaultRoute)
 	for _, s := range c.Servers {
 		it := item(s.Endpoint)
 		it.Name, it.Tags, it.Favorite, it.Route = s.Name, s.Tags, s.Favorite, routeName(s.Route)
+		it.Color, it.Production = s.Color, s.Production
 		if g, ok := c.Group(s.Group); ok {
 			it.Group = g.Name
 		}
 		b.Servers = append(b.Servers, it)
 	}
+	for tag, color := range c.Settings.TagColors {
+		if b.TagColors == nil {
+			b.TagColors = map[string]string{}
+		}
+		b.TagColors[tag] = color
+	}
 	return b
+}
+
+// importColor is the color of an imported row: a name this version does not know (a file of a newer
+// version, an edited file) is dropped rather than failing the import over a decoration.
+func importColor(name string) string {
+	if name = cleanColor(name); ValidColor(name) {
+		return name
+	}
+	return ""
 }
 
 func fromItem(it transfer.Item) Endpoint {
@@ -225,7 +241,7 @@ func (c *Config) Merge(b transfer.Bundle) ImportResult {
 		id, ok := findGroup(g.Name)
 		if !ok {
 			id = NewID()
-			c.Groups = append(c.Groups, Group{ID: id, Name: g.Name, Route: routeRef(g.Route)})
+			c.Groups = append(c.Groups, Group{ID: id, Name: g.Name, Route: routeRef(g.Route), Color: importColor(g.Color), Production: g.Production})
 			res.GroupsAdded++
 		}
 		groupIDs[g.Name] = id
@@ -239,7 +255,10 @@ func (c *Config) Merge(b transfer.Bundle) ImportResult {
 		seen[key(s.Name, s.Endpoint)] = true
 	}
 	for _, it := range b.Servers {
-		s := Server{Endpoint: fromItem(it), Name: it.Name, Tags: it.Tags, Favorite: it.Favorite, Route: routeRef(it.Route)}
+		s := Server{
+			Endpoint: fromItem(it), Name: it.Name, Tags: it.Tags, Favorite: it.Favorite, Route: routeRef(it.Route),
+			Color: importColor(it.Color), Production: it.Production,
+		}
 		if seen[key(s.Name, s.Endpoint)] {
 			res.Skipped++
 			continue
@@ -261,6 +280,18 @@ func (c *Config) Merge(b transfer.Bundle) ImportResult {
 		res.Added++
 	}
 
+	// A tag keeps the color it has here; the file colors only the tags that have none.
+	for _, tag := range sortedKeys(b.TagColors) {
+		key, color := strings.ToLower(strings.TrimSpace(tag)), importColor(b.TagColors[tag])
+		if key == "" || color == "" || c.Settings.TagColors[key] != "" {
+			continue
+		}
+		if c.Settings.TagColors == nil {
+			c.Settings.TagColors = map[string]string{}
+		}
+		c.Settings.TagColors[key] = color
+	}
+
 	if c.Settings.DefaultRoute == RouteInherit && b.DefaultRoute != "" {
 		if id := routeIDs[b.DefaultRoute]; id != "" {
 			c.Settings.DefaultRoute = id
@@ -271,10 +302,20 @@ func (c *Config) Merge(b transfer.Bundle) ImportResult {
 	return res
 }
 
-// Replace discards servers, groups and routes of cfg and takes those of b. Other settings stay.
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// Replace discards servers, groups, routes and tag colors of cfg and takes those of b. Other settings stay.
 func (c *Config) Replace(b transfer.Bundle) ImportResult {
 	c.Routes, c.Groups, c.Servers = []Route{}, []Group{}, []Server{}
 	c.Settings.DefaultRoute = RouteInherit
+	c.Settings.TagColors = nil
 	res := c.Merge(b)
 	return res
 }

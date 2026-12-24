@@ -14,6 +14,7 @@ import { registerSearch } from '../../composables/useSidebarFocus'
 import { safe } from '../../composables/useToasts'
 import { useUpdates } from '../../composables/useUpdates'
 import { hue, initials } from '../../lib/utils'
+import { hostColorVar } from '../../models/hostColors'
 import { addressOf } from '../../models/serverMenuModel'
 import type { ServerView } from '../../types'
 import AppIcon from '../ui/AppIcon.vue'
@@ -25,18 +26,21 @@ const emit = defineEmits<{ edit: []; add: [what: 'server' | 'route']; settings: 
 
 const { t } = useI18n()
 const { titleWith } = useHotkeyBindings()
-const { servers, error, filter, tag, tags, sections, isCollapsed, toggleCollapsed, toggleFavorite, onlyMatch } = useServers()
+const { servers, error, filter, tag, tags, tagColors, sections, isCollapsed, toggleCollapsed, toggleFavorite, onlyMatch } = useServers()
 const { openTab, openInSplit } = useSessions()
 const { info, open: openUpdate } = useUpdates()
 const { spec, showRow, connectTo } = useQuickConnect()
 const { reloading, reload } = useListReload()
-const { openServerMenu, openAddMenu } = useServerMenu({ edit: () => emit('edit'), add: (what) => emit('add', what) })
+const { openServerMenu, openTagMenu, openAddMenu } = useServerMenu({ edit: () => emit('edit'), add: (what) => emit('add', what) })
 
 const updateVersion = computed(() => (info.value?.available ? info.value.version : ''))
 const searchInput = ref<HTMLInputElement>()
 
 onMounted(() => registerSearch(searchInput.value ?? null))
 onBeforeUnmount(() => registerSearch(null))
+
+/** The CSS colour of a tag, or undefined when it has none. */
+const tagColor = (x: string) => hostColorVar(tagColors.value[x.toLowerCase()])
 
 function sectionTitle(kind: string, title: string): string {
   if (kind === 'favorites') return t('sidebar.favorites')
@@ -95,8 +99,18 @@ function openFolder() {
     >
     <div v-if="tags.length" class="tags" role="group" :aria-label="t('sidebar.allTags')">
       <button type="button" class="tag" :class="{ on: tag === '' }" :aria-pressed="tag === ''" @click="tag = ''">{{ t('sidebar.allTags') }}</button>
-      <button v-for="x in tags" :key="x" type="button" class="tag" :class="{ on: tag.toLowerCase() === x.toLowerCase() }" :aria-pressed="tag.toLowerCase() === x.toLowerCase()" @click="tag = tag.toLowerCase() === x.toLowerCase() ? '' : x">
-        {{ x }}
+      <button
+        v-for="x in tags"
+        :key="x"
+        type="button"
+        class="tag"
+        :class="{ on: tag.toLowerCase() === x.toLowerCase() }"
+        :aria-pressed="tag.toLowerCase() === x.toLowerCase()"
+        :title="t('identity.tagColorHint')"
+        @click="tag = tag.toLowerCase() === x.toLowerCase() ? '' : x"
+        @contextmenu="openTagMenu($event, x)"
+      >
+        <span v-if="tagColor(x)" class="tag-dot" :style="{ background: tagColor(x) }" aria-hidden="true" />{{ x }}
       </button>
     </div>
     <div v-if="error" class="error" role="alert">{{ error }}</div>
@@ -127,12 +141,14 @@ function openFolder() {
             :detail="addressOf(s)"
             :title="t('sidebar.splitHere')"
             :hue="hue(s.name)"
+            :mark="hostColorVar(s.color)"
             @activate="connect(s, $event)"
             @contextmenu="openServerMenu($event, s)"
           >
             <template #avatar>{{ initials(s.name) }}</template>
-            <template v-if="s.routeName || s.tags.length" #meta>
+            <template v-if="s.routeName || s.tags.length || s.production" #meta>
               <div class="meta">
+                <span v-if="s.production" class="prod-chip" :title="t('identity.prodTitle')">{{ t('identity.prodChip') }}</span>
                 <span v-if="s.routeName" class="route">{{ t('sidebar.via', { route: s.routeName }) }}</span>
                 <span v-for="x in s.tags" :key="x" class="chip">{{ x }}</span>
               </div>
@@ -200,6 +216,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .route { color: var(--muted); font-size: 11px; }
 .chip { padding: 0 6px; background: var(--panel-2); border-radius: 999px; color: var(--muted); font-size: 10px; line-height: 15px; }
 li.server:hover .chip { background: var(--bg); }
+.tag-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; }
+.tag.on .tag-dot { box-shadow: 0 0 0 1px var(--accent-fg); }
 .key { display: flex; color: var(--warn); }
 .star { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 24px; height: 24px; padding: 0; background: none; border: none; border-radius: var(--r-sm); color: var(--muted); opacity: 0; }
 li.server:hover .star, li.server:focus-within .star, .star.on { opacity: 1; }

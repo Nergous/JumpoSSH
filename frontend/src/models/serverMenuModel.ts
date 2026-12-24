@@ -1,7 +1,8 @@
-// The entries of the context menu of a server in the sidebar, as data. The menu has a main list and two
-// sub-lists (group, tags) that replace it in place; "Back" returns. Pure: everything the entries do comes in
+// The entries of the context menu of a server in the sidebar, as data. The menu has a main list and
+// sub-lists (group, tags, colour) that replace it in place; "Back" returns. Pure: everything the entries do comes in
 // through `ctx`, so the structure can be unit-tested.
 
+import { HOST_COLORS } from './hostColors'
 import type { MenuEntry } from './menuModel'
 import type { GroupView, ServerView } from '../types'
 
@@ -15,6 +16,8 @@ export interface ServerMenuCtx {
   toggleFavorite(s: ServerView): void
   setGroup(s: ServerView, groupId: string): void
   toggleTag(s: ServerView, tag: string): void
+  /** '' removes the server's own colour. */
+  setColor(s: ServerView, color: string): void
   newTag(s: ServerView): void
   copyAddress(s: ServerView): void
   edit(): void
@@ -60,6 +63,15 @@ export function buildServerMenu(s: ServerView, ctx: ServerMenuCtx): MenuEntry[] 
     { id: 'tag-new', label: t('extra.menu.newTag'), run: () => ctx.newTag(s) },
   ]
 
+  // The list marks the colour that shows now. "From the group or a tag" removes the server's own colour;
+  // whatever the group or a tag gives then shows again.
+  const colorList = (): MenuEntry[] => [
+    back,
+    sep('s-back'),
+    { id: 'color-none', label: t('identity.colorInherit'), swatch: '', run: () => ctx.setColor(s, '') },
+    ...HOST_COLORS.map((c) => ({ id: `color-${c}`, label: t(`identity.colors.${c}`), swatch: c, checked: s.color === c, run: () => ctx.setColor(s, c) })),
+  ]
+
   return [
     { id: 'connect', label: t('extra.menu.connect'), run: () => ctx.connect(s) },
     { id: 'pane', label: t('extra.menu.pane'), hint: 'Shift+click', run: () => ctx.openInPane(s) },
@@ -67,11 +79,20 @@ export function buildServerMenu(s: ServerView, ctx: ServerMenuCtx): MenuEntry[] 
     { id: 'favorite', label: s.favorite ? t('sidebar.unfavorite') : t('sidebar.favorite'), run: () => ctx.toggleFavorite(s) },
     { id: 'group', label: t('extra.menu.group'), hint: '›', keepOpen: true, run: () => ctx.drill(groupList()) },
     { id: 'tags', label: t('extra.menu.tags'), hint: '›', keepOpen: true, run: () => ctx.drill(tagList()) },
+    { id: 'color', label: t('identity.color'), hint: '›', swatch: s.color ?? '', keepOpen: true, run: () => ctx.drill(colorList()) },
     sep('s2'),
     { id: 'copy', label: t('extra.menu.copyAddress'), run: () => ctx.copyAddress(s) },
     { id: 'edit', label: t('extra.menu.edit'), run: () => ctx.edit() },
     sep('s3'),
     { id: 'delete', label: t('extra.menu.delete'), danger: true, run: () => ctx.remove(s) },
+  ]
+}
+
+/** The menu of a tag in the tag filter: its colour. */
+export function buildTagMenu(current: string, t: ServerMenuCtx['t'], setColor: (color: string) => void): MenuEntry[] {
+  return [
+    { id: 'color-none', label: t('identity.colorNone'), swatch: '', checked: !current, run: () => setColor('') },
+    ...HOST_COLORS.map((c) => ({ id: `color-${c}`, label: t(`identity.colors.${c}`), swatch: c, checked: current === c, run: () => setColor(c) })),
   ]
 }
 

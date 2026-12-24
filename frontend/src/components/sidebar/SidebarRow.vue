@@ -11,6 +11,8 @@ defineProps<{
   title?: string
   /** The hue of a coloured avatar; without it the avatar is a neutral circle for an icon. */
   hue?: number
+  /** The CSS colour the server is marked with: a bar at the start of the row. */
+  mark?: string
 }>()
 const emit = defineEmits<{
   /** A click, Enter or Space; the event tells whether Shift was held. */
@@ -45,6 +47,7 @@ function onKey(e: KeyboardEvent) {
 
 <template>
   <li class="server" role="presentation">
+    <span v-if="mark" class="mark" :style="{ background: mark }" aria-hidden="true" />
     <div class="option" role="option" tabindex="0" :aria-selected="false" :title="title" @click="emit('activate', $event)" @keydown="onKey">
       <span v-if="hue !== undefined" class="avatar" :style="{ '--h': hue }" aria-hidden="true"><slot name="avatar" /></span>
       <span v-else class="avatar quick-avatar" aria-hidden="true"><slot name="avatar" /></span>
@@ -62,6 +65,7 @@ function onKey(e: KeyboardEvent) {
 <style scoped>
 li.server { position: relative; display: flex; align-items: center; border-radius: var(--r-md); }
 li.server:hover { background: var(--panel-2); }
+.mark { position: absolute; left: 1px; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; pointer-events: none; }
 .option { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 7px 34px 7px 10px; border-radius: var(--r-md); cursor: pointer; }
 .option:focus-visible { outline-offset: -2px; }
 .quick-avatar { background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }

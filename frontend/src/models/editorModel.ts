@@ -41,6 +41,9 @@ export interface ServerRow extends EndpointRow {
   tags: string
   favorite: boolean
   route: string
+  /** The server's own colour; '' = that of its group or of a tag. */
+  color: string
+  production: boolean
 }
 
 export interface RouteRow {
@@ -55,6 +58,8 @@ export interface GroupRow {
   id: string
   name: string
   route: string
+  color: string
+  production: boolean
 }
 
 export interface EditorState {
@@ -62,6 +67,8 @@ export interface EditorState {
   groups: GroupRow[]
   routes: RouteRow[]
   defaultRoute: string
+  /** Colours of tags: lower-case tag -> colour name. */
+  tagColors: Record<string, string>
   /** Version of the stored list this state was read from; sent back unchanged on save. */
   revision: string
 }
@@ -84,6 +91,35 @@ export function parseTags(text: string): string[] {
 
 export function formatTags(tags: string[] | null | undefined): string {
   return (tags ?? []).join(', ')
+}
+
+/** Every tag the servers of the editor have, sorted, in the spelling met first (comparison ignores case). */
+export function tagsInUse(s: Pick<EditorState, 'servers'>): string[] {
+  const seen = new Map<string, string>()
+  for (const row of s.servers) for (const tag of parseTags(row.tags)) if (!seen.has(tag.toLowerCase())) seen.set(tag.toLowerCase(), tag)
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+}
+
+/** Gives a tag a colour, or removes it with ''. */
+export function setTagColor(s: Pick<EditorState, 'tagColors'>, tag: string, color: string): void {
+  const key = tag.trim().toLowerCase()
+  if (color) s.tagColors[key] = color
+  else delete s.tagColors[key]
+}
+
+/**
+ * The colour a server row will be marked with once saved: its own, else its group's, else that of its
+ * first tag that has one (the rule of catalog.Config.Identity on the Go side).
+ */
+export function effectiveColor(s: Pick<EditorState, 'groups' | 'tagColors'>, row: ServerRow): string {
+  if (row.color) return row.color
+  const group = s.groups.find((g) => g.id === row.group)
+  if (group?.color) return group.color
+  for (const tag of parseTags(row.tags)) {
+    const c = s.tagColors[tag.toLowerCase()]
+    if (c) return c
+  }
+  return ''
 }
 
 // --- DTO -> rows -----------------------------------------------------------------------------
@@ -109,11 +145,11 @@ export function newHop(): EndpointRow {
 }
 
 export function newServer(): ServerRow {
-  return { ...endpointRow({}), name: '', group: '', tags: '', favorite: false, route: ROUTE_INHERIT }
+  return { ...endpointRow({}), name: '', group: '', tags: '', favorite: false, route: ROUTE_INHERIT, color: '', production: false }
 }
 
 export function newGroup(): GroupRow {
-  return { key: nextKey(), id: newSessionId(), name: '', route: ROUTE_INHERIT }
+  return { key: nextKey(), id: newSessionId(), name: '', route: ROUTE_INHERIT, color: '', production: false }
 }
 
 export function newRoute(): RouteRow {
@@ -129,8 +165,12 @@ export function fromDTO(cfg: EditableConfig): EditorState {
       tags: formatTags(s.tags),
       favorite: !!s.favorite,
       route: s.route ?? '',
+      color: s.color ?? '',
+      production: !!s.production,
     })),
-    groups: (cfg.groups ?? []).map((g) => ({ key: nextKey(), id: g.id, name: g.name ?? '', route: g.route ?? '' })),
+    groups: (cfg.groups ?? []).map((g) => ({
+      key: nextKey(), id: g.id, name: g.name ?? '', route: g.route ?? '', color: g.color ?? '', production: !!g.production,
+    })),
     routes: (cfg.routes ?? []).map((r) => ({
       key: nextKey(),
       id: r.id,
@@ -138,6 +178,7 @@ export function fromDTO(cfg: EditableConfig): EditorState {
       hops: (r.hops ?? []).map(endpointRow),
     })),
     defaultRoute: cfg.defaultRoute ?? '',
+    tagColors: { ...(cfg.tagColors ?? {}) },
     revision: cfg.revision ?? '',
   }
 }
@@ -180,6 +221,8 @@ export function toServerDTO(r: ServerRow): ServerDTO {
     tags: parseTags(r.tags),
     favorite: r.favorite,
     route: r.route,
+    color: r.color,
+    production: r.production,
   }
 }
 
@@ -188,7 +231,7 @@ export function toRouteDTO(r: RouteRow): RouteDTO {
 }
 
 export function toGroupDTO(g: GroupRow): GroupDTO {
-  return { id: g.id, name: g.name.trim(), route: g.route }
+  return { id: g.id, name: g.name.trim(), route: g.route, color: g.color, production: g.production }
 }
 
 /** What goes to api.saveConfig: no UI-only fields. */
@@ -198,8 +241,14 @@ export function toConfig(s: EditorState): EditableConfig {
     groups: s.groups.map(toGroupDTO),
     routes: s.routes.map(toRouteDTO),
     defaultRoute: s.defaultRoute,
+    tagColors: sortedRecord(s.tagColors),
     revision: s.revision,
   }
+}
+
+/** The same content gives the same text whatever the order the keys were added in (dirty tracking). */
+function sortedRecord(r: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(r).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
 }
 
 /** Comparable text of the state, for dirty tracking. */
