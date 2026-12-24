@@ -205,6 +205,11 @@ Drag a tab away from the tab bar and let go to open it in a **separate window** 
 
 The *File manager* button of a connected pane opens an SFTP panel on the **same** connection.
 
+**Follow the terminal directory** (the target button next to the path, Ctrl+Shift+D) keeps the panel in the folder the
+shell is in. The shell has to report it (OSC 7); if it does not, the panel offers an addition for `~/.bashrc` or
+`~/.zshrc` to copy (inside tmux also `set -g allow-passthrough on`). *Open in terminal* in the menu of a folder types
+the `cd` command and leaves Enter to you.
+
 - Browse folders (directories first, symlinks marked), path bar, create folders, rename, delete (folders recursively;
   symlinks are never followed).
 - **Download** a file or folder to a chosen location; **upload** files or a folder, with the file dialog or by
@@ -240,6 +245,7 @@ reset, and all can be reset to the defaults). Defaults:
 | Ctrl+Shift+P | Split with another server (a list with search) |
 | Ctrl+Shift+B | Broadcast input to the panes of the tab on / off |
 | Ctrl+Shift+F | Show or hide the file manager |
+| Ctrl+Shift+D | File manager: follow the terminal directory |
 | Ctrl+Shift+S | Search in the terminal |
 | Ctrl+, | Open settings |
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste in the terminal |

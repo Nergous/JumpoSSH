@@ -2,11 +2,17 @@
 // Header of the SFTP panel (title and actions) and the navigation row with the path bar.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useSftpFollow } from '../../composables/sftp/follow'
 import { useSftpPanel } from '../../composables/sftp/panel'
+import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import SftpIcon from './SftpIcon.vue'
 import SftpPathBar from './SftpPathBar.vue'
 
-defineProps<{ title: string }>()
+defineProps<{
+  title: string
+  /** The folder of the shell in the terminal; null while it is not known. */
+  cwd: string | null
+}>()
 const emit = defineEmits<{
   close: []
   /** The path bar is done (a path was entered or the edit was left): the list takes the focus back. */
@@ -15,6 +21,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const s = useSftpPanel()
+const { follow, setFollow } = useSftpFollow()
+const { titleWith } = useHotkeyBindings()
 const pathBar = ref<InstanceType<typeof SftpPathBar>>()
 
 async function onNavigate(path: string) {
@@ -73,6 +81,12 @@ defineExpose({
       <SftpIcon name="refresh" />
     </button>
     <SftpPathBar ref="pathBar" :path="s.path" :ready="s.ready" @navigate="onNavigate" @done="emit('done')" />
+    <button type="button" class="ib" :disabled="!cwd" :title="cwd ? t('sftp.follow.copy', { path: cwd }) : t('sftp.follow.unknown')" :aria-label="t('sftp.follow.copyLabel')" @click="cwd && s.copyText(cwd)">
+      <SftpIcon name="terminal" />
+    </button>
+    <button type="button" class="ib" :class="{ on: follow }" :aria-pressed="follow" :title="titleWith(t('sftp.follow.toggle'), 'files.follow')" :aria-label="t('sftp.follow.toggle')" @click="setFollow(!follow)">
+      <SftpIcon name="follow" />
+    </button>
   </div>
 </template>
 

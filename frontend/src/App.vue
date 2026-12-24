@@ -35,6 +35,7 @@ import { useSessionRestore } from './composables/useSessionRestore'
 import { MAX_PANES, useSessions } from './composables/useSessions'
 import { useSplitPicker } from './composables/useSplitPicker'
 import { useBroadcast } from './composables/useBroadcast'
+import { useSftpFollow } from './composables/sftp/follow'
 import BroadcastPasteDialog from './components/dialogs/BroadcastPasteDialog.vue'
 import { useTabWindows } from './composables/useTabWindows'
 import { focusSearch } from './composables/useSidebarFocus'
@@ -60,6 +61,15 @@ const openRequests = useOpenRequests()
 const windows = useTabWindows()
 const splitPicker = useSplitPicker()
 const broadcast = useBroadcast()
+const { follow, setFollow } = useSftpFollow()
+
+/** The follow hotkey: with the file manager closed it opens it, following. */
+function toggleFollow() {
+  const tab = active.value
+  if (!tab) return
+  setFollow(!tab.files || !follow.value)
+  tab.files = true
+}
 
 const editorOpen = ref(false)
 /** What the editor opens with: '' (as it was), a new server or a new route. */
@@ -103,6 +113,7 @@ useHotkeys({
   'split.pick': () => active.value && active.value.panes.length < MAX_PANES && (splitPicker.open.value === null ? splitPicker.show(active.value.direction) : splitPicker.close()),
   'broadcast.toggle': () => void broadcast.toggle(active.value),
   'files.toggle': () => active.value && toggleFiles(active.value),
+  'files.follow': toggleFollow,
   'settings.open': () => isMainWindow && (settingsOpen.value = true),
   'help.open': () => (helpOpen.value = true),
 })

@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { parseTabPayload, sessionsOf, type TabPayload } from './tabTransfer'
 
 const server = { id: 's1', name: 'web-01', user: 'root', host: 'h', port: 22 }
@@ -40,5 +40,17 @@ describe('parseTabPayload', () => {
 describe('sessionsOf', () => {
   it('lists the sessions of the panes that have one', () => {
     expect(sessionsOf({ panes: [{ sid: 'a' }, { sid: null }, { sid: 'b' }] })).toEqual(['a', 'b'])
+  })
+})
+
+describe('the folder of the shell', () => {
+  it('moves with the tab; an older or a damaged description has none', () => {
+    const read = (extra: Record<string, unknown>) => {
+      const p = parseTabPayload(JSON.stringify({ v: 1, direction: 'row', activePane: 0, files: true, panes: [pane(extra)] }))!.panes[0]!
+      return [p.cwd, p.cwdHost]
+    }
+    expect(read({ cwd: '/srv', cwdHost: 'web' })).toEqual(['/srv', 'web'])
+    expect(read({})).toEqual([null, null])
+    expect(read({ cwd: 'srv', cwdHost: 5 })).toEqual([null, null])
   })
 })

@@ -280,6 +280,17 @@ export const enHelpDoc: HelpSection[] = [
           'Symbolic links are never followed during transfers or deletion.',
         ],
       },
+      { type: 'h', text: 'Together with the terminal' },
+      {
+        type: 'ul',
+        items: [
+          '**Follow the terminal directory** (the target button next to the path, or %files.follow%): after each `cd` in the terminal the panel shows the same folder. A folder you open in the panel yourself stays until the shell moves again. A folder that cannot be opened over SFTP leaves the panel where it is.',
+          'The shell has to report its directory (the escape sequence **OSC 7**). If it does not, the panel says so and offers a small addition for the start file of **bash** or **zsh**: copy it, add it to `~/.bashrc` or `~/.zshrc` on the server and log in again. JumpoSSH does not change files on the server itself. Inside **tmux** the line `set -g allow-passthrough on` is needed in `~/.tmux.conf` as well.',
+          'The terminal button next to the path copies the directory of the terminal.',
+          '**Open in terminal** in the context menu types a `cd` command for the folder into the terminal; press Enter to run it. While a full-screen program such as an editor is running, the command is copied to the clipboard instead.',
+          'After `ssh` to another machine inside the terminal the directory counts as unknown: the panel shows the files of the server you are connected to.',
+        ],
+      },
       { type: 'h', text: 'Uploading and downloading' },
       {
         type: 'ul',

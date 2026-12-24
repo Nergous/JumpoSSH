@@ -82,8 +82,8 @@ export function createSftp(sid: string, t: Translate = (key) => key) {
     syncHistory()
   }
 
-  /** Lists `dir`. 'push' records it in the history; 'none' leaves the history alone. */
-  async function load(dir: string, mode: 'push' | 'none' = 'push', silent = false): Promise<boolean> {
+  /** Lists `dir`. 'push' records it in the history; 'none' leaves the history alone. `onFail` replaces the error banner. */
+  async function load(dir: string, mode: 'push' | 'none' = 'push', silent = false, onFail?: () => void): Promise<boolean> {
     const mine = ++seq
     if (!silent) loading.value = true
     try {
@@ -103,7 +103,8 @@ export function createSftp(sid: string, t: Translate = (key) => key) {
       return true
     } catch (e) {
       if (disposed || mine !== seq) return false
-      fail(e, () => load(dir, mode, silent))
+      if (onFail) onFail()
+      else fail(e, () => load(dir, mode, silent))
       return false
     } finally {
       if (mine === seq) loading.value = false
@@ -149,6 +150,14 @@ export function createSftp(sid: string, t: Translate = (key) => key) {
     if (!target) return false
     if (target === path.value) return true
     return load(target)
+  }
+
+  /**
+   * Shows the folder the terminal is in. The user did not ask for this listing: one that fails (a folder of
+   * another user after `sudo`, say) is a passing note, and the panel stays where it is.
+   */
+  function followTo(dir: string): Promise<boolean> {
+    return load(dir, 'push', false, () => showNotice(t('sftp.follow.unreachable')))
   }
 
   async function goUp(): Promise<void> {
@@ -257,7 +266,7 @@ export function createSftp(sid: string, t: Translate = (key) => key) {
     renaming: edits.renaming, creating: edits.creating, editError: edits.editError, pending, transfers: xfer.transfers,
     canBack, canForward, canUp,
     // actions
-    open, refresh, retry, dismissError, navigate, goUp, goHome, goBack, goForward, openEntry,
+    open, refresh, retry, dismissError, navigate, followTo, goUp, goHome, goBack, goForward, openEntry,
     setSort, select: selection.select, moveTo: selection.moveTo, moveCursor: selection.moveCursor,
     selectAll: selection.selectAll, clearSelection: selection.clearSelection, targets: selection.targets,
     startRename: edits.startRename, commitRename: edits.commitRename, cancelEdit: edits.cancelEdit,

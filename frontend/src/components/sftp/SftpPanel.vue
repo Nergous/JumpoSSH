@@ -5,6 +5,7 @@
 // the confirmations, file drops and the announcements for screen readers.
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { followTerminal, useSftpFollow } from '../../composables/sftp/follow'
 import { provideSftpPanel } from '../../composables/sftp/panel'
 import { createSftp } from '../../composables/useSftp'
 import { useFileDrop } from '../../composables/useFileDrop'
@@ -12,16 +13,28 @@ import SftpConfirmDialog from './SftpConfirmDialog.vue'
 import SftpContextMenu, { type MenuItem } from './SftpContextMenu.vue'
 import SftpFileList from './SftpFileList.vue'
 import SftpIcon from './SftpIcon.vue'
+import SftpFollowHint from './SftpFollowHint.vue'
 import SftpStatusBar from './SftpStatusBar.vue'
 import SftpToolbar from './SftpToolbar.vue'
 import SftpTransferList from './SftpTransferList.vue'
 
-const props = defineProps<{ sid: string; title: string }>()
-const emit = defineEmits<{ close: [] }>()
+const props = defineProps<{
+  sid: string
+  title: string
+  /** The folder of the shell in the terminal of this session, when the shell reports it. */
+  cwd?: string | null
+}>()
+const emit = defineEmits<{
+  close: []
+  /** "Open in terminal" for a folder. */
+  terminal: [path: string]
+}>()
 
 const { t } = useI18n()
 const s = reactive(createSftp(props.sid, (key, params) => t(key, params ?? {})))
 provideSftpPanel(s)
+followTerminal(s, () => props.cwd ?? null)
+const { follow, setFollow } = useSftpFollow()
 
 const root = ref<HTMLElement>()
 const toolbar = ref<InstanceType<typeof SftpToolbar>>()
@@ -42,6 +55,7 @@ const menuItems = computed<MenuItem[]>(() => {
       { id: 'mkdir', icon: 'new-folder', label: t('sftp.menu.newFolder'), run: () => s.startMkdir() },
       { id: 'up', icon: 'upload', label: t('sftp.menu.uploadFiles'), run: () => void s.pickUpload(false) },
       { id: 'upf', icon: 'upload-folder', label: t('sftp.menu.uploadFolder'), run: () => void s.pickUpload(true) },
+      { id: 'terminal', icon: 'terminal', label: t('sftp.menu.openInTerminal'), run: () => emit('terminal', s.path) },
       { id: 'refresh', icon: 'refresh', label: t('sftp.menu.refresh'), run: () => void s.refresh() },
     ]
   }
@@ -49,6 +63,7 @@ const menuItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = []
   const only = sel.length === 1 ? sel[0]! : null
   if (only?.isDir) items.push({ id: 'open', icon: 'open', label: t('sftp.menu.open'), run: () => void s.openEntry(only) })
+  if (only?.isDir) items.push({ id: 'terminal', icon: 'terminal', label: t('sftp.menu.openInTerminal'), run: () => emit('terminal', only.path) })
   items.push({ id: 'download', icon: 'download', label: t('sftp.menu.download'), run: () => void s.download(sel) })
   if (only && !only.isDir) items.push({ id: 'edit', icon: 'open', label: t('sftp.menu.editExternal'), run: () => void s.editExternally(only) })
   if (only) items.push({ id: 'rename', icon: 'rename', label: t('sftp.menu.rename'), run: () => s.startRename(only) })
@@ -73,7 +88,8 @@ function closeMenu(refocus = false) {
 function runMenu(item: MenuItem) {
   closeMenu(false)
   item.run()
-  if (item.id !== 'rename' && item.id !== 'mkdir') focusList()
+  // These put the focus somewhere themselves: into a name field or into the terminal.
+  if (!['rename', 'mkdir', 'terminal'].includes(item.id)) focusList()
 }
 
 watch(
@@ -130,7 +146,9 @@ onBeforeUnmount(() => s.dispose())
     @drop="drop.handlers.onDrop"
   >
     <div class="content" :inert="!!s.pending">
-      <SftpToolbar ref="toolbar" :title="title" @close="emit('close')" @done="focusList" />
+      <SftpToolbar ref="toolbar" :title="title" :cwd="cwd ?? null" @close="emit('close')" @done="focusList" />
+
+      <SftpFollowHint v-if="follow && s.ready && !cwd" @copy="s.copyText($event)" @off="setFollow(false)" />
 
       <div v-if="s.error" class="banner" role="alert">
         <SftpIcon name="alert" :size="15" />

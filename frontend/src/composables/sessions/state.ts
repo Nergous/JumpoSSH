@@ -33,6 +33,10 @@ export interface Pane {
   disposed: boolean
   /** Why the last connection attempt failed; null while connecting, connected, or when it did not fail. */
   failure: FailureInfo | null
+  /** The folder of the shell, when the shell reports it (OSC 7, models/terminalDir.ts); null while unknown. */
+  cwd: string | null
+  /** The host name in the first such report of this connection. */
+  cwdHost: string | null
 }
 
 export type SplitDirection = 'row' | 'column'

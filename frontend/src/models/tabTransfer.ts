@@ -1,4 +1,4 @@
-﻿import type { FailureInfo, ServerView, SessionState } from '../types'
+import type { FailureInfo, ServerView, SessionState } from '../types'
 
 /**
  * A tab on its way to another window. The SSH sessions stay in Go; what moves is the description of the tab and
@@ -20,6 +20,9 @@ export interface PanePayload {
   cols: number
   /** The terminal's screen and scrollback as escape sequences (xterm serialize add-on). */
   screen: string
+  /** The folder of the shell and the host that reported it (see terminalDir.ts); null when unknown. */
+  cwd: string | null
+  cwdHost: string | null
 }
 
 export interface TabPayload {
@@ -70,6 +73,8 @@ export function parseTabPayload(text: string): TabPayload | null {
       rows: p.rows,
       cols: p.cols,
       screen: typeof p.screen === 'string' ? p.screen : '',
+      cwd: typeof p.cwd === 'string' && p.cwd.startsWith('/') ? p.cwd : null,
+      cwdHost: typeof p.cwdHost === 'string' ? p.cwdHost : null,
     })
   }
   const index = typeof raw.activePane === 'number' ? Math.floor(raw.activePane) : 0

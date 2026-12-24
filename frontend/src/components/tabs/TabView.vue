@@ -5,6 +5,7 @@ import { useBroadcast } from '../../composables/useBroadcast'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
 import { useDockWidth } from '../../composables/useDockWidth'
 import { useIdentity } from '../../composables/useIdentity'
+import { openInTerminal } from '../../composables/useOpenInTerminal'
 import { useServerDrag } from '../../composables/useServerDrag'
 import { connectedSid, useSessions, type Pane, type Tab } from '../../composables/useSessions'
 import PaneStatus from './PaneStatus.vue'
@@ -111,7 +112,7 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
         @pointerdown.prevent="dock.startResize"
         @keydown="dock.onKeydown"
       />
-      <SftpPanel v-if="sftpSid" :key="sftpSid" :sid="sftpSid" :title="focusedPane?.server.name ?? ''" @close="tab.files = false" />
+      <SftpPanel v-if="sftpSid" :key="sftpSid" :sid="sftpSid" :title="focusedPane?.server.name ?? ''" :cwd="focusedPane?.cwd ?? null" @close="tab.files = false" @terminal="focusedPane && openInTerminal(focusedPane, $event)" />
       <div v-else class="wait">{{ t('tabs.needConnection') }}</div>
     </aside>
   </div>

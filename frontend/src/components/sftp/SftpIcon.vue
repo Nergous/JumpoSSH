@@ -25,6 +25,8 @@ export type SftpIconName =
   | 'check'
   | 'alert'
   | 'open'
+  | 'follow'
+  | 'terminal'
 
 defineProps<{ name: SftpIconName; size?: number }>()
 
@@ -52,6 +54,8 @@ const PATHS: Record<SftpIconName, string[]> = {
   check: ['m5 12 5 5 9-10'],
   alert: ['M12 9v4', 'M12 17h.01', 'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z'],
   open: ['M5 12h14', 'm13 6 6 6-6 6'],
+  follow: ['M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0z', 'M12 2v5', 'M12 17v5', 'M2 12h5', 'M17 12h5'],
+  terminal: ['M3 5h18v14H3z', 'm7 10 3 2.5L7 15', 'M13 15h4'],
 }
 </script>
 

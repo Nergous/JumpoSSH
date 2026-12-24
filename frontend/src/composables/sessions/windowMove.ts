@@ -23,6 +23,8 @@ export function exportTab(tab: Tab): TabPayload {
     rows: p.term.rows,
     cols: p.term.cols,
     screen: serializeTerminal(p.term),
+    cwd: p.cwd,
+    cwdHost: p.cwdHost,
   }))
   return {
     v: 1,
@@ -46,6 +48,8 @@ export function importTab(payload: TabPayload): Tab {
     pane.auto = pp.auto
     pane.endedSid = pp.endedSid
     pane.failure = pp.failure
+    pane.cwd = pp.cwd
+    pane.cwdHost = pp.cwdHost
     if (pp.sid) bySid.set(pp.sid, pane)
     if (pp.retryIn !== null) {
       pane.retryAt = Date.now() + pp.retryIn

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, nextTick, type App } from 'vue'
+import { createApp, h, nextTick, ref, type App } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { sftp } from '../../i18n/messages/sftp'
 import type { SftpEntry } from '../../types'
@@ -31,6 +31,8 @@ vi.mock('../../api', () => ({
   }),
 }))
 
+import { useSftpFollow } from '../../composables/sftp/follow'
+import { SHELL_SNIPPETS } from '../../models/shellIntegration'
 import SftpPanel from './SftpPanel.vue'
 
 const enSftp = sftp.en
@@ -182,5 +184,144 @@ describe('SftpPanel', () => {
     app!.unmount()
     app = null
     expect(mocks.drop.off).toHaveBeenCalled()
+  })
+})
+
+describe('SftpPanel following the terminal', () => {
+  const cwd = ref<string | null>(null)
+  const onTerminal = vi.fn()
+  const { setFollow, follow } = useSftpFollow()
+  const shown = () => [...host.querySelectorAll('.crumb')].at(-1)?.getAttribute('title')
+  const listed = () => mocks.api.sftpList.mock.calls.map((c) => c[1])
+  const button = (label: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!
+
+  function mountFollowing() {
+    const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: { sftp: enSftp } } })
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    app = createApp({ render: () => h(SftpPanel, { sid: 's1', title: 'prod', cwd: cwd.value, onTerminal }) })
+    app.use(i18n)
+    app.mount(host)
+  }
+
+  beforeEach(() => {
+    cwd.value = null
+    setFollow(false)
+    onTerminal.mockClear()
+  })
+  afterEach(() => setFollow(false))
+
+  it('stays where it is until following is switched on, then goes to the folder of the shell', async () => {
+    cwd.value = '/srv'
+    mountFollowing()
+    await flush()
+    expect(shown()).toBe('/home/u')
+    button(enSftp.follow.toggle).click()
+    await flush()
+    expect(follow.value).toBe(true)
+    expect(shown()).toBe('/srv')
+    cwd.value = '/srv/app'
+    await flush()
+    expect(shown()).toBe('/srv/app')
+  })
+
+  it('a flood of reports makes one listing at a time and ends in the last folder', async () => {
+    setFollow(true)
+    mountFollowing()
+    await flush()
+    let release!: (v: SftpEntry[]) => void
+    mocks.api.sftpList.mockClear()
+    mocks.api.sftpList.mockImplementationOnce(() => new Promise((r) => (release = r)))
+    cwd.value = '/d0'
+    await flush()
+    for (let i = 1; i <= 50; i++) {
+      cwd.value = `/d${i}`
+      await nextTick()
+    }
+    expect(listed()).toEqual(['/d0'])
+    release([])
+    await flush()
+    expect(listed()).toEqual(['/d0', '/d50'])
+    expect(shown()).toBe('/d50')
+  })
+
+  it('leaves a folder the user opened alone until the shell moves', async () => {
+    setFollow(true)
+    cwd.value = '/srv'
+    mountFollowing()
+    await flush()
+    button(enSftp.nav.home).click()
+    await flush()
+    expect(shown()).toBe('/home/u')
+    cwd.value = '/etc'
+    await flush()
+    expect(shown()).toBe('/etc')
+  })
+
+  it('waits while a question is open', async () => {
+    setFollow(true)
+    mountFollowing()
+    await flush()
+    host.querySelectorAll<HTMLElement>('[role="option"]')[1]!.click()
+    host.querySelector('[role="listbox"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }))
+    await flush()
+    cwd.value = '/srv'
+    await flush()
+    expect(shown()).toBe('/home/u')
+    host.querySelector<HTMLElement>('[role="alertdialog"] .btn:not(.primary)')!.click()
+    await flush()
+    expect(shown()).toBe('/srv')
+  })
+
+  it('a folder that cannot be opened is a note, not an error, and the panel stays', async () => {
+    setFollow(true)
+    mountFollowing()
+    await flush()
+    mocks.api.sftpList.mockRejectedValueOnce(new Error('permission denied'))
+    cwd.value = '/root'
+    await flush()
+    expect(host.querySelector('.banner')).toBeNull()
+    expect(host.textContent).toContain(enSftp.follow.unreachable)
+    expect(shown()).toBe('/home/u')
+  })
+
+  it('says what to do when the shell reports nothing, and can be switched off there', async () => {
+    setFollow(true)
+    mountFollowing()
+    await flush()
+    const hint = () => host.querySelector('[role="note"]')
+    expect(hint()?.textContent).toContain(enSftp.follow.hint)
+    expect(SHELL_SNIPPETS.bash).toContain('PROMPT_COMMAND')
+    expect(SHELL_SNIPPETS.zsh).toContain('add-zsh-hook precmd')
+    cwd.value = '/home/u'
+    await flush()
+    expect(hint()).toBeNull()
+    cwd.value = null
+    await flush()
+    ;[...hint()!.querySelectorAll('button')].at(-1)!.click()
+    await flush()
+    expect(follow.value).toBe(false)
+    expect(hint()).toBeNull()
+  })
+
+  it('offers "Open in terminal" for a folder and for the folder on screen, not for a file', async () => {
+    mountFollowing()
+    await flush()
+    const list = host.querySelector<HTMLElement>('[role="listbox"]')!
+    const item = () => [...host.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent?.trim() === enSftp.menu.openInTerminal)
+    const openMenu = async () => {
+      list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }))
+      await flush()
+    }
+    await openMenu()
+    item()!.click()
+    expect(onTerminal).toHaveBeenLastCalledWith('/home/u')
+    host.querySelectorAll<HTMLElement>('[role="option"]')[0]!.click()
+    await openMenu()
+    item()!.click()
+    expect(onTerminal).toHaveBeenLastCalledWith('/home/u/docs')
+    host.querySelectorAll<HTMLElement>('[role="option"]')[1]!.click()
+    await openMenu()
+    expect(item()).toBeUndefined()
   })
 })

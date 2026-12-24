@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { newSessionId, paint } from '../../lib/utils'
 import { failureFrom, retryableFailure } from '../../models/failureModel'
 import { isQuickId } from '../../models/quickModel'
+import { nextDir, parseDirReport } from '../../models/terminalDir'
 import { createInputQueue } from '../../terminal/inputQueue'
 import { attachTerminalKeys, createTerminal } from '../../terminal/terminal'
 import type { ServerView, SessionState, TermStateEvent } from '../../types'
@@ -60,6 +61,8 @@ export function connect(pane: Pane) {
   pane.ended = false
   pane.endedSid = null
   pane.failure = null
+  pane.cwd = null
+  pane.cwdHost = null
   pane.status = 'connecting'
   bySid.set(sid, pane)
   pane.term.writeln(paint('cyan', t('term.connecting', { name, target: `${user}@${host}:${port}` })))
@@ -196,8 +199,16 @@ export function makePane(server: ServerView): Pane {
     endedSid: null,
     disposed: false,
     failure: null,
+    cwd: null,
+    cwdHost: null,
   }) as Pane
 
+  // Returning true: the sequence is handled, whatever it said.
+  term.parser?.registerOscHandler(7, (data) => {
+    const report = parseDirReport(data)
+    if (report) Object.assign(pane, nextDir(pane, report))
+    return true
+  })
   term.onData((data) => {
     if (pane.ended) {
       if (data === '\r') reconnect(pane)
