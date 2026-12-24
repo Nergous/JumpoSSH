@@ -1,0 +1,191 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createApp, nextTick, type App } from 'vue'
+import type { Overview, ServerView } from '../../types'
+
+const mocks = vi.hoisted(() => ({
+  api: {
+    servers: vi.fn(),
+    setFavorite: vi.fn(),
+    setServerGroup: vi.fn(),
+    setServerTags: vi.fn(),
+    deleteServer: vi.fn(),
+    quickConnect: vi.fn(),
+    openConfigDir: vi.fn(),
+  },
+  openTab: vi.fn(),
+  openInSplit: vi.fn(),
+}))
+
+vi.mock('../../api', () => ({
+  api: mocks.api,
+  errorText: (e: unknown) => String(e instanceof Error ? e.message : e),
+  onEvent: vi.fn(() => () => {}),
+}))
+vi.mock('../../composables/useSessions', () => ({ useSessions: () => ({ openTab: mocks.openTab, openInSplit: mocks.openInSplit }) }))
+
+import { useContextMenu } from '../../composables/useContextMenu'
+import { useServers } from '../../composables/useServers'
+import { i18n } from '../../i18n'
+import { en } from '../../i18n/en'
+import AppSidebar from './AppSidebar.vue'
+
+const view = (id: string, extra: Partial<ServerView> = {}): ServerView => ({
+  id, name: id, host: `${id}.example.com`, user: 'ops', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', ...extra,
+})
+
+const overview = (servers: ServerView[]): Overview => ({
+  dir: '/cfg', error: '', version: '1', storage: 'system', storageReason: '', storageError: '',
+  servers,
+  groups: [{ id: 'g1', name: 'Production', route: '' }],
+  routes: [],
+  settings: { defaultRoute: '', autoReconnect: false, updateUrl: '', defaultUpdateUrl: '', checkUpdates: true, editor: '' },
+})
+
+const flush = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0))
+  await nextTick()
+}
+
+let app: App | null = null
+let host: HTMLElement
+const emitted = { edit: vi.fn(), add: vi.fn() }
+
+async function mount(servers: ServerView[]) {
+  mocks.api.servers.mockResolvedValue(overview(servers))
+  await useServers().load()
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  app = createApp(AppSidebar, { onEdit: emitted.edit, onAdd: emitted.add })
+  app.use(i18n)
+  app.mount(host)
+  await flush()
+}
+
+const options = () => [...host.querySelectorAll<HTMLElement>('[role="option"]')]
+const names = () => options().map((o) => o.querySelector('.name')?.textContent)
+const key = (el: HTMLElement, k: string, init: KeyboardEventInit = {}) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...init }))
+
+beforeEach(() => {
+  localStorage.clear()
+  i18n.global.locale.value = 'en'
+  for (const fn of Object.values(mocks.api)) fn.mockReset()
+  mocks.openTab.mockReset()
+  mocks.openInSplit.mockReset()
+  emitted.edit.mockReset()
+  emitted.add.mockReset()
+  useServers().filter.value = ''
+  useServers().tag.value = ''
+  useContextMenu().close()
+})
+
+afterEach(() => {
+  app?.unmount()
+  app = null
+  host.remove()
+})
+
+describe('AppSidebar', () => {
+  const list = [
+    view('web', { group: 'g1', tags: ['nginx'], routeName: 'office', hasPassword: true }),
+    view('db', { group: 'g1', favorite: true }),
+    view('lab'),
+  ]
+
+  it('lists the servers by section with their address, route, tags and password mark', async () => {
+    await mount(list)
+    expect([...host.querySelectorAll('.sec-title')].map((x) => x.textContent)).toEqual([en.sidebar.favorites, 'Production', en.sidebar.ungrouped])
+    // A favourite is listed twice: under Favorites and in its group. Inside a group the saved order is kept.
+    expect(names()).toEqual(['db', 'web', 'db', 'lab'])
+    const web = options()[1]!
+    expect(web.querySelector('.addr')?.textContent).toBe('ops@web.example.com:22')
+    expect(web.querySelector('.route')?.textContent).toContain('office')
+    expect([...web.querySelectorAll('.chip')].map((x) => x.textContent)).toEqual(['nginx'])
+    expect(web.querySelector('.key')).not.toBeNull()
+    expect(options()[3]!.querySelector('.key')).toBeNull()
+    // No interactive element sits inside an option: the star is its sibling.
+    expect(host.querySelector('[role="option"] button')).toBeNull()
+    expect(web.parentElement!.querySelector('.star')).not.toBeNull()
+  })
+
+  it('opens a tab on click and on Enter, a pane with Shift', async () => {
+    await mount(list)
+    options()[1]!.click()
+    expect(mocks.openTab).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'web' }))
+    key(options()[3]!, 'Enter')
+    expect(mocks.openTab).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'lab' }))
+    options()[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
+    key(options()[3]!, ' ', { shiftKey: true })
+    expect(mocks.openInSplit.mock.calls.map((c) => c[0].id)).toEqual(['web', 'lab'])
+    expect(mocks.openTab).toHaveBeenCalledTimes(2)
+  })
+
+  it('moves the focus between rows across the sections with the arrow keys', async () => {
+    await mount(list)
+    const rows = options()
+    rows[0]!.focus()
+    key(rows[0]!, 'ArrowDown')
+    expect(document.activeElement).toBe(rows[1])
+    key(rows[1]!, 'End')
+    expect(document.activeElement).toBe(rows[3])
+    key(rows[3]!, 'ArrowUp')
+    expect(document.activeElement).toBe(rows[2])
+    key(rows[2]!, 'Home')
+    expect(document.activeElement).toBe(rows[0])
+    key(rows[0]!, 'ArrowUp') // nothing above: the focus stays
+    expect(document.activeElement).toBe(rows[0])
+  })
+
+  it('toggles the favourite with the star without connecting', async () => {
+    await mount(list)
+    mocks.api.setFavorite.mockResolvedValue(undefined)
+    options()[1]!.parentElement!.querySelector<HTMLElement>('.star')!.click()
+    await flush()
+    expect(mocks.api.setFavorite).toHaveBeenCalledWith('web', true)
+    expect(mocks.openTab).not.toHaveBeenCalled()
+  })
+
+  it('opens the menu of the server that was right-clicked, and the "+" menu', async () => {
+    await mount(list)
+    const menu = useContextMenu()
+    options()[1]!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 50 }))
+    expect(menu.state.value).toMatchObject({ x: 40, y: 50, label: 'web' })
+    menu.state.value!.entries.find((e) => e.id === 'pane')!.run!()
+    expect(mocks.openInSplit).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'web' }))
+    menu.state.value!.entries.find((e) => e.id === 'edit')!.run!()
+    expect(emitted.edit).toHaveBeenCalled()
+
+    host.querySelector<HTMLElement>('header .actions button')!.click()
+    expect(menu.state.value!.entries.map((e) => e.id)).toEqual(['add-server', 'add-route'])
+    menu.state.value!.entries[1]!.run!()
+    expect(emitted.add).toHaveBeenCalledWith('route')
+  })
+
+  it('offers to connect to a typed address and remembers it', async () => {
+    await mount(list)
+    expect(host.textContent).not.toContain(en.extra.quick.recent)
+    useServers().filter.value = 'root@10.0.0.5'
+    await flush()
+    expect(names()).toEqual([i18n.global.t('extra.quick.connectTo', { spec: 'root@10.0.0.5' })])
+    mocks.api.quickConnect.mockResolvedValue(view('quick:1', { name: 'root@10.0.0.5' }))
+    options()[0]!.click()
+    await flush()
+    expect(mocks.api.quickConnect).toHaveBeenCalledWith('root@10.0.0.5')
+    expect(mocks.openTab).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'quick:1' }))
+    // The search box is cleared, and the address is now offered as a recent one.
+    expect(useServers().filter.value).toBe('')
+    expect(host.textContent).toContain(en.extra.quick.recent)
+    expect(names()[0]).toBe('root@10.0.0.5')
+    host.querySelector<HTMLElement>('.clear')!.click()
+    await flush()
+    expect(host.textContent).not.toContain(en.extra.quick.recent)
+  })
+
+  it('reloads the list and says what changed', async () => {
+    await mount(list)
+    mocks.api.servers.mockResolvedValue(overview([...list, view('new')]))
+    const reload = [...host.querySelectorAll<HTMLElement>('header .actions button')].find((b) => b.getAttribute('aria-label') === en.sidebar.reload)!
+    reload.click()
+    await flush()
+    expect(names()).toContain('new')
+  })
+})

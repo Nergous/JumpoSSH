@@ -1,36 +1,39 @@
 <script setup lang="ts">
+// The sidebar: actions, search, tag filter and the saved servers by group. The rows are SidebarRow,
+// quick connect is SidebarQuickConnect; what the menus and the reload button do lives in composables.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../../api'
-import { writeClipboard } from '../../lib/clipboard'
-import { useAsk } from '../../composables/useAsk'
-import { useContextMenu } from '../../composables/useContextMenu'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
-import { registerSearch } from '../../composables/useSidebarFocus'
+import { useListReload } from '../../composables/useListReload'
 import { useQuickConnect } from '../../composables/useQuickConnect'
+import { useServerMenu } from '../../composables/useServerMenu'
 import { useServers } from '../../composables/useServers'
 import { useSessions } from '../../composables/useSessions'
-import { pushToast, safe } from '../../composables/useToasts'
+import { registerSearch } from '../../composables/useSidebarFocus'
+import { safe } from '../../composables/useToasts'
 import { useUpdates } from '../../composables/useUpdates'
-import { describeReload, diffLists } from '../../models/reloadModel'
-import { addressOf, buildAddMenu, buildServerMenu, toggledTags, type ServerMenuCtx } from '../../models/serverMenuModel'
-import type { ServerView } from '../../types'
 import { hue, initials } from '../../lib/utils'
+import { addressOf } from '../../models/serverMenuModel'
+import type { ServerView } from '../../types'
 import AppIcon from '../ui/AppIcon.vue'
 import ToolIcon from '../ui/ToolIcon.vue'
+import SidebarQuickConnect from './SidebarQuickConnect.vue'
+import SidebarRow from './SidebarRow.vue'
 
 const emit = defineEmits<{ edit: []; add: [what: 'server' | 'route']; settings: []; help: [] }>()
 
 const { t } = useI18n()
 const { titleWith } = useHotkeyBindings()
-const { servers, groups, routes, error, filter, tag, tags, sections, isCollapsed, toggleCollapsed, load, toggleFavorite, onlyMatch } = useServers()
+const { servers, error, filter, tag, tags, sections, isCollapsed, toggleCollapsed, toggleFavorite, onlyMatch } = useServers()
 const { openTab, openInSplit } = useSessions()
 const { info, open: openUpdate } = useUpdates()
-const { recent, spec, showRow, showRecent, connectTo, clearRecent } = useQuickConnect()
+const { spec, showRow, connectTo } = useQuickConnect()
+const { reloading, reload } = useListReload()
+const { openServerMenu, openAddMenu } = useServerMenu({ edit: () => emit('edit'), add: (what) => emit('add', what) })
 
 const updateVersion = computed(() => (info.value?.available ? info.value.version : ''))
 const searchInput = ref<HTMLInputElement>()
-const listEl = ref<HTMLElement>()
 
 onMounted(() => registerSearch(searchInput.value ?? null))
 onBeforeUnmount(() => registerSearch(null))
@@ -60,104 +63,6 @@ function onSearchEnter(e: KeyboardEvent) {
 function openFolder() {
   void safe(() => api.openConfigDir(), t('sidebar.openFolderFailed'))
 }
-
-// --- reload: always say what happened -------------------------------------------------------------
-const reloading = ref(false)
-
-async function reload() {
-  if (reloading.value) return
-  reloading.value = true
-  const before = { servers: servers.value, groups: groups.value, routes: routes.value } // load() replaces the arrays
-  try {
-    const ok = await load()
-    if (!ok) {
-      if (error.value) pushToast(t('extra.reload.failed'))
-      return
-    }
-    const d = diffLists(before, { servers: servers.value, groups: groups.value, routes: routes.value })
-    pushToast(describeReload(d, servers.value.length, t), 'info')
-  } finally {
-    reloading.value = false
-  }
-}
-
-// --- context menu of a server and the "+" menu -----------------------------------------------------
-const menu = useContextMenu()
-const { confirm, input } = useAsk()
-
-/** Runs a change of one server; the list is re-read afterwards, a failure becomes a toast. */
-async function change(call: () => Promise<void>) {
-  await safe(call, t('extra.menu.failed'))
-  await load()
-}
-
-const menuCtx: ServerMenuCtx = {
-  t: (key, params) => t(key, params ?? {}),
-  get groups() { return groups.value },
-  get allTags() { return tags.value },
-  connect: (s) => openTab(s),
-  openInPane: (s) => openInSplit(s),
-  toggleFavorite: (s) => void toggleFavorite(s),
-  setGroup: (s, g) => void change(() => api.setServerGroup(s.id, g)),
-  toggleTag: (s, x) => void change(() => api.setServerTags(s.id, toggledTags(s, x))),
-  newTag: (s) => void addTag(s),
-  copyAddress: (s) => void copyAddress(s),
-  edit: () => emit('edit'),
-  remove: (s) => void removeServer(s),
-  drill: (entries) => menu.replace(entries),
-}
-
-async function addTag(s: ServerView) {
-  const name = await input({
-    title: t('extra.menu.newTagTitle'), confirm: t('extra.menu.newTagConfirm'), input: { label: t('extra.menu.newTagLabel') },
-  })
-  if (!name) return
-  const known = tags.value.find((x) => x.toLowerCase() === name.toLowerCase()) // keep the spelling already in use
-  void change(() => api.setServerTags(s.id, toggledTags({ ...s, tags: s.tags.filter((x) => x.toLowerCase() !== name.toLowerCase()) }, known ?? name)))
-}
-
-async function copyAddress(s: ServerView) {
-  const text = addressOf(s)
-  if (await writeClipboard(text)) pushToast(t('extra.menu.copied', { text }), 'info')
-  else pushToast(t('extra.copyFailed'))
-}
-
-async function removeServer(s: ServerView) {
-  const ok = await confirm({
-    title: t('extra.menu.deleteTitle', { name: s.name }), text: t('extra.menu.deleteText'), confirm: t('extra.menu.deleteConfirm'), danger: true,
-  })
-  if (ok) await change(() => api.deleteServer(s.id))
-}
-
-function onServerMenu(e: MouseEvent, s: ServerView) {
-  e.preventDefault()
-  let { clientX: x, clientY: y } = e
-  if (x === 0 && y === 0) {
-    // The menu key or Shift+F10: there is no pointer, so open at the row.
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    x = r.left + 24
-    y = r.top + r.height / 2
-  }
-  menu.open(x, y, buildServerMenu(s, menuCtx), s.name)
-}
-
-function onAddMenu(e: MouseEvent) {
-  menu.openBelow(e.currentTarget as HTMLElement, buildAddMenu((k) => t(k), { server: () => emit('add', 'server'), route: () => emit('add', 'route') }), t('extra.menu.add'))
-}
-/** Arrow keys move between servers (across groups); Enter/Space connect. */
-function onRowKey(e: KeyboardEvent, activate: (e: KeyboardEvent) => void) {
-  const row = e.currentTarget as HTMLElement
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault()
-    activate(e)
-  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
-    e.preventDefault()
-    const rows = [...(listEl.value?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])]
-    const i = rows.indexOf(row)
-    const next = e.key === 'Home' ? rows[0] : e.key === 'End' ? rows[rows.length - 1] : rows[i + (e.key === 'ArrowDown' ? 1 : -1)]
-    next?.focus()
-  }
-}
 </script>
 
 <template>
@@ -165,7 +70,7 @@ function onRowKey(e: KeyboardEvent, activate: (e: KeyboardEvent) => void) {
     <header>
       <h1>{{ t('sidebar.title') }}</h1>
       <div class="actions">
-        <button type="button" :title="t('extra.menu.add')" :aria-label="t('extra.menu.add')" aria-haspopup="menu" @click="onAddMenu"><AppIcon name="plus" /></button>
+        <button type="button" :title="t('extra.menu.add')" :aria-label="t('extra.menu.add')" aria-haspopup="menu" @click="openAddMenu"><AppIcon name="plus" /></button>
         <button type="button" :title="t('sidebar.edit')" :aria-label="t('sidebar.edit')" @click="$emit('edit')"><AppIcon name="edit" /></button>
         <button type="button" :title="t('sidebar.reload')" :aria-label="t('sidebar.reload')" :aria-busy="reloading" :disabled="reloading" @click="reload"><AppIcon name="reload" /></button>
         <button type="button" :title="t('sidebar.openFolder')" :aria-label="t('sidebar.openFolder')" @click="openFolder"><AppIcon name="folder" /></button>
@@ -195,59 +100,11 @@ function onRowKey(e: KeyboardEvent, activate: (e: KeyboardEvent) => void) {
       </button>
     </div>
     <div v-if="error" class="error" role="alert">{{ error }}</div>
-    <div ref="listEl" class="list">
-      <!-- Quick connect: the typed "user@host:port" as an extra row, or the recent specs while the box is empty. -->
-      <section v-if="showRow" class="group">
-        <ul role="listbox" :aria-label="t('extra.quick.listLabel')">
-          <li class="server" role="presentation">
-            <div
-              class="option"
-              role="option"
-              tabindex="0"
-              :aria-selected="false"
-              :title="t('extra.quick.hint')"
-              @click="connectTo(spec, $event.shiftKey)"
-              @keydown="onRowKey($event, (ev) => connectTo(spec, ev.shiftKey))"
-            >
-              <span class="avatar quick-avatar" aria-hidden="true"><AppIcon name="key" :size="14" /></span>
-              <div class="info">
-                <div class="name">{{ t('extra.quick.connectTo', { spec }) }}</div>
-                <div class="addr">{{ t('extra.quick.hint') }}</div>
-              </div>
-            </div>
-          </li>
-        </ul>
-      </section>
-      <section v-if="showRecent" class="group">
-        <div class="section recent-head">
-          <span class="sec-btn static"><span class="sec-title">{{ t('extra.quick.recent') }}</span></span>
-          <button type="button" class="clear" :title="t('extra.quick.clearRecent')" :aria-label="t('extra.quick.clearRecent')" @click="clearRecent">
-            <ToolIcon name="close" :size="12" />
-          </button>
-        </div>
-        <ul role="listbox" :aria-label="t('extra.quick.recentLabel')">
-          <li v-for="r in recent" :key="r" class="server" role="presentation">
-            <div
-              class="option"
-              role="option"
-              tabindex="0"
-              :aria-selected="false"
-              :title="t('sidebar.splitHere')"
-              @click="connectTo(r, $event.shiftKey)"
-              @keydown="onRowKey($event, (ev) => connectTo(r, ev.shiftKey))"
-            >
-              <span class="avatar quick-avatar" aria-hidden="true"><ToolIcon name="chevronRight" :size="14" /></span>
-              <div class="info">
-                <div class="name">{{ r }}</div>
-              </div>
-            </div>
-          </li>
-        </ul>
-      </section>
+    <div class="list" data-row-list>
+      <SidebarQuickConnect />
       <p v-if="servers.length === 0 && !error" class="empty">{{ t('sidebar.emptyList') }}</p>
       <p v-else-if="sections.length === 0 && !error && !showRow" class="empty">{{ t('sidebar.noMatches') }}</p>
-      <!-- One listbox per group: options hold text only, the group header and the favourite star are
-           siblings, so no interactive element sits inside an option. -->
+      <!-- One listbox per group; the rows are drawn by SidebarRow, the group header is a sibling of the listbox. -->
       <section v-for="sec in sections" :key="sec.key" class="group">
         <div class="section">
           <button
@@ -263,39 +120,40 @@ function onRowKey(e: KeyboardEvent, activate: (e: KeyboardEvent) => void) {
           </button>
         </div>
         <ul v-if="!isCollapsed(sec.key)" role="listbox" :aria-label="sectionTitle(sec.kind, sec.title)">
-          <li v-for="s in sec.servers" :key="sec.key + s.id" class="server" role="presentation" @contextmenu="onServerMenu($event, s)">
-            <div
-              class="option"
-              role="option"
-              tabindex="0"
-              :aria-selected="false"
-              :title="t('sidebar.splitHere')"
-              @click="connect(s, $event)"
-              @keydown="onRowKey($event, () => connect(s, $event))"
-            >
-              <span class="avatar" :style="{ '--h': hue(s.name) }" aria-hidden="true">{{ initials(s.name) }}</span>
-              <div class="info">
-                <div class="name">{{ s.name }}</div>
-                <div class="addr">{{ s.user }}@{{ s.host }}:{{ s.port }}</div>
-                <div v-if="s.routeName || s.tags.length" class="meta">
-                  <span v-if="s.routeName" class="route">{{ t('sidebar.via', { route: s.routeName }) }}</span>
-                  <span v-for="x in s.tags" :key="x" class="chip">{{ x }}</span>
-                </div>
+          <SidebarRow
+            v-for="s in sec.servers"
+            :key="sec.key + s.id"
+            :label="s.name"
+            :detail="addressOf(s)"
+            :title="t('sidebar.splitHere')"
+            :hue="hue(s.name)"
+            @activate="connect(s, $event)"
+            @contextmenu="openServerMenu($event, s)"
+          >
+            <template #avatar>{{ initials(s.name) }}</template>
+            <template v-if="s.routeName || s.tags.length" #meta>
+              <div class="meta">
+                <span v-if="s.routeName" class="route">{{ t('sidebar.via', { route: s.routeName }) }}</span>
+                <span v-for="x in s.tags" :key="x" class="chip">{{ x }}</span>
               </div>
-              <span v-if="s.hasPassword" class="key" role="img" :title="t('sidebar.passwordSaved')" :aria-label="t('sidebar.passwordSaved')"><AppIcon name="key" :size="14" /></span>
-            </div>
-            <button
-              type="button"
-              class="star"
-              :class="{ on: s.favorite }"
-              :title="s.favorite ? t('sidebar.unfavorite') : t('sidebar.favorite')"
-              :aria-label="`${s.favorite ? t('sidebar.unfavorite') : t('sidebar.favorite')}: ${s.name}`"
-              :aria-pressed="s.favorite"
-              @click="toggleFavorite(s)"
-            >
-              <ToolIcon :name="s.favorite ? 'starFilled' : 'star'" :size="14" />
-            </button>
-          </li>
+            </template>
+            <template v-if="s.hasPassword" #badge>
+              <span class="key" role="img" :title="t('sidebar.passwordSaved')" :aria-label="t('sidebar.passwordSaved')"><AppIcon name="key" :size="14" /></span>
+            </template>
+            <template #after>
+              <button
+                type="button"
+                class="star"
+                :class="{ on: s.favorite }"
+                :title="s.favorite ? t('sidebar.unfavorite') : t('sidebar.favorite')"
+                :aria-label="`${s.favorite ? t('sidebar.unfavorite') : t('sidebar.favorite')}: ${s.name}`"
+                :aria-pressed="s.favorite"
+                @click="toggleFavorite(s)"
+              >
+                <ToolIcon :name="s.favorite ? 'starFilled' : 'star'" :size="14" />
+              </button>
+            </template>
+          </SidebarRow>
         </ul>
       </section>
     </div>
@@ -332,31 +190,12 @@ h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .02em; }
 /* The scrollbar track is always reserved: rows keep their width whether or not the list scrolls. */
 .list { flex: 1; margin: 0; padding: 0 0 12px 8px; overflow-y: scroll; }
 ul { margin: 0; padding: 0; list-style: none; }
-li.server { position: relative; display: flex; align-items: center; border-radius: var(--r-md); }
-li.server:hover { background: var(--panel-2); }
-.option { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 7px 34px 7px 10px; border-radius: var(--r-md); cursor: pointer; }
-.option:focus-visible { outline-offset: -2px; }
 .empty { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 12px; }
 .section { margin-top: 6px; }
 .sec-btn { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 6px; background: none; border: none; border-radius: var(--r-sm); color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; text-align: left; }
 .sec-btn:hover { color: var(--text); }
-.sec-btn.static { cursor: default; }
-.sec-btn.static:hover { color: var(--muted); }
-.recent-head { display: flex; align-items: center; }
-.recent-head .sec-btn { flex: 1; width: auto; min-width: 0; }
-.clear { display: grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; background: none; border: none; border-radius: var(--r-sm); color: var(--muted); }
-.clear:hover { background: var(--bg); color: var(--text); }
-.quick-avatar { background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
-li.server:hover .quick-avatar { background: var(--bg); }
 .sec-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sec-count { font-weight: 400; }
-.avatar {
-  display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%;
-  background: hsl(var(--h) var(--av-s) var(--av-l)); color: var(--av-fg); font-size: 12px; font-weight: 600; letter-spacing: .02em;
-}
-.info { flex: 1; min-width: 0; }
-.name { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.addr { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .route { color: var(--muted); font-size: 11px; }
 .chip { padding: 0 6px; background: var(--panel-2); border-radius: 999px; color: var(--muted); font-size: 10px; line-height: 15px; }
