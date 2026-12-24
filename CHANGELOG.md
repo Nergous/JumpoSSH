@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 ### Fixed
 - The update dialog can no longer be closed while the update is downloaded and installed, neither with the cross, Escape nor a click outside; its buttons are switched off until the program restarts or the update fails. A download that receives nothing for a minute ends with an error instead of waiting for up to half an hour.
 - Buttons that are switched off look so in every dialog.
+- The card with the load of a server eases in and out instead of snapping, and the popovers of the tab bar (route, tunnels, snippets, transfers, split) ease out as they ease in.
+
+### Removed
+- The map of the connections and its hotkey (`Ctrl+Shift+M`). It repeated what the route view of a pane shows.
 
 ## [1.2.0] - 2026-12-24
 

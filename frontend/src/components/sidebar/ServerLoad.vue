@@ -69,29 +69,31 @@ onBeforeUnmount(() => close())
     <span class="bar" :class="level(mem)"><i :style="{ width: `${mem}%` }" /></span>
     <span v-if="diskPct !== null" class="bar" :class="level(diskPct)"><i :style="{ width: `${diskPct}%` }" /></span>
   </button>
-  <Teleport v-if="open" to="body">
-    <div ref="card" class="load-card" role="dialog" tabindex="-1" :aria-label="t('monitor.of', { name })" :style="place" @keydown.esc.stop.prevent="close(true)">
-      <h3>{{ name }}</h3>
-      <section>
-        <div class="line"><span>{{ t('monitor.cpu') }}</span><b>{{ pct(s.cpu) }}</b></div>
-        <svg class="chart" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true"><polyline :points="cpuLine(240, 35)" /></svg>
-        <div class="sub">{{ t('monitor.cores', { n: s.cores }) }} · {{ t('monitor.loadAverage', { list: s.load.map((x) => x.toFixed(2)).join(' ') }) }}</div>
-      </section>
-      <section>
-        <div class="line"><span>{{ t('monitor.memory') }}</span><b>{{ pct(mem) }}</b></div>
-        <svg class="chart" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true"><polyline :points="memLine(240, 35)" /></svg>
-        <div class="sub">{{ ofTotal(s.memUsed, s.memTotal) }}<template v-if="s.swapTotal"> · {{ t('monitor.swap') }} {{ ofTotal(s.swapUsed, s.swapTotal) }}</template></div>
-      </section>
-      <section v-if="s.disks.length">
-        <div class="line"><span>{{ t('monitor.disks') }}</span></div>
-        <div v-for="d in s.disks" :key="d.mount" class="disk">
-          <div class="line"><span class="mount" :title="d.mount">{{ d.mount }}</span><b>{{ pct(diskPercent(d)) }}</b></div>
-          <span class="bar" :class="level(diskPercent(d))"><i :style="{ width: `${diskPercent(d)}%` }" /></span>
-          <div class="sub">{{ t('monitor.free', { size: formatSize(d.avail) }) }}</div>
-        </div>
-      </section>
-      <div class="sub">{{ uptime }}</div>
-    </div>
+  <Teleport to="body">
+    <Transition name="load-card">
+      <div v-if="open" ref="card" class="load-card" role="dialog" tabindex="-1" :aria-label="t('monitor.of', { name })" :style="place" @keydown.esc.stop.prevent="close(true)">
+        <h3>{{ name }}</h3>
+        <section>
+          <div class="line"><span>{{ t('monitor.cpu') }}</span><b>{{ pct(s.cpu) }}</b></div>
+          <svg class="chart" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true"><polyline :points="cpuLine(240, 35)" /></svg>
+          <div class="sub">{{ t('monitor.cores', { n: s.cores }) }} · {{ t('monitor.loadAverage', { list: s.load.map((x) => x.toFixed(2)).join(' ') }) }}</div>
+        </section>
+        <section>
+          <div class="line"><span>{{ t('monitor.memory') }}</span><b>{{ pct(mem) }}</b></div>
+          <svg class="chart" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true"><polyline :points="memLine(240, 35)" /></svg>
+          <div class="sub">{{ ofTotal(s.memUsed, s.memTotal) }}<template v-if="s.swapTotal"> · {{ t('monitor.swap') }} {{ ofTotal(s.swapUsed, s.swapTotal) }}</template></div>
+        </section>
+        <section v-if="s.disks.length">
+          <div class="line"><span>{{ t('monitor.disks') }}</span></div>
+          <div v-for="d in s.disks" :key="d.mount" class="disk">
+            <div class="line"><span class="mount" :title="d.mount">{{ d.mount }}</span><b>{{ pct(diskPercent(d)) }}</b></div>
+            <span class="bar" :class="level(diskPercent(d))"><i :style="{ width: `${diskPercent(d)}%` }" /></span>
+            <div class="sub">{{ t('monitor.free', { size: formatSize(d.avail) }) }}</div>
+          </div>
+        </section>
+        <div class="sub">{{ uptime }}</div>
+      </div>
+    </Transition>
   </Teleport>
 </template>
 
@@ -110,6 +112,10 @@ polyline { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-linejoin
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); font-size: 13px;
 }
 .load-card:focus { outline: none; }
+/* It comes out of the button on its left and goes back there. */
+.load-card-enter-active { transform-origin: top left; transition: opacity .16s ease, transform .2s var(--ease-out); }
+.load-card-leave-active { transform-origin: top left; transition: opacity .14s ease, transform .14s ease; pointer-events: none; }
+.load-card-enter-from, .load-card-leave-to { opacity: 0; transform: translateX(-8px) scale(.97); }
 h3 { margin: 0; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .line { display: flex; justify-content: space-between; gap: 12px; }
 .chart { width: 100%; height: 36px; margin: 4px 0; border-bottom: 1px solid var(--line); }

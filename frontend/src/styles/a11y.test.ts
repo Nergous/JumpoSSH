@@ -12,10 +12,9 @@ const INTERACTIVE = ['button', 'a', 'input', 'select', 'textarea', 'label', 'sum
 const NAMED_ROLES = ['dialog', 'alertdialog', 'listbox', 'menu', 'tablist', 'radiogroup', 'combobox', 'slider', 'switch', 'progressbar', 'group', 'img', 'search', 'region']
 
 /** Clicks that the keyboard does in another way. */
-function clickIsExtra(el: ElementNode, p: Map<string, string>): boolean {
+function clickIsExtra(p: Map<string, string>): boolean {
   return p.get('role') === 'option' // the list or its search box has the focus and moves aria-activedescendant
     || p.get('@click') === 'onCrumbsClick' // the empty part of the path bar; the pencil button does the same
-    || el.tag === 'component' // a button whenever it can be clicked (ConnectionMap)
 }
 
 /** Name -> value of the attributes and bindings; the handlers as '@click'. The value of a binding is its code. */
@@ -75,7 +74,7 @@ function audit(source: string): string[] {
     if (el.tag === 'img' && !p.has('alt')) say('a picture without alt')
     if (el.tag === 'svg' && !hasName(p)) say('an svg that is neither named nor hidden')
     if (role && NAMED_ROLES.includes(role) && !hasName(p) && !inLabel && !(p.has('id') && labels.has(p.get('id')!))) say(`role ${role} without a name`)
-    if (p.has('@click') && /^[a-z]/.test(el.tag) && !INTERACTIVE.includes(el.tag) && !clickIsExtra(el, p) && !(p.has('role') && p.has('tabindex') && p.has('@keydown'))) say('a click that the keyboard cannot do')
+    if (p.has('@click') && /^[a-z]/.test(el.tag) && !INTERACTIVE.includes(el.tag) && !clickIsExtra(p) && !(p.has('role') && p.has('tabindex') && p.has('@keydown'))) say('a click that the keyboard cannot do')
     if (Number(p.get('tabindex')) > 0) say('a positive tabindex breaks the order of the focus')
   }
   return out

@@ -7,7 +7,6 @@ import { useContextMenu } from '../../composables/useContextMenu'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { useIdentity } from '../../composables/useIdentity'
 import { useNow } from '../../composables/useNow'
-import { useRoutes } from '../../composables/useRoutes'
 import { useSnippets } from '../../composables/useSnippets'
 import { useSplitPicker } from '../../composables/useSplitPicker'
 import { useTabDrag } from '../../composables/useTabDrag'
@@ -26,7 +25,7 @@ import TunnelsPopover from '../tunnels/TunnelsPopover.vue'
 import SplitPicker from './SplitPicker.vue'
 
 const { t } = useI18n()
-const emit = defineEmits<{ editTunnels: [serverId: string]; map: [] }>()
+const emit = defineEmits<{ editTunnels: [serverId: string] }>()
 const { tabs, active, activePane, activeKey, activate, split, toggleFiles } = useSessions()
 const { requestCloseTab } = useCloseConfirm()
 const { titleWith } = useHotkeyBindings()
@@ -40,7 +39,6 @@ const picker = useSplitPicker()
 const { pickerOpen: snippetsOpen, openPicker: openSnippets } = useSnippets()
 const broadcast = useBroadcast()
 const tunnels = useTunnels()
-const { traces } = useRoutes()
 const tunnelsOpen = ref(false)
 const routeOpen = ref(false)
 /** The tunnels of the focused server in one word; it colours the button. */
@@ -167,11 +165,8 @@ function tabLabel(tab: Tab): string {
             <i :style="overall === null ? undefined : { width: `${Math.round(overall * 100)}%` }" />
           </span>
         </button>
-        <TransfersPopover v-if="popover && transfers.entries.value.length" @close="popover = false" />
+        <Transition name="pop"><TransfersPopover v-if="popover && transfers.entries.value.length" @close="popover = false" /></Transition>
       </div>
-      <button v-if="traces.size" type="button" :title="titleWith(t('routes.map'), 'map.open')" :aria-label="t('routes.map')" @click="emit('map')">
-        <ToolIcon name="map" />
-      </button>
       <template v-if="active">
         <button
           type="button"
@@ -213,7 +208,7 @@ function tabLabel(tab: Tab): string {
           >
             <ToolIcon name="splitPick" />
           </button>
-          <SplitPicker v-if="picker.open.value !== null" :direction="picker.open.value" @close="picker.close()" />
+          <Transition name="pop"><SplitPicker v-if="picker.open.value !== null" :direction="picker.open.value" @close="picker.close()" /></Transition>
         </div>
         <div class="picker-wrap">
           <button
@@ -228,13 +223,13 @@ function tabLabel(tab: Tab): string {
           >
             <ToolIcon name="snippets" />
           </button>
-          <SnippetPicker v-if="snippetsOpen" />
+          <Transition name="pop"><SnippetPicker v-if="snippetsOpen" /></Transition>
         </div>
         <div v-if="activePane" class="picker-wrap">
           <button type="button" data-route-toggle :class="{ on: routeOpen }" :title="t('routes.button')" :aria-label="t('routes.button')" aria-haspopup="dialog" :aria-expanded="routeOpen" @click="routeOpen = !routeOpen">
             <ToolIcon name="route" />
           </button>
-          <RoutePopover v-if="routeOpen" :pane="activePane" @close="routeOpen = false" />
+          <Transition name="pop"><RoutePopover v-if="routeOpen" :pane="activePane" @close="routeOpen = false" /></Transition>
         </div>
         <div v-if="activePane" class="picker-wrap">
           <button
@@ -249,7 +244,7 @@ function tabLabel(tab: Tab): string {
           >
             <ToolIcon name="tunnel" />
           </button>
-          <TunnelsPopover v-if="tunnelsOpen" :server="activePane.server" :connected="tunnelsUsable" @close="tunnelsOpen = false" @edit="((tunnelsOpen = false), emit('editTunnels', activePane!.server.id))" />
+          <Transition name="pop"><TunnelsPopover v-if="tunnelsOpen" :server="activePane.server" :connected="tunnelsUsable" @close="tunnelsOpen = false" @edit="((tunnelsOpen = false), emit('editTunnels', activePane!.server.id))" /></Transition>
         </div>
         <button
           type="button"

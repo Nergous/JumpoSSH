@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // More line icons (the base set is in AppIcon.vue): layout, favourites and file-manager buttons.
-export type ToolIconName = 'star' | 'starFilled' | 'splitRight' | 'splitDown' | 'splitPick' | 'broadcast' | 'snippets' | 'tunnel' | 'route' | 'map' | 'files' | 'chevronDown' | 'chevronRight' | 'close' | 'download' | 'popOut' | 'popIn'
+export type ToolIconName = 'star' | 'starFilled' | 'splitRight' | 'splitDown' | 'splitPick' | 'broadcast' | 'snippets' | 'tunnel' | 'route' | 'files' | 'chevronDown' | 'chevronRight' | 'close' | 'download' | 'popOut' | 'popIn'
 
 defineProps<{ name: ToolIconName; size?: number }>()
 
@@ -11,7 +11,6 @@ const PATHS: Record<ToolIconName, string[]> = {
   splitDown: ['M3 4h18v16H3z', 'M3 12h18'],
   broadcast: ['M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z', 'M8.5 8.5a5 5 0 0 0 0 7', 'M15.5 8.5a5 5 0 0 1 0 7', 'M5.6 5.6a9 9 0 0 0 0 12.8', 'M18.4 5.6a9 9 0 0 1 0 12.8'],
   snippets: ['m4 7 5 5-5 5', 'M12 17h8', 'M13 7h7', 'M13 12h7'],
-  map: ['M4 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M20 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M20 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M20 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M6 12h12', 'M6 12c6 0 6-7 12-7', 'M6 12c6 0 6 7 12 7'],
   route: ['M5 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M19 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M7 19h9a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h9'],
   tunnel: ['M3 19v-6a9 9 0 0 1 18 0v6', 'M8 19v-6a4 4 0 0 1 8 0v6', 'M2 19h20'],
   splitPick: ['M3 4h18v16H3z', 'M11 4v16', 'M16 9.5v5', 'M13.5 12h5'],

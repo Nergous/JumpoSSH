@@ -51,7 +51,6 @@ and the application is a [Wails v3](https://v3.wails.io/) app (Go backend, Vue 3
 - **Tabs and split panes** (up to 4 panes per tab); tabs and panes can be restored after a restart.
 - **Your own look**: a picture behind the terminal, a gliding or glowing cursor and, on Windows 11, a see-through window, per color theme.
 - **Small extras**, all optional: sounds (off by default), confetti after a hard-won connection, a mini-game while reconnecting.
-- **Connections map**: every connection of all windows in one picture, with shared jump hosts and live traffic.
 - **Route view**: the jump hosts on the way to a server, the latency of each leg, and the hop where a connection failed.
 - **Server load** in the sidebar: CPU, memory, disks and uptime of connected Linux servers, read over the open connection.
 - **Port forwarding**: local, remote and SOCKS5 tunnels through the same jump hosts, started with the connection or by a switch.
@@ -190,7 +189,7 @@ shows the color of its server.
 **Route and latency** (the route button of the tab bar) draws the way of the focused pane: this computer, the jump hosts, the
 server. Latency is a round trip of the keepalive request over the connections that are already open, so nobody is logged in to;
 it is measured while the view is open. After a failed attempt the same picture shows which hop failed, and *Copy diagnostics*
-includes it as text. The **map** button (`Ctrl+Shift+M`) shows all connections together; a click on a server goes to its pane.
+includes it as text.
 
 **Terminal appearance** (**Settings → Terminal**). A picture behind the terminal with a blur and as much of the theme color over
 it as you want, and a cursor that glides, glows or leaves a trail; each color theme keeps its own. On Windows 11 (22H2 or later)
@@ -282,7 +281,6 @@ reset, and all can be reset to the defaults). Defaults:
 | Ctrl+Shift+F | Show or hide the file manager |
 | Ctrl+Shift+D | File manager: follow the terminal directory |
 | Ctrl+Shift+X | Snippets: saved commands |
-| Ctrl+Shift+M | Map of the connections |
 | Ctrl+Shift+S | Search in the terminal |
 | Ctrl+, | Open settings |
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste in the terminal |

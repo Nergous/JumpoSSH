@@ -109,10 +109,14 @@ describe('ServerLoad', () => {
     const card = document.querySelector<HTMLElement>('.load-card')!
     expect(card.textContent).toContain('3 GB of 4 GB')
     expect(card.textContent).toContain('Up 1 d 2 h')
+    expect(card.classList).toContain('load-card-enter-active')
+    await vi.advanceTimersByTimeAsync(300)
     card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await nextTick()
-    expect(document.querySelector('.load-card')).toBeNull()
     expect(document.activeElement).toBe(button)
+    expect(card.classList).toContain('load-card-leave-active') // it eases out, then it is gone
+    await vi.advanceTimersByTimeAsync(300)
+    expect(document.querySelector('.load-card')).toBeNull()
     app.unmount()
     host.remove()
   })

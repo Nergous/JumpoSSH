@@ -25,6 +25,9 @@ li.server, .quick-avatar, .chip, .star, .tag, .item, .row, .topic, .crumb, .mi, 
 @keyframes rise-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes tab-in { from { opacity: 0; transform: translateX(-8px) scale(.94); } }
 .pop-in { animation: pop-in .14s var(--ease-out); transform-origin: top left; }
+/* A popover that comes with pop-in leaves the same way: <Transition name="pop"> around it. */
+.pop-leave-active { animation: none !important; transition: opacity .14s ease, transform .14s ease; pointer-events: none; }
+.pop-leave-to { opacity: 0; transform: translateY(-4px) scale(.97); }
 
 /* Buttons shared by dialogs */
 .btn {
