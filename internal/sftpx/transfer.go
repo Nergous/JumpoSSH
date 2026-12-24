@@ -64,8 +64,9 @@ func runInterruptible(ctx context.Context, fn func() error, interrupt func()) (<
 	res := make(chan error, 1)
 	fin := make(chan struct{})
 	go func() {
-		res <- fn()
-		close(fin)
+		err := fn()
+		close(fin) // before the result: who has the result may rely on fin
+		res <- err
 	}()
 	select {
 	case err := <-res:

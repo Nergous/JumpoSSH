@@ -750,6 +750,21 @@ func TestUploadErrors(t *testing.T) {
 	}
 }
 
+// A copy whose result was delivered counts as finished: otherwise the cleanup of a failed
+// transfer moves to the background and the .part file outlives the call.
+func TestRunInterruptibleIsFinishedWithItsResult(t *testing.T) {
+	want := errors.New("copy failed")
+	for i := range 20000 {
+		fin, err := runInterruptible(context.Background(), func() error { return want }, func() {})
+		if err != want {
+			t.Fatalf("err = %v, want %v", err, want)
+		}
+		if !isClosed(fin) {
+			t.Fatalf("run %d: the result arrived before the copy was marked as finished", i)
+		}
+	}
+}
+
 func TestDownloadErrors(t *testing.T) {
 	c := newTestClient(t)
 	remoteRoot, back := t.TempDir(), t.TempDir()
