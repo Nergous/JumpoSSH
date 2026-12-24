@@ -8,6 +8,8 @@ import (
 const (
 	EN = "en"
 	RU = "ru"
+	DE = "de"
+	ES = "es"
 )
 
 var current atomic.Value // string
@@ -63,7 +65,7 @@ func Register(lang string, msgs map[string]string) {
 }
 
 // Languages lists the language codes that have a catalogue.
-func Languages() []string { return []string{EN, RU} }
+func Languages() []string { return []string{EN, RU, DE, ES} }
 
 // Messages returns a copy of the catalogue of lang as it is now (what the linked packages registered).
 func Messages(lang string) map[string]string {
@@ -79,7 +81,7 @@ func Duplicates() []string { return append([]string(nil), duplicates...) }
 
 // The catalogues are filled by Register during package initialisation and only read afterwards.
 var (
-	catalogues = map[string]map[string]string{EN: {}, RU: {}}
+	catalogues = map[string]map[string]string{EN: {}, RU: {}, DE: {}, ES: {}}
 	duplicates []string
 )
 

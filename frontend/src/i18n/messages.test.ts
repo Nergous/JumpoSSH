@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from './messages'
+import { messages } from './locales'
 import { LANGS } from './schema'
 
-// One check for every group of texts in messages/: nothing here names a group, so a new one is covered
-// without a test of its own. The compiler already refuses different keys (see schema.ts); this also
+// One check for every language in locales/: a new language is covered without a test of its own. The compiler already refuses different keys (see schema.ts); this also
 // catches what types cannot see: the {parameters}, vue-i18n syntax characters and empty texts.
 
 function flatten(obj: object, prefix = ''): Record<string, string> {
@@ -42,7 +41,6 @@ describe.each(LANGS)('messages: %s', (lang) => {
 
 describe('messages', () => {
   it('cover every part of the interface', () => {
-    // A group that is not mounted in messages/index.ts would leave its keys on screen as raw text.
     expect(Object.keys(english).length).toBeGreaterThan(500)
     for (const key of ['sidebar.title', 'editor.title', 'sftp.title', 'termx.search.label', 'extra.quick.recent', 'keys.title', 'help.title']) {
       expect(english[key], key).toBeTruthy()

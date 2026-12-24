@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { failureFrom, isFailureKind, retryableFailure } from './failureModel'
-import { messages } from '../i18n/messages'
+import { messages } from '../i18n/locales'
 
 describe('retryableFailure', () => {
   it('retries only network trouble, timeouts and failures without a reason', () => {

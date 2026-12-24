@@ -46,5 +46,5 @@ dd { margin: 0; min-width: 0; overflow-wrap: anywhere; user-select: text; }
 .muted { color: var(--muted); }
 .file { margin: 10px 0 0; font-size: 12px; overflow-wrap: anywhere; }
 .spacer { flex: 1; }
-.btn.danger { background: var(--err); border-color: var(--err); color: #fff; }
+.btn.danger { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
 </style>

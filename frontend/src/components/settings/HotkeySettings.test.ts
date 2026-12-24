@@ -3,7 +3,7 @@ import { createApp, nextTick, type App } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { reloadHotkeys, useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { HOTKEYS_KEY } from '../../models/hotkeyConfig'
-import { messages } from '../../i18n/messages'
+import { messages } from '../../i18n/locales'
 import { HOTKEYS } from '../../models/hotkeys'
 import HotkeySettings from './HotkeySettings.vue'
 

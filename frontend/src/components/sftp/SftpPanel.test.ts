@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref, type App } from 'vue'
 import { createI18n } from 'vue-i18n'
-import { sftp } from '../../i18n/messages/sftp'
+import { messages } from '../../i18n/locales'
 import type { SftpEntry } from '../../types'
 
 const mocks = vi.hoisted(() => ({
@@ -35,7 +35,7 @@ import { useSftpFollow } from '../../composables/sftp/follow'
 import { SHELL_SNIPPETS } from '../../models/shellIntegration'
 import SftpPanel from './SftpPanel.vue'
 
-const enSftp = sftp.en
+const enSftp = messages.en.sftp
 
 const entry = (name: string, extra: Partial<SftpEntry> = {}): SftpEntry => ({
   name,

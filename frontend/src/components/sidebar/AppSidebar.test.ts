@@ -34,7 +34,7 @@ vi.mock('../../composables/useSessions', () => ({
 import { useContextMenu } from '../../composables/useContextMenu'
 import { useServers } from '../../composables/useServers'
 import { i18n } from '../../i18n'
-import { messages } from '../../i18n/messages'
+import { messages } from '../../i18n/locales'
 import AppSidebar from './AppSidebar.vue'
 
 const en = messages.en

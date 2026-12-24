@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, nextTick, ref, type App } from 'vue'
 import { i18n } from '../../i18n'
-import { messages } from '../../i18n/messages'
+import { messages } from '../../i18n/locales'
 import { HOST_COLORS } from '../../models/hostColors'
 import ColorSwatches from './ColorSwatches.vue'
 

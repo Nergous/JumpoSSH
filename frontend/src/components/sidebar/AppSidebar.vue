@@ -7,6 +7,7 @@ import { api } from '../../api'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { useListReload } from '../../composables/useListReload'
 import { useMonitor } from '../../composables/useMonitor'
+import { useRovingRows } from '../../composables/useRovingRows'
 import { useQuickConnect } from '../../composables/useQuickConnect'
 import { useServerDrag } from '../../composables/useServerDrag'
 import { useServerMenu } from '../../composables/useServerMenu'
@@ -35,6 +36,8 @@ const { info, open: openUpdate } = useUpdates()
 const { spec, showRow, connectTo } = useQuickConnect()
 const { reloading, reload } = useListReload()
 const { loadOf } = useMonitor()
+const list = ref<HTMLElement>()
+useRovingRows(list, '.server')
 const { openServerMenu, openTagMenu, openAddMenu } = useServerMenu({ edit: () => emit('edit'), add: (what) => emit('add', what) })
 
 const serverDrag = useServerDrag()
@@ -121,7 +124,7 @@ function openFolder() {
       </button>
     </div>
     <div v-if="error" class="error" role="alert">{{ error }}</div>
-    <div class="list" data-row-list>
+    <div ref="list" class="list" data-row-list>
       <SidebarQuickConnect />
       <p v-if="servers.length === 0 && !error" class="empty">{{ t('sidebar.emptyList') }}</p>
       <p v-else-if="sections.length === 0 && !error && !showRow" class="empty">{{ t('sidebar.noMatches') }}</p>

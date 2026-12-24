@@ -19,7 +19,7 @@ vi.mock('../../composables/useServers', () => ({
 }))
 
 import { i18n } from '../../i18n'
-import { messages } from '../../i18n/messages'
+import { messages } from '../../i18n/locales'
 import SplitPicker from './SplitPicker.vue'
 
 const en = messages.en

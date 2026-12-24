@@ -172,7 +172,7 @@ function onTabKey(e: KeyboardEvent, i: number) {
 
     <template #footer>
       <template v-if="confirmDiscard">
-        <span class="error discard" role="alertdialog">{{ t('editor.discard.text') }}</span>
+        <span class="error discard" role="alert">{{ t('editor.discard.text') }}</span>
         <button type="button" class="btn" @click="confirmDiscard = false">{{ t('editor.discard.keep') }}</button>
         <button type="button" class="btn danger" @click="emit('close')">{{ t('editor.discard.confirm') }}</button>
       </template>
@@ -214,6 +214,6 @@ function onTabKey(e: KeyboardEvent, i: number) {
 .error { flex: 1; min-width: 0; color: var(--err); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .error.discard { color: var(--text); font-size: 13px; }
 .note { max-width: 40%; margin-right: 8px; color: var(--muted); font-size: 11px; }
-.btn.danger { background: var(--err); border-color: var(--err); color: #fff; }
+.btn.danger { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
 .btn:disabled { opacity: .6; cursor: default; }
 </style>

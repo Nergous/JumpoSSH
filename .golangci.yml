@@ -21,6 +21,9 @@ linters:
       # failed write only fails the test (or the tool) a moment later anyway.
       - linters: [errcheck]
         path: '(_test\.go$|^tools/)'
+      # Translations: the spell checker knows English only.
+      - linters: [misspell]
+        path: 'internal[/\\]i18n[/\\]lang_\w+\.go$'
 formatters:
   enable:
     - gofmt

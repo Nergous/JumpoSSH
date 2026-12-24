@@ -39,5 +39,5 @@ p { margin: 4px 0 8px; color: var(--muted); overflow-wrap: anywhere; }
 .warn { padding: 8px 10px; background: var(--err-bg); border-radius: var(--r-sm); color: var(--err-fg); font-size: 13px; }
 .warn .prod-chip { margin-right: 6px; box-shadow: inset 0 0 0 1px currentColor; color: inherit; }
 .check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
-.btn.danger { background: var(--err); border-color: var(--err); color: #fff; }
+.btn.danger { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
 </style>

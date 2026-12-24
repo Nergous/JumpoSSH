@@ -52,7 +52,7 @@ function toggle() {
     </div>
     <div class="controls">
       <button type="button" :title="t('titlebar.minimize')" :aria-label="t('titlebar.minimize')" @click="windowControls.minimise()">
-        <svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 5h10" /></svg>
+        <svg aria-hidden="true" viewBox="0 0 10 10" width="10" height="10"><path d="M0 5h10" /></svg>
       </button>
       <button
         type="button"
@@ -60,13 +60,13 @@ function toggle() {
         :aria-label="maximised ? t('titlebar.restore') : t('titlebar.maximize')"
         @click="toggle"
       >
-        <svg v-if="!maximised" viewBox="0 0 10 10" width="10" height="10"><rect x=".5" y=".5" width="9" height="9" /></svg>
-        <svg v-else viewBox="0 0 10 10" width="10" height="10">
+        <svg aria-hidden="true" v-if="!maximised" viewBox="0 0 10 10" width="10" height="10"><rect x=".5" y=".5" width="9" height="9" /></svg>
+        <svg aria-hidden="true" v-else viewBox="0 0 10 10" width="10" height="10">
           <path d="M2.5 2.5V.5h7v7h-2" /><rect x=".5" y="2.5" width="7" height="7" />
         </svg>
       </button>
       <button type="button" class="close" :title="t('titlebar.close')" :aria-label="t('titlebar.close')" @click="close">
-        <svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 0l10 10M10 0L0 10" /></svg>
+        <svg aria-hidden="true" viewBox="0 0 10 10" width="10" height="10"><path d="M0 0l10 10M10 0L0 10" /></svg>
       </button>
     </div>
   </div>

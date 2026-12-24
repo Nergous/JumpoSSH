@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../i18n/messages'
+import { messages } from '../i18n/locales'
 import { LANGS } from '../i18n/schema'
 import type { ServerView } from '../types'
 import { HOST_COLORS, distinctColors, hostColorVar, identityOf, isHostColor, stripeBackground } from './hostColors'

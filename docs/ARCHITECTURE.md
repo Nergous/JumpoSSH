@@ -62,7 +62,7 @@ All application code is under `internal/`. Each package has a `doc.go` that says
 | `sshconfig` | Import of `~/.ssh/config` |
 | `config` | The text list files of the first versions, and the validation of a host, login and port |
 | `updater` | Self-update: manifest, signature, download, replacing the executable |
-| `i18n` | Lookup of the texts made in Go; the texts are in the `messages.go` of each package |
+| `i18n` | Lookup of the texts made in Go. English and Russian are in the `messages.go` of each package, the other languages in `lang_<language>.go` here |
 | `sshtest` | An SSH server for tests (and for `tools/testsshd`); the program does not link it |
 
 The dependencies between them (a test keeps this list equal to the imports in the code):
@@ -153,7 +153,7 @@ builds a bundle from `~/.ssh/config`.
 | `models/` | Pure logic and data shapes: no shared state, no bridge to Go. This is where most unit tests are | `types.ts`, `lib`, other models (from anywhere else: types only) |
 | `terminal/` | The xterm.js setup, links, the input queue | `models`, `lib`, the settings and hotkey composables |
 | `lib/` | The bridge to the framework (`shell.ts`), storage, clipboard, small helpers | nothing of the above |
-| `i18n/` | The texts: `messages/` (one file per part of the interface, every language side by side) and `help/` | `models` (the shape of the help) |
+| `i18n/` | The texts: `locales/` (one file per language, English is the schema) and `help/` | `models` (the shape of the help) |
 | `api.ts`, `types.ts` | The typed bridge to Go and the shapes that cross it | `lib/shell.ts` |
 
 A component draws and routes input; when it starts to hold logic, the logic moves to a composable or a model. A large
@@ -173,7 +173,7 @@ Tests sit next to the code (`*.test.ts`) and mock `api.ts`; nothing in the tests
    `types.ts`. The contract test tells what is missing.
 4. **The interface**: a folder in `components/`, a composable of its own (not more code in `useSessions.ts` or
    `useServers.ts`), pure parts in `models/`.
-5. **Texts**: Go texts in the `messages.go` of the package, interface texts in a file in `i18n/messages/`.
+5. **Texts**: Go texts in the `messages.go` of the package and the `internal/i18n/lang_*.go`, interface texts in every file of `i18n/locales/` (see [TRANSLATING.md](TRANSLATING.md)).
 6. **Saved data** belongs to `catalog` (it is included in import and export there) unless it has nothing to do with
    the server list. Secrets go to `secrets`, never into a file next to the list.
 7. **Docs**: README (both languages), the built-in help, the changelog.
@@ -190,6 +190,7 @@ only steps 4, 5 and 7, plus step 6 if something is saved.
 | The package list above matches the imports | `internal/app/architecture_test.go` |
 | Go texts: one place per key, the same keys and verbs in every language, none unused | `internal/app/messages_test.go` |
 | Interface texts: the same keys in every language | the compiler (`i18n/schema.ts`) and `i18n/messages.test.ts` |
+| Names, labels and keyboard access in every component, contrast in every theme | `styles/a11y.test.ts` |
 | The whole path from the API to an SSH server: chains, reconnect, host keys, passwords | `internal/app/e2e_test.go` with `internal/sshtest` |
 | The `ssh_config` import ends and produces only what the list accepts | `internal/sshconfig/fuzz_test.go` |
 | Tests use temporary folders and an in-memory credential store | `JUMPOSSH_DIR`, `JUMPOSSH_NO_KEYRING=1`, `JUMPOSSH_KNOWN_HOSTS` |

@@ -209,6 +209,6 @@ h4 { margin: 4px 0 0; font-size: 13px; font-weight: 600; }
 .warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--err); border-radius: var(--r-sm); font-size: 12px; }
 .warn-actions { display: flex; flex: none; gap: 8px; }
 .warn .btn { padding: 5px 12px; font-size: 12px; }
-.btn.danger { background: var(--err); border-color: var(--err); color: #fff; }
+.btn.danger { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
 .default { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 </style>

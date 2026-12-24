@@ -57,5 +57,5 @@ onMounted(() => cancelButton.value?.focus())
 .dialog-text p.strong { color: var(--text); }
 .names { max-height: 120px; margin: 0; padding: 6px 10px 6px 24px; overflow-y: auto; background: var(--input-bg); border: 1px solid var(--line); border-radius: var(--r-sm); font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
 .names .more { color: var(--muted); list-style: none; margin-left: -14px; font-family: inherit; }
-.btn.destructive { background: var(--err); border-color: var(--err); color: #fff; }
+.btn.destructive { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
 </style>

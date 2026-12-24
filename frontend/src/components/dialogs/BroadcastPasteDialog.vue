@@ -35,5 +35,5 @@ onMounted(() => cancelButton.value?.focus())
 <style scoped>
 .text { margin: 4px 0 10px; color: var(--muted); }
 .preview { max-height: 220px; margin: 0; padding: 8px 10px; overflow: auto; background: var(--term-bg); border: 1px solid var(--line); border-radius: var(--r-md); color: var(--text); font-family: var(--mono, monospace); font-size: 12px; white-space: pre; }
-.btn.destructive { background: var(--err); border-color: var(--err); color: #fff; }
+.btn.destructive { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
 </style>

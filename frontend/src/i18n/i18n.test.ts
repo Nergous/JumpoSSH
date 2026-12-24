@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { detectLanguage, i18n, LANG_KEY, LANGUAGES } from './index'
 import { LANGS } from './schema'
 
@@ -18,7 +18,11 @@ describe('translation', () => {
 })
 
 describe('detectLanguage', () => {
-  afterEach(() => localStorage.clear())
+  afterEach(() => {
+    localStorage.clear()
+    vi.restoreAllMocks()
+  })
+  const system = (...languages: string[]) => vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages)
 
   it('prefers the saved language', () => {
     localStorage.setItem(LANG_KEY, 'ru')
@@ -26,8 +30,17 @@ describe('detectLanguage', () => {
   })
 
   it('ignores an unknown saved value', () => {
-    localStorage.setItem(LANG_KEY, 'de')
-    expect(['ru', 'en']).toContain(detectLanguage())
+    localStorage.setItem(LANG_KEY, 'xx')
+    expect(LANGS).toContain(detectLanguage())
+  })
+
+  it('takes the first language of the system that has texts', () => {
+    system('fr-FR', 'es-MX', 'ru')
+    expect(detectLanguage()).toBe('es')
+    system('DE')
+    expect(detectLanguage()).toBe('de')
+    system('fr', 'ja-JP')
+    expect(detectLanguage()).toBe('en')
   })
 })
 

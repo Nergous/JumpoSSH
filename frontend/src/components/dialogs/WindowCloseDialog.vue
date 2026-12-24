@@ -26,5 +26,5 @@ onMounted(() => backButton.value?.focus())
 
 <style scoped>
 p { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; }
-.btn.danger { background: var(--err); border-color: var(--err); color: #fff; }
+.btn.danger { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
 </style>

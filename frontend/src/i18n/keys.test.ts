@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HOTKEYS } from '../models/hotkeys'
-import { keys } from './messages/keys'
+import { messages } from './locales'
 
 function flatten(obj: object, prefix = ''): Record<string, string> {
   const out: Record<string, string> = {}
@@ -14,8 +14,8 @@ function flatten(obj: object, prefix = ''): Record<string, string> {
 
 // The keys and parameters of every language are compared in messages.test.ts.
 describe('hotkey messages', () => {
-  const en = flatten(keys.en)
-  const ru = flatten(keys.ru)
+  const en = flatten(messages.en.keys)
+  const ru = flatten(messages.ru.keys)
 
   it('describe every registered action', () => {
     for (const def of HOTKEYS) {

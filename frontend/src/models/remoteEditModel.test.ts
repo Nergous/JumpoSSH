@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../i18n/messages'
+import { messages } from '../i18n/locales'
 import { editToast } from './remoteEditModel'
 import type { SftpEditEvent } from '../types'
 

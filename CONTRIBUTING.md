@@ -75,11 +75,15 @@ to the test server.
 
 ## Translations
 
-Frontend texts live in `frontend/src/i18n/messages`: one file per part of the interface, with every language side by
-side (`defineMessages`). English is the schema: a key that another language lacks or adds does not compile, and
-`messages.test.ts` checks every file, so a new file needs no test of its own, only a line in `messages/index.ts`. Texts produced by Go live in the `messages.go`
-file of the package that uses them, each key in one place (`internal/i18n` is only the lookup; a test in
-`internal/app` checks the whole set). To add a language, follow the "Languages" section of the README.
+[docs/TRANSLATING.md](docs/TRANSLATING.md) says where the texts are, what the rules are and how to add a language. A
+change that adds a text adds it to every language; the compiler and the tests name the languages that lack it. If you do
+not speak one of them, make your best attempt and say so in the pull request.
+
+## Accessibility
+
+`frontend/src/styles/a11y.test.ts` reads every component: buttons, fields and dialogs need a name, a click needs a way
+to do it from the keyboard. It also checks the contrast of every theme (at least 4.5 to 1 for text). Animations must
+respect `prefers-reduced-motion`.
 
 ## Commits and pull requests
 

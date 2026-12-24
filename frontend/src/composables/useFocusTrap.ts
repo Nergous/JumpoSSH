@@ -9,9 +9,9 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',')
 
-/** Focusable, visible descendants of `root` in tab order (document order; positive tabindex is not used here). */
+/** What Tab reaches inside `root`, in document order (positive tabindex is not used here). A button with tabindex -1, such as a tab that is not selected, is not a stop. */
 export function focusableIn(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.hidden && el.closest('[inert]') === null)
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.tabIndex >= 0 && !el.hidden && el.closest('[inert]') === null)
 }
 
 /** Where Tab goes from `current` inside `list`: wraps around at both ends, enters the list when outside. */

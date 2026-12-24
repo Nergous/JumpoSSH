@@ -4,14 +4,15 @@ import { createI18n } from 'vue-i18n'
 import { reloadHotkeys, useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { HELP_SECTION_IDS } from '../../models/helpModel'
 import { helpDocs } from '../../i18n/help'
-import { messages } from '../../i18n/messages'
+import { messages } from '../../i18n/locales'
+import type { Lang } from '../../i18n/schema'
 import { HOTKEYS, parseCombo } from '../../models/hotkeys'
 import HelpDialog from './HelpDialog.vue'
 
 let app: App | null = null
 let host: HTMLElement
 
-function mount(locale: 'en' | 'ru' = 'en', onClose = () => {}) {
+function mount(locale: Lang = 'en', onClose = () => {}) {
   const i18n = createI18n({ legacy: false, locale, fallbackLocale: 'en', messages })
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -53,7 +54,16 @@ describe('HelpDialog', () => {
   it('shows the Russian documentation when the language is Russian', async () => {
     mount('ru')
     await flush()
-    expect(tabs().map((t) => t.textContent!.trim())).toEqual(helpDocs.ru.map((s) => s.title))
+    expect(tabs().map((t) => t.textContent!.trim())).toEqual(helpDocs.ru!.map((s) => s.title))
+  })
+
+  it('shows the English documentation, and says so, when a language has none', async () => {
+    mount('de')
+    await flush()
+    expect(helpDocs.de).toBeUndefined()
+    expect(tabs().map((t) => t.textContent!.trim())).toEqual(helpDocs.en.map((s) => s.title))
+    expect(host.querySelector('.untranslated')!.textContent).toBe(messages.de.help.untranslated)
+    expect(host.querySelector('.help')!.getAttribute('lang')).toBe('en')
   })
 
   it('renders every section with a body, in both languages, without raw markup', async () => {

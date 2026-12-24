@@ -67,7 +67,7 @@ h3 { margin: 14px 0 6px; font-size: 13px; }
 .warn { margin: 14px 0 0; padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--warn); border-radius: var(--r-sm); font-size: 13px; }
 .warn.armed { background: var(--err-bg); border-color: var(--err); color: var(--err-fg); }
 .note { margin: 14px 0 0; padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--muted); font-size: 13px; }
-.btn.armed { background: var(--err); border-color: var(--err); color: #fff; }
+.btn.armed { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
 .status { margin-top: 14px; font-size: 13px; }
 progress { width: 100%; height: 10px; margin-top: 6px; }
 .error { color: var(--err); }

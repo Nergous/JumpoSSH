@@ -16,6 +16,8 @@ const { rows } = useHotkeyBindings()
 
 const sections = computed(() => helpDocs[locale.value as Lang] ?? helpDocs[DEFAULT_LANG])
 
+const translated = computed(() => helpDocs[locale.value as Lang] !== undefined)
+
 const currentId = ref(helpDocs[DEFAULT_LANG][0]!.id)
 const section = computed(() => sections.value.find((s) => s.id === currentId.value) ?? sections.value[0]!)
 const page = ref<HTMLElement>()
@@ -59,9 +61,10 @@ function onType(e: KeyboardEvent) {
 
 <template>
   <ModalPanel :title="t('help.title')" width="min(1020px, 96vw)" name="help" @close="emit('close')">
-    <div class="help" @keydown="onType">
+    <p v-if="!translated" class="untranslated">{{ t('help.untranslated') }}</p>
+    <div class="help" :lang="translated ? undefined : DEFAULT_LANG" @keydown="onType">
       <nav class="nav" :aria-label="t('help.contents')">
-        <div ref="nav" role="tablist" aria-orientation="vertical" @keydown="onNavKey">
+        <div ref="nav" role="tablist" aria-orientation="vertical" :aria-label="t('help.contents')" @keydown="onNavKey">
           <button
             v-for="s in sections"
             :id="`help-tab-${s.id}`"
@@ -131,6 +134,7 @@ function onType(e: KeyboardEvent) {
 
 <style scoped>
 .found { margin-bottom: 16px; }
+.untranslated { margin: 6px 0; color: var(--muted); font-size: 12px; }
 .help { display: flex; gap: 16px; height: var(--modal-h, min(66vh, 640px)); margin-top: 6px; }
 .nav { flex: none; width: 220px; overflow-y: auto; padding-right: 4px; border-right: 1px solid var(--line); }
 .topic { display: block; width: 100%; padding: 7px 10px; background: none; border: none; border-radius: var(--r-sm); color: var(--muted); font-size: 13px; text-align: left; }
