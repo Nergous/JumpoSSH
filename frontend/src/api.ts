@@ -12,6 +12,7 @@ import type {
   SftpEditEvent,
   SftpEntry,
   SftpInfo,
+  Snippet,
   TermDataEvent,
   TermStateEvent,
   TransferEvent,
@@ -63,6 +64,9 @@ interface AppBinding {
   SftpCancel(id: string): Promise<void>
   SftpEdit(sid: string, remote: string): Promise<string>
   SftpEditStop(id: string): Promise<void>
+  Snippets(): Promise<Snippet[]>
+  SaveSnippet(snippet: Snippet): Promise<Snippet>
+  DeleteSnippet(id: string): Promise<void>
   CheckUpdate(): Promise<UpdateInfo>
   InstallUpdate(force: boolean): Promise<void>
   HoldSessions(sids: string[]): Promise<void>
@@ -136,6 +140,10 @@ export const api = {
   /** Downloads a remote file, opens it in the system editor and uploads every save; returns the watch id. */
   sftpEdit: (sid: string, remote: string) => binding().SftpEdit(sid, remote),
   sftpEditStop: (id: string) => binding().SftpEditStop(id),
+  snippets: () => binding().Snippets(),
+  /** Adds (empty id) or replaces a snippet; returns it as stored. */
+  saveSnippet: (snippet: Snippet) => binding().SaveSnippet(snippet),
+  deleteSnippet: (id: string) => binding().DeleteSnippet(id),
   checkUpdate: () => binding().CheckUpdate(),
   /** `force`: install even though connections are open (they are closed by the restart). */
   installUpdate: (force = false) => binding().InstallUpdate(force),

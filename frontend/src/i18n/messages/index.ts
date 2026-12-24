@@ -9,6 +9,7 @@ import { help } from './help'
 import { identity } from './identity'
 import { keys } from './keys'
 import { sftp } from './sftp'
+import { snippets } from './snippets'
 import { split } from './split'
 import { term } from './term'
 
@@ -23,6 +24,7 @@ function build(lang: Lang) {
     help: help[lang],
     identity: identity[lang],
     broadcast: broadcast[lang],
+    snippets: snippets[lang],
     split: split[lang],
   }
 }

@@ -215,6 +215,23 @@ export const enHelpDoc: HelpSection[] = [
           'Drag a tab away from the tab bar (below it, or out of the window) and let go to open it in a **new window** there; let go over another JumpoSSH window to move it into that window. The first button on the right of the tab bar does the same for the current tab. The connections keep running and the terminal keeps its text. The window has its own tab; its first button sends the tab back to the main window. Closing a window that still has connections asks whether to send them back or close them. Tabs in other windows are not restored after a restart.',
         ],
       },
+      { type: 'h', text: 'Snippets: saved commands' },
+      {
+        type: 'p',
+        text: 'The snippets button in the tab bar (or %snippets.open%) lists your saved commands. Type to search, then press Enter to send one to the focused pane, or Ctrl+Enter to choose the panes first. In a split tab a right click on the header of a pane offers them too. **Manage** opens the library, where you add, change and delete them.',
+      },
+      {
+        type: 'ul',
+        items: [
+          'A snippet either **runs** (Enter is pressed after the text) or is only **pasted** so that you can check it.',
+          'A name in double braces is a **variable**: its value is asked for before sending. The host, the user and the date are filled in by the program; the form of a snippet shows how they are written.',
+          'Offer a snippet everywhere or only for some **servers and groups**, and give it **tags** to find it by.',
+          'You are asked first, with the exact text shown, when a value is missing, the command looks destructive, the server is a **production server**, several panes would get it, or the snippet is set to always ask. Recognizing destructive commands is a hint, not a protection.',
+          'In that question you can send to all connected panes of the window or to those of one group.',
+          'Do not write **passwords** into a snippet: the library is not encrypted. Use a variable with a name such as password or token: it is typed hidden, asked for every time and never saved.',
+          'Snippets are part of export and import.',
+        ],
+      },
       { type: 'h', text: 'Broadcast input' },
       {
         type: 'p',

@@ -6,7 +6,9 @@ import { useCloseConfirm } from '../../composables/useCloseConfirm'
 import { useDockWidth } from '../../composables/useDockWidth'
 import { useIdentity } from '../../composables/useIdentity'
 import { openInTerminal } from '../../composables/useOpenInTerminal'
+import { useContextMenu } from '../../composables/useContextMenu'
 import { useServerDrag } from '../../composables/useServerDrag'
+import { useSnippets } from '../../composables/useSnippets'
 import { connectedSid, useSessions, type Pane, type Tab } from '../../composables/useSessions'
 import PaneStatus from './PaneStatus.vue'
 import SftpPanel from '../sftp/SftpPanel.vue'
@@ -21,6 +23,19 @@ const dock = useDockWidth()
 const { identity, colorOf, tint } = useIdentity()
 const { drag } = useServerDrag()
 const broadcast = useBroadcast()
+const menu = useContextMenu()
+const snippets = useSnippets()
+
+/** Right click on the header of a pane: its first snippets, and the way to all of them. */
+const MENU_SNIPPETS = 8
+async function openPaneMenu(e: MouseEvent, pane: Pane) {
+  focusPane(props.tab, pane)
+  await snippets.load()
+  menu.open(e.clientX, e.clientY, [
+    ...snippets.offered('').slice(0, MENU_SNIPPETS).map((s) => ({ id: `snippet-${s.id}`, label: s.name, run: () => snippets.start(s) })),
+    { id: 'snippets-all', label: t('snippets.all'), run: snippets.openPicker },
+  ], t('snippets.title'))
+}
 
 const broadcasting = computed(() => broadcast.isOn(props.tab))
 const receiving = computed(() => broadcast.receivers(props.tab).length)
@@ -60,7 +75,7 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
         @focusin="focusPane(tab, pane)"
       >
         <div v-if="colorOf(pane.server)" class="stripe" aria-hidden="true" />
-        <header v-if="multi">
+        <header v-if="multi" @contextmenu.prevent="openPaneMenu($event, pane)">
           <span class="dot" :class="pane.status" />
           <span v-if="colorOf(pane.server)" class="hc" aria-hidden="true" />
           <span class="name">{{ pane.server.name }}</span>

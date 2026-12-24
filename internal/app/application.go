@@ -10,6 +10,7 @@ import (
 
 	"jumpossh/internal/app/desktop"
 	"jumpossh/internal/app/sftpapi"
+	"jumpossh/internal/app/snippetapi"
 	"jumpossh/internal/app/updateapi"
 	"jumpossh/internal/app/windowapi"
 	"jumpossh/internal/catalog"
@@ -35,9 +36,10 @@ var updatePublicKey = ""
 // The API services whose exported methods App gets by embedding. The aliases give the embedded fields
 // distinct (and unexported) names.
 type (
-	sftpAPI   = sftpapi.Service
-	updateAPI = updateapi.Service
-	windowAPI = windowapi.Service
+	sftpAPI    = sftpapi.Service
+	snippetAPI = snippetapi.Service
+	updateAPI  = updateapi.Service
+	windowAPI  = windowapi.Service
 )
 
 // App is bound to the frontend: every exported method, its own and those of the embedded API services,
@@ -46,11 +48,12 @@ type (
 // (file transfers) and updater.
 //
 // The saved list, the sessions and the program's life cycle are served by this package. An area with few
-// ties to them is a package of its own under internal/app (sftpapi, updateapi, windowapi): a Service whose
+// ties to them is a package of its own under internal/app (sftpapi, snippetapi, updateapi, windowapi): a Service whose
 // exported methods are exactly its part of the API, built in newApp and embedded here. New areas (tunnels,
-// snippets, monitoring) are added the same way instead of growing this package.
+// monitoring) are added the same way instead of growing this package.
 type App struct {
 	*sftpAPI
+	*snippetAPI
 	*updateAPI
 	*windowAPI
 
@@ -98,6 +101,7 @@ func newApp(dir string, store secrets.Store) *App {
 		return ""
 	}
 	a.sftpAPI = sftpapi.New(a.ui, &a.sf)
+	a.snippetAPI = snippetapi.New(a.cat)
 	a.windowAPI = windowapi.New(a.ui, a.mgr, &a.forceQuit)
 	a.updateAPI = updateapi.New(a.ui, updateapi.Options{
 		Version:   version,

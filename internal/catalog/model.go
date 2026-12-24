@@ -119,6 +119,8 @@ type Config struct {
 	Routes   []Route  `json:"routes"`
 	Groups   []Group  `json:"groups"`
 	Servers  []Server `json:"servers"`
+	// Snippets are the saved commands (snippet.go).
+	Snippets []Snippet `json:"snippets,omitempty"`
 
 	// unreadable holds the endpoints whose saved password could not be read from the credential
 	// store when the config was loaded. Their (empty) Password says nothing, so Save must leave
@@ -179,6 +181,10 @@ func (c *Config) Clone() *Config {
 	for i, s := range c.Servers {
 		s.Tags = append([]string(nil), s.Tags...)
 		out.Servers[i] = s
+	}
+	out.Snippets = nil
+	for _, s := range c.Snippets {
+		out.Snippets = append(out.Snippets, s.clone())
 	}
 	return &out
 }
@@ -312,6 +318,9 @@ func (c *Config) Normalize() {
 		}
 		g.Name = strings.TrimSpace(g.Name)
 		g.Color = cleanColor(g.Color)
+	}
+	for i := range c.Snippets {
+		c.Snippets[i].normalize()
 	}
 	used := map[string]bool{}
 	for _, s := range c.Servers {
@@ -539,6 +548,19 @@ func (c *Config) Validate() error {
 		}
 		if err := validColor(s.Color); err != nil {
 			return fail(err)
+		}
+	}
+
+	if len(c.Snippets) > maxSnippets {
+		return errors.New(i18n.T("model.snippets_many", maxSnippets))
+	}
+	for i, s := range c.Snippets {
+		err := claim(s.ID)
+		if err == nil {
+			err = s.validate()
+		}
+		if err != nil {
+			return errors.New(i18n.T("model.snippet_row", i+1, err))
 		}
 	}
 	return nil

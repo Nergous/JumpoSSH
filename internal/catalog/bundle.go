@@ -15,13 +15,15 @@ import (
 
 // ImportResult is the outcome of merging or replacing from an export file.
 type ImportResult struct {
-	Added        int  `json:"added"`
-	Skipped      int  `json:"skipped"`
-	RoutesAdded  int  `json:"routesAdded"`
-	GroupsAdded  int  `json:"groupsAdded"`
-	DefaultTaken bool `json:"defaultTaken"`
-	TotalServers int  `json:"servers"`
-	TotalRoutes  int  `json:"routes"`
+	Added       int `json:"added"`
+	Skipped     int `json:"skipped"`
+	RoutesAdded int `json:"routesAdded"`
+	GroupsAdded int `json:"groupsAdded"`
+	// SnippetsAdded counts the new snippets.
+	SnippetsAdded int  `json:"snippetsAdded"`
+	DefaultTaken  bool `json:"defaultTaken"`
+	TotalServers  int  `json:"servers"`
+	TotalRoutes   int  `json:"routes"`
 	// Backup is the file name (in the settings folder) of the copy of servers.json made before
 	// a replace; "" when nothing was backed up.
 	Backup string `json:"backup"`
@@ -134,6 +136,7 @@ func (c *Config) ToBundle(withPasswords bool) transfer.Bundle {
 		}
 		b.TagColors[tag] = color
 	}
+	b.Snippets = c.snippetItems()
 	return b
 }
 
@@ -298,6 +301,7 @@ func (c *Config) Merge(b transfer.Bundle) ImportResult {
 			res.DefaultTaken = true
 		}
 	}
+	res.SnippetsAdded = c.mergeSnippets(b.Snippets) // last: they refer to servers and groups by name
 	res.TotalServers, res.TotalRoutes = len(c.Servers), len(c.Routes)
 	return res
 }
@@ -312,10 +316,20 @@ func sortedKeys(m map[string]string) []string {
 }
 
 // Replace discards servers, groups, routes and tag colors of cfg and takes those of b. Other settings stay.
+// Snippets are replaced only by a file that has some: an SSH config or a file of an older version says
+// nothing about them. The ones that stay find their servers and groups in the new list by name.
 func (c *Config) Replace(b transfer.Bundle) ImportResult {
+	keep := len(b.Snippets) == 0
+	if keep {
+		b.Snippets = c.snippetItems()
+	}
+	c.Snippets = nil
 	c.Routes, c.Groups, c.Servers = []Route{}, []Group{}, []Server{}
 	c.Settings.DefaultRoute = RouteInherit
 	c.Settings.TagColors = nil
 	res := c.Merge(b)
+	if keep {
+		res.SnippetsAdded = 0
+	}
 	return res
 }

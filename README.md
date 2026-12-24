@@ -49,6 +49,7 @@ and the application is a [Wails v3](https://v3.wails.io/) app (Go backend, Vue 3
   banner and a confirmation before closing for production servers.
 - **Quick connect**: type `user@host:port` into the search box; recently used addresses are remembered.
 - **Tabs and split panes** (up to 4 panes per tab); tabs and panes can be restored after a restart.
+- **Snippets**: saved commands with variables, sent to one or several panes with a preview where it matters.
 - **Broadcast input**: type once into several panes of a tab, with clear marks and safety questions.
 - **Shared jump connections**: panes going through the same jump host log in to it once and share the connection.
 - **Terminal** based on xterm.js: scrollback search, clickable links (Ctrl+click), Unicode 11 widths, optional
@@ -180,6 +181,12 @@ servers, the current one first; a right click on a split button offers *Same ser
 server dragged from the sidebar onto a pane opens on the highlighted side of it (Escape cancels). The header of a pane
 shows the color of its server.
 
+**Snippets** (the snippets button of the tab bar, Ctrl+Shift+X) are saved commands: Enter sends one to the focused pane,
+Ctrl+Enter lets you choose the panes. `{{service}}` in the text asks for a value, `{{host}}`, `{{user}}` and `{{date}}` are
+filled in, `\{{name}}` stays as it is. Commands that look destructive, production servers and several panes are always
+confirmed with the exact text on screen. The library is stored unencrypted in `servers.json`: use a variable such as
+`{{password}}` instead of writing a password down (it is typed hidden and never saved).
+
 **Broadcast input** (the broadcast button of the tab bar, Ctrl+Shift+B) sends what you type in one pane to the other
 panes of the tab. Receiving panes get an orange frame and a badge, and a line above the panes says how many there
 are; press a badge to leave a pane out. Disconnected panes are skipped. A paste with line breaks asks before it goes
@@ -246,6 +253,7 @@ reset, and all can be reset to the defaults). Defaults:
 | Ctrl+Shift+B | Broadcast input to the panes of the tab on / off |
 | Ctrl+Shift+F | Show or hide the file manager |
 | Ctrl+Shift+D | File manager: follow the terminal directory |
+| Ctrl+Shift+X | Snippets: saved commands |
 | Ctrl+Shift+S | Search in the terminal |
 | Ctrl+, | Open settings |
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste in the terminal |
@@ -452,7 +460,7 @@ Layout:
 | --- | --- |
 | `cmd/jumpossh` | The program entry point (`main`) |
 | `internal/app` | The `App` service bound to the frontend (the saved list, sessions, quick connect, open requests) and the window setup |
-| `internal/app/sftpapi`, `updateapi`, `windowapi` | Parts of the frontend API with a package of their own; `App` embeds them, so their methods are called under its name |
+| `internal/app/sftpapi`, `snippetapi`, `updateapi`, `windowapi` | Parts of the frontend API with a package of their own; `App` embeds them, so their methods are called under its name |
 | `internal/app/desktop` | The window system as an interface (windows, dialogs, events), so the API packages do not depend on the GUI framework |
 | `internal/sshchain` | SSH over a chain of hops: authentication, host keys, keepalive, shared jump connections |
 | `internal/session` | Terminal sessions, prompts, output batching and flow control |

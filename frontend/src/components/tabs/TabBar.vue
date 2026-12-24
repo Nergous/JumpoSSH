@@ -7,6 +7,7 @@ import { useContextMenu } from '../../composables/useContextMenu'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { useIdentity } from '../../composables/useIdentity'
 import { useNow } from '../../composables/useNow'
+import { useSnippets } from '../../composables/useSnippets'
 import { useSplitPicker } from '../../composables/useSplitPicker'
 import { useTabDrag } from '../../composables/useTabDrag'
 import { useTabWindows } from '../../composables/useTabWindows'
@@ -16,6 +17,7 @@ import { useTransfers } from '../../composables/useTransfers'
 import { combinedFraction, isRunning } from '../../models/transferModel'
 import ToolIcon from '../ui/ToolIcon.vue'
 import TransfersPopover from '../sftp/TransfersPopover.vue'
+import SnippetPicker from '../snippets/SnippetPicker.vue'
 import SplitPicker from './SplitPicker.vue'
 
 const { t } = useI18n()
@@ -29,6 +31,7 @@ const tabDrag = useTabDrag(barEl, (tab, dx, dy) => void windows.dropTab(tab, dx,
 const now = useNow()
 const { stripeOf, productionOf } = useIdentity()
 const picker = useSplitPicker()
+const { pickerOpen: snippetsOpen, openPicker: openSnippets } = useSnippets()
 const broadcast = useBroadcast()
 const menu = useContextMenu()
 
@@ -189,6 +192,21 @@ function tabLabel(tab: Tab): string {
             <ToolIcon name="splitPick" />
           </button>
           <SplitPicker v-if="picker.open.value !== null" :direction="picker.open.value" @close="picker.close()" />
+        </div>
+        <div class="picker-wrap">
+          <button
+            type="button"
+            data-snippet-picker-toggle
+            :class="{ on: snippetsOpen }"
+            :title="titleWith(t('snippets.button'), 'snippets.open')"
+            :aria-label="t('snippets.button')"
+            aria-haspopup="dialog"
+            :aria-expanded="snippetsOpen"
+            @click="snippetsOpen ? (snippetsOpen = false) : openSnippets()"
+          >
+            <ToolIcon name="snippets" />
+          </button>
+          <SnippetPicker v-if="snippetsOpen" />
         </div>
         <button
           type="button"

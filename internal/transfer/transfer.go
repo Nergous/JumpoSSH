@@ -81,6 +81,17 @@ type GroupItem struct {
 	Production bool   `json:"production,omitempty"`
 }
 
+// SnippetItem is a saved command. Servers and groups are referred to by name ("" for one that is gone).
+type SnippetItem struct {
+	Name    string   `json:"name"`
+	Text    string   `json:"text"`
+	Tags    []string `json:"tags,omitempty"`
+	Run     bool     `json:"run,omitempty"`
+	Confirm bool     `json:"confirm,omitempty"`
+	Servers []string `json:"servers,omitempty"`
+	Groups  []string `json:"groups,omitempty"`
+}
+
 // Bundle is the exported content.
 type Bundle struct {
 	// Jumps is the single chain of version 1 files; new files use Routes.
@@ -91,6 +102,7 @@ type Bundle struct {
 	Servers      []Item      `json:"servers"`
 	// TagColors are the colors of tags: tag -> color name.
 	TagColors map[string]string `json:"tagColors,omitempty"`
+	Snippets  []SnippetItem     `json:"snippets,omitempty"`
 }
 
 // Info describes a file without decrypting it.
@@ -314,6 +326,22 @@ func validate(b Bundle) error {
 	for tag, color := range b.TagColors {
 		if hasControl(tag) || hasControl(color) {
 			return errors.New("tagColors: invalid entry")
+		}
+	}
+	for i, s := range b.Snippets {
+		if err := validateName("snippets", i, s.Name); err != nil {
+			return err
+		}
+		// Unseen keys (an escape sequence, Ctrl+C) have no place in a text that is typed into a terminal.
+		if strings.TrimSpace(s.Text) == "" || strings.IndexFunc(s.Text, func(r rune) bool { return unicode.IsControl(r) && !strings.ContainsRune("\r\n\t", r) }) >= 0 {
+			return fmt.Errorf("snippets[%d]: invalid text", i+1)
+		}
+		for _, list := range [][]string{s.Tags, s.Servers, s.Groups} {
+			for _, x := range list {
+				if hasControl(x) {
+					return fmt.Errorf("snippets[%d]: invalid entry", i+1)
+				}
+			}
 		}
 	}
 	for i, it := range b.Servers {

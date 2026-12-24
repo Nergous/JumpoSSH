@@ -36,6 +36,9 @@ import { MAX_PANES, useSessions } from './composables/useSessions'
 import { useSplitPicker } from './composables/useSplitPicker'
 import { useBroadcast } from './composables/useBroadcast'
 import { useSftpFollow } from './composables/sftp/follow'
+import { useSnippets } from './composables/useSnippets'
+import SnippetsDialog from './components/snippets/SnippetsDialog.vue'
+import SnippetSendDialog from './components/snippets/SnippetSendDialog.vue'
 import BroadcastPasteDialog from './components/dialogs/BroadcastPasteDialog.vue'
 import { useTabWindows } from './composables/useTabWindows'
 import { focusSearch } from './composables/useSidebarFocus'
@@ -62,6 +65,7 @@ const windows = useTabWindows()
 const splitPicker = useSplitPicker()
 const broadcast = useBroadcast()
 const { follow, setFollow } = useSftpFollow()
+const { pickerOpen: snippetPicker, openPicker: openSnippets, managerOpen: snippetManager, request: snippetRequest } = useSnippets()
 
 /** The follow hotkey: with the file manager closed it opens it, following. */
 function toggleFollow() {
@@ -114,6 +118,7 @@ useHotkeys({
   'broadcast.toggle': () => void broadcast.toggle(active.value),
   'files.toggle': () => active.value && toggleFiles(active.value),
   'files.follow': toggleFollow,
+  'snippets.open': () => active.value && (snippetPicker.value ? (snippetPicker.value = false) : openSnippets()),
   'settings.open': () => isMainWindow && (settingsOpen.value = true),
   'help.open': () => (helpOpen.value = true),
 })
@@ -203,6 +208,8 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
     <UpdateNotice v-if="isMainWindow" />
     <WindowCloseDialog v-if="windows.closeAsk.value" :sessions="windows.liveSessions.value" @cancel="windows.closeAsk.value = false" @back="windows.returnAll" @close="windows.closeAndDisconnect" />
     <BroadcastPasteDialog v-if="broadcast.pasteQuestion.value" :question="broadcast.pasteQuestion.value" />
+    <SnippetsDialog v-if="snippetManager" @close="snippetManager = false" />
+    <SnippetSendDialog v-if="snippetRequest" :request="snippetRequest" />
     <AskDialog v-if="askRequest" :request="askRequest" />
     <ContextMenu />
     <ToastHost />

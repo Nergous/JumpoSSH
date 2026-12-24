@@ -144,7 +144,23 @@ export interface ImportInfo {
   warnings?: string[] | number | null
 }
 
+/** A saved command (Go: snippetapi.SnippetDTO). Without servers and groups it is offered everywhere. */
+export interface Snippet {
+  /** '' for a new one. */
+  id: string
+  name: string
+  text: string
+  tags: string[]
+  /** Press Enter after the text. */
+  run: boolean
+  /** Ask before every use. */
+  confirm: boolean
+  servers: string[]
+  groups: string[]
+}
+
 export interface ImportResult {
+  snippetsAdded: number
   added: number
   skipped: number
   routesAdded: number
