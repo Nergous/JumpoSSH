@@ -34,7 +34,8 @@ li.server, .quick-avatar, .chip, .star, .tag, .item, .row, .topic, .crumb, .mi, 
   background: var(--panel-2);
 }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-.btn:hover { filter: brightness(1.08); }
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.btn:disabled { opacity: .5; cursor: default; }
 
 /* Text inputs shared by dialogs and the editor */
 .field {

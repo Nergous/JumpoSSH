@@ -38,5 +38,4 @@ onMounted(() => (field.value ?? cancelButton.value)?.focus())
 .item { display: block; margin-top: 10px; color: var(--muted); font-size: 12px; }
 .item .field { margin-top: 4px; padding: 9px 10px; }
 .btn.destructive { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
-.btn:disabled { opacity: .6; cursor: default; }
 </style>

@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { api, errorText, onEvent } from '../api'
 import type { UpdateInfo, UpdateProgressEvent } from '../types'
 import { installStep } from '../models/updateModel'
@@ -8,6 +8,8 @@ const info = ref<UpdateInfo | null>(null)
 /** The user saw the "connections are open" warning and may now confirm. */
 const confirming = ref(false)
 const progress = ref<UpdateProgressEvent | null>(null)
+/** An installation runs: it cannot be stopped, so the dialog stays until it fails or the program restarts. */
+const installing = computed(() => progress.value !== null && progress.value.state !== 'error')
 const dialogOpen = ref(false)
 const checking = ref(false)
 const checkError = ref('')
@@ -53,6 +55,7 @@ export function useUpdates() {
    * `live` is the number of connected panes right now.
    */
   async function install(live = 0) {
+    if (installing.value) return
     const step = installStep(info.value, live, confirming.value)
     if (step === 'blocked') return
     if (step === 'confirm') {
@@ -78,10 +81,11 @@ export function useUpdates() {
     notice.value = ''
   }
   const close = () => {
+    if (installing.value) return
     dialogOpen.value = false
     confirming.value = false
-    if (progress.value?.state === 'error') progress.value = null
+    progress.value = null
   }
 
-  return { info, progress, dialogOpen, checking, checkError, confirming, notice, listen, check, install, open, dismissNotice, close }
+  return { info, progress, installing, dialogOpen, checking, checkError, confirming, notice, listen, check, install, open, dismissNotice, close }
 }

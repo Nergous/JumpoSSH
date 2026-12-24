@@ -149,5 +149,4 @@ h4 { margin: 0 0 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
 .warn { margin: 0 0 8px; padding: 7px 10px; background: var(--err-bg); border-radius: var(--r-sm); color: var(--err-fg); font-size: 13px; }
 .btn.small { padding: 2px 10px; font-size: 12px; }
 .btn.destructive { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
-.btn:disabled { opacity: .45; }
 </style>

@@ -24,6 +24,7 @@ const (
 	maxManifestSize = 1 << 20
 	maxRedirects    = 5
 	checkTimeout    = 30 * time.Second
+	stallTimeout    = 60 * time.Second
 	userAgent       = "jumpossh-updater"
 )
 
@@ -37,6 +38,8 @@ var (
 	ErrTooLarge       error = &msgError{"upd.too_large"}
 	ErrHTTPStatus     error = &msgError{"upd.http_status"}
 	ErrRedirects      error = &msgError{"upd.redirects"}
+	// ErrStalled: the server sent nothing for Options.StallTimeout.
+	ErrStalled error = &msgError{"upd.stalled"}
 	// ErrSignature: the manifest has no valid signature of the configured key.
 	ErrSignature error = &msgError{"upd.signature"}
 )
@@ -50,6 +53,8 @@ type Options struct {
 	AllowInsecure bool         // tests only: allow http:// URLs and redirects to them
 	MaxSize       int64        // download size cap in bytes; default 300 MiB
 	Platform      string       // manifest asset key; default runtime.GOOS+"-"+runtime.GOARCH
+	// StallTimeout ends a download that receives nothing for so long (the user cannot cancel it); default 60 s.
+	StallTimeout time.Duration
 	// PublicKey, when set, makes a valid ed25519 signature of the manifest mandatory: the
 	// signature is fetched from <manifest URL>.sig (base64) and checked over the exact bytes
 	// of the manifest. A missing or wrong signature is ErrSignature.
@@ -87,6 +92,13 @@ func (o Options) maxSize() int64 {
 		return o.MaxSize
 	}
 	return defaultMaxSize
+}
+
+func (o Options) stallTimeout() time.Duration {
+	if o.StallTimeout > 0 {
+		return o.StallTimeout
+	}
+	return stallTimeout
 }
 
 func (o Options) platform() string {
@@ -333,7 +345,8 @@ func downloadName(version string, installer, exe bool) string {
 // Download fetches the portable build (or the installer when useInstaller) into dir and
 // returns the path of the verified file. The file is written to a temporary name, hashed
 // while streaming and renamed only when the SHA-256 matches; on any failure (checksum, size,
-// cancellation, network) nothing is left behind. prog may be nil; total is -1 when unknown.
+// cancellation, network) nothing is left behind. A server that goes silent is given up after
+// Options.StallTimeout (ErrStalled). prog may be nil; total is -1 when unknown.
 func Download(ctx context.Context, u *Update, dir string, useInstaller bool, o Options, prog func(done, total int64)) (path string, err error) {
 	if u == nil || !validVersion(u.Version) {
 		return "", fmt.Errorf("%w: version", ErrBadManifest)
@@ -357,6 +370,11 @@ func Download(ctx context.Context, u *Update, dir string, useInstaller bool, o O
 	want, _ := hex.DecodeString(sum)
 	limit := o.maxSize()
 
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	stall := time.AfterFunc(o.stallTimeout(), func() { cancel(ErrStalled) })
+	defer stall.Stop()
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return "", fmt.Errorf("%w: url", ErrBadManifest)
@@ -364,6 +382,9 @@ func Download(ctx context.Context, u *Update, dir string, useInstaller bool, o O
 	req.Header.Set("User-Agent", userAgent)
 	resp, err := o.client().Do(req)
 	if err != nil {
+		if context.Cause(ctx) == ErrStalled {
+			return "", ErrStalled
+		}
 		return "", err
 	}
 	defer resp.Body.Close()
@@ -398,6 +419,7 @@ func Download(ctx context.Context, u *Update, dir string, useInstaller bool, o O
 	for {
 		n, rerr := lr.Read(buf)
 		if n > 0 {
+			stall.Reset(o.stallTimeout())
 			done += int64(n)
 			if done > limit {
 				return "", ErrTooLarge
@@ -415,12 +437,12 @@ func Download(ctx context.Context, u *Update, dir string, useInstaller bool, o O
 			break
 		}
 		if rerr != nil {
-			if cerr := ctx.Err(); cerr != nil {
+			if cerr := context.Cause(ctx); cerr != nil {
 				return "", cerr
 			}
 			return "", rerr
 		}
-		if cerr := ctx.Err(); cerr != nil {
+		if cerr := context.Cause(ctx); cerr != nil {
 			return "", cerr
 		}
 	}

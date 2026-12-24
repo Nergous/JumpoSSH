@@ -381,6 +381,50 @@ func TestDownloadCancel(t *testing.T) {
 	dirEmpty(t, dir)
 }
 
+func TestDownloadStalled(t *testing.T) {
+	silent := func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() }
+	handlers := map[string]http.HandlerFunc{
+		"no answer": silent,
+		"no more data": func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Length", "1000")
+			w.Write([]byte("start"))
+			w.(http.Flusher).Flush()
+			silent(w, r)
+		},
+	}
+	for name, h := range handlers {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(h)
+			defer srv.Close()
+			dir := t.TempDir()
+			o := testOpts()
+			o.StallTimeout = 100 * time.Millisecond
+			if _, err := Download(context.Background(), updateFor(t, srv.URL, []byte("x")), dir, false, o, nil); !errors.Is(err, ErrStalled) {
+				t.Fatalf("got %v, want ErrStalled", err)
+			}
+			dirEmpty(t, dir)
+		})
+	}
+}
+
+// Slow is not stalled: the time counts from the last data, not from the start.
+func TestDownloadSlowIsNotStalled(t *testing.T) {
+	data := []byte("slowly")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for _, b := range data {
+			w.Write([]byte{b})
+			w.(http.Flusher).Flush()
+			time.Sleep(150 * time.Millisecond)
+		}
+	}))
+	defer srv.Close()
+	o := testOpts()
+	o.StallTimeout = 600 * time.Millisecond
+	if _, err := Download(context.Background(), updateFor(t, srv.URL, data), t.TempDir(), false, o, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestDownloadPreCancelled(t *testing.T) {
 	srv := dataServer(t, []byte("x"))
 	dir := t.TempDir()

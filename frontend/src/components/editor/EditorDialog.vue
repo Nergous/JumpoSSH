@@ -215,5 +215,4 @@ function onTabKey(e: KeyboardEvent, i: number) {
 .error.discard { color: var(--text); font-size: 13px; }
 .note { max-width: 40%; margin-right: 8px; color: var(--muted); font-size: 11px; }
 .btn.danger { background: var(--err); border-color: var(--err); color: var(--danger-fg); }
-.btn:disabled { opacity: .6; cursor: default; }
 </style>

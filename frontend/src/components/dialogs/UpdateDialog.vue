@@ -7,10 +7,9 @@ import { installAllowed, openSessions } from '../../models/updateModel'
 import ModalPanel from '../ui/ModalPanel.vue'
 
 const { t } = useI18n()
-const { info, progress, confirming, install, close } = useUpdates()
+const { info, progress, installing, confirming, install, close } = useUpdates()
 const { connectedCount } = useSessions()
 
-const busy = computed(() => !!progress.value && progress.value.state !== 'error')
 const percent = computed(() => {
   const p = progress.value
   return p && p.total > 0 ? Math.min(100, Math.floor((p.done / p.total) * 100)) : 0
@@ -21,7 +20,7 @@ const sessions = computed(() => openSessions(info.value, connectedCount.value))
 </script>
 
 <template>
-  <ModalPanel :title="t('update.title')" width="min(520px, 94vw)" name="update" @close="busy ? undefined : close()">
+  <ModalPanel :title="t('update.title')" width="min(520px, 94vw)" name="update" :closable="!installing" @close="close()">
     <template v-if="info?.available">
       <p class="lead">{{ t('update.available', { version: info.version, current: info.current }) }}</p>
       <template v-if="info.notes">
@@ -45,13 +44,13 @@ const sessions = computed(() => openSessions(info.value, connectedCount.value))
 
     <template #footer>
       <span class="spacer" />
-      <button type="button" class="btn" :disabled="busy" @click="close()">{{ info?.available ? t('update.later') : t('update.close') }}</button>
+      <button type="button" class="btn" :disabled="installing" @click="close()">{{ info?.available ? t('update.later') : t('update.close') }}</button>
       <button
         v-if="info?.available && canInstall"
         type="button"
         class="btn primary"
         :class="{ armed: confirming }"
-        :disabled="busy"
+        :disabled="installing"
         @click="install(connectedCount)"
       >
         {{ confirming ? t('extra.update.installAnyway') : t('update.install') }}

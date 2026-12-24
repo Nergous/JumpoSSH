@@ -25,8 +25,8 @@ describe('useUpdates.install', () => {
   beforeEach(() => {
     installUpdate.mockClear()
     installUpdate.mockResolvedValue(undefined)
-    u.close()
     u.progress.value = null
+    u.close()
   })
 
   it('installs without force when nothing is open', async () => {

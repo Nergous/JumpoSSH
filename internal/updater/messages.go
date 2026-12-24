@@ -18,6 +18,7 @@ func init() {
 		"upd.too_large":       "the update is larger than the allowed size",
 		"upd.http_status":     "the update server answered with an error",
 		"upd.redirects":       "too many redirects",
+		"upd.stalled":         "the update server stopped sending data; try again",
 		"upd.start":           "cannot start the program",
 		"upd.signature":       "the update manifest has no valid signature: it will not be trusted",
 	})
@@ -30,6 +31,7 @@ func init() {
 		"upd.too_large":       "обновление больше допустимого размера",
 		"upd.http_status":     "сервер обновлений ответил ошибкой",
 		"upd.redirects":       "слишком много перенаправлений",
+		"upd.stalled":         "сервер обновлений перестал присылать данные, попробуйте ещё раз",
 		"upd.start":           "не удалось запустить программу",
 		"upd.signature":       "у файла описания обновления нет верной подписи: ему нельзя доверять",
 	})

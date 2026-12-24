@@ -57,5 +57,4 @@ label { display: block; color: var(--muted); font-size: 12px; }
 label .field { margin-top: 4px; }
 .field { padding: 9px 10px; }
 .error { margin: 10px 0 0; color: var(--err); font-size: 12px; overflow-wrap: anywhere; }
-.btn:disabled { opacity: .6; cursor: default; }
 </style>

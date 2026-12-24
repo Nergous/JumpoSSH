@@ -61,7 +61,7 @@ const { t } = useI18n()
 const { tabs, active, activeKey, listen: listenSessions, activateNumber, cycleTab, focusNeighbor, split, toggleFiles } = useSessions()
 const { current: prompt, error: promptError, busy: promptBusy, listen: listenPrompts, answer } = usePrompts()
 const { pending: closeCount, listen: listenClose, stay, confirm: confirmClose } = useCloseGuard()
-const { dialogOpen: updateOpen, listen: listenUpdates, close: closeUpdate, open: openUpdate } = useUpdates()
+const { dialogOpen: updateOpen, listen: listenUpdates, open: openUpdate } = useUpdates()
 const { load, loaded } = useServers()
 const { request: closeRequest, requestCloseTab, confirm: confirmCloseTab, cancel: cancelCloseTab } = useCloseConfirm()
 const { offer: restoreOffer, start: startRestore, accept: acceptRestore, discard: discardRestore, flush: flushLayout } = useSessionRestore()
@@ -212,7 +212,7 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
     <HelpDialog v-if="helpOpen" @close="helpOpen = false" />
     <ExportDialog v-if="exportOpen" @close="exportOpen = false" />
     <ImportDialog v-if="importOpen" @close="importOpen = false" @imported="load" />
-    <UpdateDialog v-if="updateOpen" @close="closeUpdate" />
+    <UpdateDialog v-if="updateOpen" />
     <RestoreDialog v-if="restoreOffer" :tabs="restoreTabs" :panes="restorePanes" :skipped="restoreOffer.skipped" @restore="acceptRestore" @discard="discardRestore" />
     <CloseTabDialog v-if="closeRequest" :request="closeRequest" :name="closeName" @cancel="cancelCloseTab" @confirm="confirmCloseTab" />
     <PromptDialog

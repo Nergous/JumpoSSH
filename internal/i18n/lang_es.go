@@ -146,6 +146,7 @@ func init() {
 		"upd.too_large":       "la actualización supera el tamaño permitido",
 		"upd.http_status":     "el servidor de actualizaciones respondió con un error",
 		"upd.redirects":       "demasiadas redirecciones",
+		"upd.stalled":         "el servidor de actualizaciones dejó de enviar datos; inténtelo de nuevo",
 		"upd.start":           "no se puede iniciar el programa",
 		"upd.signature":       "el manifiesto de actualización no tiene una firma válida: no se confiará en él",
 	})
