@@ -36,6 +36,7 @@ export function useServerMenu(on: { edit(): void; add(what: 'server' | 'route'):
     setGroup: (s, g) => void change(() => api.setServerGroup(s.id, g)),
     toggleTag: (s, x) => void change(() => api.setServerTags(s.id, toggledTags(s, x))),
     setColor: (s, c) => void change(() => api.setServerColor(s.id, c), t('identity.failed')),
+    setMonitor: (s, on) => void change(() => api.setServerMonitor(s.id, on), t('monitor.failed')),
     newTag: (s) => void addTag(s),
     copyAddress: (s) => void copyAddress(s),
     edit: () => on.edit(),

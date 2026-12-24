@@ -16,6 +16,7 @@ import type {
   TermDataEvent,
   TermStateEvent,
   TransferEvent,
+  LoadSampleEvent,
   TunnelState,
   TunnelStateEvent,
   UpdateInfo,
@@ -29,6 +30,8 @@ interface AppBinding {
   SetServerGroup(id: string, group: string): Promise<void>
   SetServerTags(id: string, tags: string[]): Promise<void>
   SetServerColor(id: string, color: string): Promise<void>
+  SetServerMonitor(id: string, on: boolean): Promise<void>
+  PollLoad(serverIds: string[]): Promise<string[]>
   SetTagColor(tag: string, color: string): Promise<void>
   DeleteServer(id: string): Promise<void>
   SaveSettings(settings: SettingsView): Promise<void>
@@ -97,6 +100,9 @@ export const api = {
   setServerTags: (id: string, tags: string[]) => binding().SetServerTags(id, tags),
   /** `color` is a name of models/hostColors.ts; "" removes the mark. */
   setServerColor: (id: string, color: string) => binding().SetServerColor(id, color),
+  setServerMonitor: (id: string, on: boolean) => binding().SetServerMonitor(id, on),
+  /** Measures the load of those of these servers that are connected, and returns them; the figures come as `monitor:sample`. */
+  pollLoad: (serverIds: string[]) => binding().PollLoad(serverIds),
   setTagColor: (tag: string, color: string) => binding().SetTagColor(tag, color),
   deleteServer: (id: string) => binding().DeleteServer(id),
   saveSettings: (settings: SettingsView) => binding().SaveSettings(settings),
@@ -237,6 +243,7 @@ export interface AppEvents {
   'sftp:edit': SftpEditEvent
   /** The OS asked to open a saved server (jumpossh://connect/<server> or a second program start). */
   'app:connect': { id: string }
+  'monitor:sample': LoadSampleEvent
   'tunnel:state': TunnelStateEvent
   'update:available': UpdateInfo
   'update:progress': UpdateProgressEvent

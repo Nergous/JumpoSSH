@@ -44,6 +44,7 @@ import { useTabWindows } from './composables/useTabWindows'
 import { focusSearch } from './composables/useSidebarFocus'
 import { pushToast } from './composables/useToasts'
 import { useTransfers } from './composables/useTransfers'
+import { useMonitor } from './composables/useMonitor'
 import { useTunnels } from './composables/useTunnels'
 import { useUpdates } from './composables/useUpdates'
 import { DIGITS } from './models/hotkeys'
@@ -150,7 +151,7 @@ onMounted(async () => {
   // All listeners are in place before initLanguage: Go sends a queued "open this server" request right after it.
   // A window opened for a tab only shows that tab; the servers, updates and the restore question are the main window's.
   const listeners = isMainWindow
-    ? [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, tunnels.listen, openRequests.listen, windows.listen]
+    ? [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, tunnels.listen, useMonitor().listen, openRequests.listen, windows.listen]
     : [listenSessions, listenPrompts, transfers.listen, remoteEdits.listen, tunnels.listen, windows.listen]
   stop = listeners.map(tryListen)
   // Go must know the language before it produces any text (list errors, prompts).

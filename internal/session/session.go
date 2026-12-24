@@ -59,7 +59,9 @@ type Dialer func(ctx context.Context, jumps []sshchain.Hop, target sshchain.Hop,
 // ConnectRequest describes one connection. The caller chooses the session ID so that it can
 // listen for events before Connect returns.
 type ConnectRequest struct {
-	ID         string
+	ID string
+	// Server is the ID of the saved server, for Connected.
+	Server     string
 	Jumps      []sshchain.Hop
 	Target     sshchain.Hop
 	Rows, Cols int
@@ -110,6 +112,7 @@ func (m *Manager) ReplaceHostKey(host string) error {
 // Session is one running connection.
 type Session struct {
 	id     string
+	server string
 	cancel context.CancelFunc
 	out    *outWriter
 
@@ -145,7 +148,7 @@ func (m *Manager) Connect(req ConnectRequest) error {
 		return errors.New(i18n.T("app.bad_session"))
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	s := &Session{id: req.ID, cancel: cancel}
+	s := &Session{id: req.ID, server: req.Server, cancel: cancel}
 	s.out = newOutWriter(m.em, req.ID)
 
 	m.mu.Lock()
@@ -383,6 +386,23 @@ func (m *Manager) Active() int {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return len(m.sessions)
+}
+
+// Connected returns the servers that have an open terminal, each with one of its sessions: the same one as
+// long as it lasts.
+func (m *Manager) Connected() map[string]string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := map[string]string{}
+	for id, s := range m.sessions {
+		s.mu.Lock()
+		open := s.shell != nil
+		s.mu.Unlock()
+		if best, ok := out[s.server]; open && (!ok || id < best) {
+			out[s.server] = id
+		}
+	}
+	return out
 }
 
 // Client returns the SSH client of a connected session.

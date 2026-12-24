@@ -7,6 +7,7 @@ import { useBroadcast } from '../../composables/useBroadcast'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
 import { useIdentity } from '../../composables/useIdentity'
 import { useLanguage } from '../../composables/useLanguage'
+import { useMonitor } from '../../composables/useMonitor'
 import { useServers } from '../../composables/useServers'
 import { useSessionRestore } from '../../composables/useSessionRestore'
 import { FONT_MAX, FONT_MIN, useTerminalSettings } from '../../composables/useTerminalSettings'
@@ -14,9 +15,11 @@ import { useTheme } from '../../composables/useTheme'
 import { useUpdates } from '../../composables/useUpdates'
 import { LANGUAGES } from '../../i18n'
 import { createSerialSaver } from '../../lib/saver'
+import { MONITOR_INTERVALS } from '../../models/monitorModel'
 import { THEMES } from '../../models/themes'
 import HotkeySettings from './HotkeySettings.vue'
 import ModalPanel from '../ui/ModalPanel.vue'
+import SelectBox from '../ui/SelectBox.vue'
 import ThemeCard from './ThemeCard.vue'
 
 const emit = defineEmits<{ close: []; export: []; import: []; update: [] }>()
@@ -29,6 +32,8 @@ const { restoreAuto, setRestoreAuto } = useSessionRestore()
 const { askBeforeClose, setAsk } = useCloseConfirm()
 const { fontSize, hardware, setFontSize, stepFontSize, setHardware } = useTerminalSettings()
 const { tint, setTint } = useIdentity()
+const monitor = useMonitor()
+const intervals = () => MONITOR_INTERVALS.map((n) => ({ value: String(n), label: n ? t('monitor.settings.every', { n }) : t('monitor.settings.off') }))
 const { autoOff: broadcastAutoOff, setAutoOff: setBroadcastAutoOff } = useBroadcast()
 
 type TabId = 'appearance' | 'terminal' | 'general' | 'backup' | 'keys'
@@ -186,6 +191,12 @@ async function checkNow() {
           <h3>{{ t('settings.connections') }}</h3>
           <label class="check"><input v-model="autoReconnect" type="checkbox"> {{ t('settings.autoReconnect') }}</label>
           <p class="hint">{{ t('settings.autoReconnectHint') }}</p>
+        </section>
+        <section>
+          <h3>{{ t('monitor.settings.title') }}</h3>
+          <label class="url" for="settings-monitor">{{ t('monitor.settings.interval') }}</label>
+          <SelectBox id="settings-monitor" :model-value="String(monitor.interval.value)" :options="intervals()" @update:model-value="monitor.setInterval(Number($event))" />
+          <p class="hint">{{ t('monitor.settings.hint') }}</p>
         </section>
         <section>
           <h3>{{ t('settings.session') }}</h3>

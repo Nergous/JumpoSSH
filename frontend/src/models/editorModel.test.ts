@@ -52,7 +52,7 @@ const server = (over: Partial<ServerDTO> = {}): ServerDTO => ({
   route: '',
   color: '',
   production: false,
-  tunnels: [],
+  noMonitor: false, tunnels: [],
   ...over,
 })
 
@@ -101,7 +101,7 @@ describe('fromDTO / toConfig', () => {
     expect(out).toEqual(cfg)
     for (const s of out.servers) {
       expect(Object.keys(s).sort()).toEqual(
-        ['auth', 'color', 'favorite', 'group', 'hasPassword', 'host', 'id', 'keyPath', 'name', 'password', 'passwordAction', 'port', 'production', 'route', 'tags', 'tunnels', 'user'].sort(),
+        ['auth', 'color', 'favorite', 'group', 'hasPassword', 'host', 'id', 'keyPath', 'name', 'noMonitor', 'password', 'passwordAction', 'port', 'production', 'route', 'tags', 'tunnels', 'user'].sort(),
       )
     }
     expect(Object.keys(out.routes[0]!.hops[0]!)).not.toContain('show')

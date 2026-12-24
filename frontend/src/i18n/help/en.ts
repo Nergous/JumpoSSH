@@ -82,6 +82,16 @@ export const enHelpDoc: HelpSection[] = [
           'Colors and production marks are saved with the list and are included in export and import.',
         ],
       },
+      { type: 'h', text: 'Load of the servers' },
+      {
+        type: 'ul',
+        items: [
+          'While a Linux server is connected, its row shows a line for the **CPU** and two bars: **memory** and the **fullest disk**. A click on them opens the details: charts, load average, swap, all disks and the uptime.',
+          'The figures are read by a short command over the open connection; the terminal is not touched. Nothing is measured while the window is hidden.',
+          'How often, or never, is chosen in Settings, General, **Monitoring**. To leave out one server, turn off **Show the load** in its menu.',
+          'Servers with another system, or with a restricted shell, show nothing.',
+        ],
+      },
       { type: 'h', text: 'Search and keyboard' },
       {
         type: 'ul',

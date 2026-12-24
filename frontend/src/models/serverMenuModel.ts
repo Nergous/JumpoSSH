@@ -18,6 +18,8 @@ export interface ServerMenuCtx {
   toggleTag(s: ServerView, tag: string): void
   /** '' removes the server's own colour. */
   setColor(s: ServerView, color: string): void
+  /** Whether the load of the server is measured. */
+  setMonitor(s: ServerView, on: boolean): void
   newTag(s: ServerView): void
   copyAddress(s: ServerView): void
   edit(): void
@@ -80,6 +82,7 @@ export function buildServerMenu(s: ServerView, ctx: ServerMenuCtx): MenuEntry[] 
     { id: 'group', label: t('extra.menu.group'), hint: '›', keepOpen: true, run: () => ctx.drill(groupList()) },
     { id: 'tags', label: t('extra.menu.tags'), hint: '›', keepOpen: true, run: () => ctx.drill(tagList()) },
     { id: 'color', label: t('identity.color'), hint: '›', swatch: s.color ?? '', keepOpen: true, run: () => ctx.drill(colorList()) },
+    { id: 'monitor', label: t('monitor.menu'), checked: !s.noMonitor, run: () => ctx.setMonitor(s, !!s.noMonitor) },
     sep('s2'),
     { id: 'copy', label: t('extra.menu.copyAddress'), run: () => ctx.copyAddress(s) },
     { id: 'edit', label: t('extra.menu.edit'), run: () => ctx.edit() },

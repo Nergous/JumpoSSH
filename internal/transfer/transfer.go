@@ -76,6 +76,7 @@ type Item struct {
 	// Color is the name of the color the server is marked with; Production marks a production server.
 	Color      string `json:"color,omitempty"`
 	Production bool   `json:"production,omitempty"`
+	NoMonitor  bool   `json:"noMonitor,omitempty"`
 	// Tunnels are the forwarded ports; hops have none.
 	Tunnels []TunnelItem `json:"tunnels,omitempty"`
 }

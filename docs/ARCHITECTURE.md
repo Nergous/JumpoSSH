@@ -50,12 +50,13 @@ All application code is under `internal/`. Each package has a `doc.go` that says
 | --- | --- |
 | `app` | The application: builds the window, wires the packages together, is the API the frontend calls |
 | `app/desktop` | The window system as an interface (`Host`): windows, dialogs, events |
-| `app/sftpapi`, `app/snippetapi`, `app/tunnelapi`, `app/updateapi`, `app/windowapi` | Parts of the API in packages of their own, embedded into `App` |
+| `app/monitorapi`, `app/sftpapi`, `app/snippetapi`, `app/tunnelapi`, `app/updateapi`, `app/windowapi` | Parts of the API in packages of their own, embedded into `App` |
 | `catalog` | The saved list (`servers.json`): servers, groups, routes, settings; passwords go to `secrets` |
 | `secrets` | The credential store of the operating system |
 | `session` | Terminal sessions: connect, shell, output with flow control, questions to the user |
 | `sshchain` | SSH through a chain of jump hosts: host keys, authentication, keepalive, shared jump connections |
 | `sftpx` | SFTP over the connection of a session: listing, transfers, editing a remote file locally |
+| `monitor` | The load of connected servers (CPU, memory, disks): one short command per measurement, asked for by the page |
 | `tunnel` | Port forwarding over the connections of sessions: local, remote, SOCKS5; one tunnel per server and rule |
 | `transfer` | The export file of the server list (optionally encrypted). Not file transfers: those are `sftpx` |
 | `sshconfig` | Import of `~/.ssh/config` |
@@ -68,8 +69,9 @@ The dependencies between them (a test keeps this list equal to the imports in th
 
 <!-- packages:start -->
 ```text
-app            -> app/desktop, app/sftpapi, app/snippetapi, app/tunnelapi, app/updateapi, app/windowapi, catalog, config, i18n, secrets, session, sftpx, sshchain, sshconfig, transfer, tunnel
+app            -> app/desktop, app/monitorapi, app/sftpapi, app/snippetapi, app/tunnelapi, app/updateapi, app/windowapi, catalog, config, i18n, monitor, secrets, session, sftpx, sshchain, sshconfig, transfer, tunnel
 app/desktop    -> -
+app/monitorapi -> monitor
 app/sftpapi    -> app/desktop, i18n, sftpx
 app/snippetapi -> catalog
 app/tunnelapi  -> catalog, tunnel
@@ -78,6 +80,7 @@ app/windowapi  -> app/desktop, i18n
 catalog        -> config, i18n, secrets, transfer
 config         -> i18n
 i18n           -> -
+monitor        -> -
 secrets        -> -
 session        -> i18n, sshchain
 sftpx          -> i18n
@@ -108,6 +111,7 @@ growing into one large package, an area with few ties to the rest is a `Service`
 type App struct {
     *sftpAPI   // internal/app/sftpapi.Service
     *snippetAPI // internal/app/snippetapi.Service
+    *monitorAPI // internal/app/monitorapi.Service
     *tunnelAPI // internal/app/tunnelapi.Service
     *updateAPI // internal/app/updateapi.Service
     *windowAPI // internal/app/windowapi.Service

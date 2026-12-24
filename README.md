@@ -49,6 +49,7 @@ and the application is a [Wails v3](https://v3.wails.io/) app (Go backend, Vue 3
   banner and a confirmation before closing for production servers.
 - **Quick connect**: type `user@host:port` into the search box; recently used addresses are remembered.
 - **Tabs and split panes** (up to 4 panes per tab); tabs and panes can be restored after a restart.
+- **Server load** in the sidebar: CPU, memory, disks and uptime of connected Linux servers, read over the open connection.
 - **Port forwarding**: local, remote and SOCKS5 tunnels through the same jump hosts, started with the connection or by a switch.
 - **Snippets**: saved commands with variables, sent to one or several panes with a preview where it matters.
 - **Broadcast input**: type once into several panes of a tab, with clear marks and safety questions.
@@ -181,6 +182,11 @@ The panes of a tab can be **different servers**. The third split button (Ctrl+Sh
 servers, the current one first; a right click on a split button offers *Same server* or *Another server…*; and a
 server dragged from the sidebar onto a pane opens on the highlighted side of it (Escape cancels). The header of a pane
 shows the color of its server.
+
+**Server load.** While a Linux server is connected, its row in the sidebar shows a CPU line and bars for memory and the fullest
+disk; a click opens the details. The figures come from one short command (`/proc` and `df`) in a separate channel of the open
+connection, every 10 seconds by default. The interval, or off, is in **Settings → General**; a single server is left out in its
+menu. Nothing is measured while the window is hidden, and other systems simply show nothing.
 
 **Tunnels** (the tunnels button of the tab bar; edited with their server) forward ports over the connection: local (`-L`),
 remote (`-R`) and a SOCKS5 proxy (`-D`). They belong to the server, so several panes share them; they stop with the last
@@ -468,7 +474,7 @@ Layout:
 | --- | --- |
 | `cmd/jumpossh` | The program entry point (`main`) |
 | `internal/app` | The `App` service bound to the frontend (the saved list, sessions, quick connect, open requests) and the window setup |
-| `internal/app/sftpapi`, `snippetapi`, `tunnelapi`, `updateapi`, `windowapi` | Parts of the frontend API with a package of their own; `App` embeds them, so their methods are called under its name |
+| `internal/app/monitorapi`, `sftpapi`, `snippetapi`, `tunnelapi`, `updateapi`, `windowapi` | Parts of the frontend API with a package of their own; `App` embeds them, so their methods are called under its name |
 | `internal/app/desktop` | The window system as an interface (windows, dialogs, events), so the API packages do not depend on the GUI framework |
 | `internal/sshchain` | SSH over a chain of hops: authentication, host keys, keepalive, shared jump connections |
 | `internal/session` | Terminal sessions, prompts, output batching and flow control |

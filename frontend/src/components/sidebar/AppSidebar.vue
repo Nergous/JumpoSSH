@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { api } from '../../api'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { useListReload } from '../../composables/useListReload'
+import { useMonitor } from '../../composables/useMonitor'
 import { useQuickConnect } from '../../composables/useQuickConnect'
 import { useServerDrag } from '../../composables/useServerDrag'
 import { useServerMenu } from '../../composables/useServerMenu'
@@ -21,6 +22,7 @@ import type { ServerView } from '../../types'
 import AppIcon from '../ui/AppIcon.vue'
 import ToolIcon from '../ui/ToolIcon.vue'
 import SidebarQuickConnect from './SidebarQuickConnect.vue'
+import ServerLoad from './ServerLoad.vue'
 import SidebarRow from './SidebarRow.vue'
 
 const emit = defineEmits<{ edit: []; add: [what: 'server' | 'route']; settings: []; help: [] }>()
@@ -32,6 +34,7 @@ const { openTab, openInSplit } = useSessions()
 const { info, open: openUpdate } = useUpdates()
 const { spec, showRow, connectTo } = useQuickConnect()
 const { reloading, reload } = useListReload()
+const { loadOf } = useMonitor()
 const { openServerMenu, openTagMenu, openAddMenu } = useServerMenu({ edit: () => emit('edit'), add: (what) => emit('add', what) })
 
 const serverDrag = useServerDrag()
@@ -165,6 +168,7 @@ function openFolder() {
               <span class="key" role="img" :title="t('sidebar.passwordSaved')" :aria-label="t('sidebar.passwordSaved')"><AppIcon name="key" :size="14" /></span>
             </template>
             <template #after>
+              <ServerLoad v-if="loadOf(s.id)" :load="loadOf(s.id)!" :name="s.name" />
               <button
                 type="button"
                 class="star"

@@ -78,6 +78,8 @@ type Server struct {
 	// Production marks a server where a mistake is expensive: the interface keeps saying so and asks
 	// before risky actions.
 	Production bool `json:"production,omitempty"`
+	// NoMonitor turns the measurement of the server's load off.
+	NoMonitor bool `json:"noMonitor,omitempty"`
 	// Tunnels are the ports forwarded over the connection to the server (tunnel.go).
 	Tunnels []Tunnel `json:"tunnels,omitempty"`
 }

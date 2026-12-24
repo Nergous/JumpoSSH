@@ -28,7 +28,7 @@ func (a *App) Connect(sid, serverID string, rows, cols int, auto bool) error {
 		jumps = append(jumps, hopOf(h))
 	}
 	a.tn.Open(sid, serverID)
-	return a.mgr.Connect(session.ConnectRequest{ID: sid, Jumps: jumps, Target: hopOf(srv.Endpoint), Rows: rows, Cols: cols, Auto: auto})
+	return a.mgr.Connect(session.ConnectRequest{ID: sid, Server: serverID, Jumps: jumps, Target: hopOf(srv.Endpoint), Rows: rows, Cols: cols, Auto: auto})
 }
 
 func hopOf(e catalog.Endpoint) sshchain.Hop {

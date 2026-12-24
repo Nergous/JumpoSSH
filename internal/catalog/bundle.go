@@ -127,7 +127,7 @@ func (c *Config) ToBundle(withPasswords bool) transfer.Bundle {
 	for _, s := range c.Servers {
 		it := item(s.Endpoint)
 		it.Name, it.Tags, it.Favorite, it.Route = s.Name, s.Tags, s.Favorite, routeName(s.Route)
-		it.Color, it.Production = s.Color, s.Production
+		it.Color, it.Production, it.NoMonitor = s.Color, s.Production, s.NoMonitor
 		it.Tunnels = tunnelItems(s.Tunnels)
 		if g, ok := c.Group(s.Group); ok {
 			it.Group = g.Name
@@ -264,7 +264,7 @@ func (c *Config) Merge(b transfer.Bundle) ImportResult {
 	for _, it := range b.Servers {
 		s := Server{
 			Endpoint: fromItem(it), Name: it.Name, Tags: it.Tags, Favorite: it.Favorite, Route: routeRef(it.Route),
-			Color: importColor(it.Color), Production: it.Production, Tunnels: fromTunnelItems(it.Tunnels),
+			Color: importColor(it.Color), Production: it.Production, NoMonitor: it.NoMonitor, Tunnels: fromTunnelItems(it.Tunnels),
 		}
 		if seen[key(s.Name, s.Endpoint)] {
 			res.Skipped++

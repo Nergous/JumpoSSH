@@ -10,6 +10,7 @@ import { identity } from './identity'
 import { keys } from './keys'
 import { sftp } from './sftp'
 import { macros } from './macros'
+import { monitor } from './monitor'
 import { snippets } from './snippets'
 import { tunnels } from './tunnels'
 import { split } from './split'
@@ -27,6 +28,7 @@ function build(lang: Lang) {
     identity: identity[lang],
     broadcast: broadcast[lang],
     macros: macros[lang],
+    monitor: monitor[lang],
     snippets: snippets[lang],
     tunnels: tunnels[lang],
     split: split[lang],

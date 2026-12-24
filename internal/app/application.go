@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"jumpossh/internal/app/desktop"
+	"jumpossh/internal/app/monitorapi"
 	"jumpossh/internal/app/sftpapi"
 	"jumpossh/internal/app/snippetapi"
 	"jumpossh/internal/app/tunnelapi"
@@ -16,6 +17,7 @@ import (
 	"jumpossh/internal/app/windowapi"
 	"jumpossh/internal/catalog"
 	"jumpossh/internal/i18n"
+	"jumpossh/internal/monitor"
 	"jumpossh/internal/secrets"
 	"jumpossh/internal/session"
 	"jumpossh/internal/sftpx"
@@ -38,6 +40,7 @@ var updatePublicKey = ""
 // The API services whose exported methods App gets by embedding. The aliases give the embedded fields
 // distinct (and unexported) names.
 type (
+	monitorAPI = monitorapi.Service
 	sftpAPI    = sftpapi.Service
 	snippetAPI = snippetapi.Service
 	tunnelAPI  = tunnelapi.Service
@@ -51,10 +54,11 @@ type (
 // (file transfers) and updater.
 //
 // The saved list, the sessions and the program's life cycle are served by this package. An area with few
-// ties to them is a package of its own under internal/app (sftpapi, snippetapi, tunnelapi, updateapi, windowapi): a
-// Service whose exported methods are exactly its part of the API, built in newApp and embedded here. New areas are
+// ties to them is a package of its own under internal/app (monitorapi, sftpapi, snippetapi, tunnelapi,
+// updateapi, windowapi): a Service whose exported methods are exactly its part of the API, built in newApp and embedded here. New areas are
 // added the same way instead of growing this package.
 type App struct {
+	*monitorAPI
 	*sftpAPI
 	*snippetAPI
 	*tunnelAPI
@@ -69,6 +73,7 @@ type App struct {
 	mgr *session.Manager
 	sf  sftpx.Hub
 	tn  tunnel.Hub
+	mon monitor.Hub
 
 	// storageErr is why the system credential store could not be opened ("" when it was, or
 	// was not tried because of JUMPOSSH_NO_KEYRING).
@@ -112,6 +117,10 @@ func newApp(dir string, store secrets.Store) *App {
 		}
 		return ""
 	}
+	a.mon.Sessions = a.mgr.Connected
+	a.mon.SSH = a.mgr.Client
+	a.mon.Emit = a.ui.Emit
+	a.monitorAPI = monitorapi.New(&a.mon)
 	a.sftpAPI = sftpapi.New(a.ui, &a.sf)
 	a.snippetAPI = snippetapi.New(a.cat)
 	a.tunnelAPI = tunnelapi.New(&a.tn)

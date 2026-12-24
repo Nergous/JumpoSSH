@@ -30,6 +30,8 @@ type ServerView struct {
 	// ("" for none). Production tells that the server or its group is marked as production.
 	Color      string `json:"color"`
 	Production bool   `json:"production"`
+	// NoMonitor tells that the user does not want its load measured.
+	NoMonitor bool `json:"noMonitor,omitempty"`
 	// Tunnels are the saved forwarded ports.
 	Tunnels []TunnelDTO `json:"tunnels,omitempty"`
 }
@@ -127,7 +129,7 @@ func (a *App) Servers() Overview {
 		view := ServerView{
 			ID: s.ID, Name: s.Name, Host: s.Host, User: s.User, Port: s.Port, HasPassword: s.Password != "",
 			Group: s.Group, Tags: tags, Favorite: s.Favorite, RouteName: route.Name,
-			Tunnels: tunnelDTOs(s.Tunnels),
+			NoMonitor: s.NoMonitor, Tunnels: tunnelDTOs(s.Tunnels),
 		}
 		view.Color, view.Production = cfg.Identity(s)
 		ov.Servers = append(ov.Servers, view)
@@ -193,6 +195,11 @@ func (a *App) SetServerTags(id string, tags []string) error {
 // tag then shows again). An unknown color is refused.
 func (a *App) SetServerColor(id, color string) error {
 	return a.updateServer(id, func(s *catalog.Server) { s.Color = color })
+}
+
+// SetServerMonitor turns the measurement of the server's load on or off.
+func (a *App) SetServerMonitor(id string, on bool) error {
+	return a.updateServer(id, func(s *catalog.Server) { s.NoMonitor = !on })
 }
 
 // SetTagColor gives a tag a color; every server that has the tag and no color of its own or of its

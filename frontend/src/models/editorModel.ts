@@ -45,6 +45,7 @@ export interface ServerRow extends EndpointRow {
   /** The server's own colour; '' = that of its group or of a tag. */
   color: string
   production: boolean
+  noMonitor: boolean
   tunnels: TunnelRow[]
 }
 
@@ -147,7 +148,7 @@ export function newHop(): EndpointRow {
 }
 
 export function newServer(): ServerRow {
-  return { ...endpointRow({}), name: '', group: '', tags: '', favorite: false, route: ROUTE_INHERIT, color: '', production: false, tunnels: [] }
+  return { ...endpointRow({}), name: '', group: '', tags: '', favorite: false, route: ROUTE_INHERIT, color: '', production: false, noMonitor: false, tunnels: [] }
 }
 
 export function newGroup(): GroupRow {
@@ -169,6 +170,7 @@ export function fromDTO(cfg: EditableConfig): EditorState {
       route: s.route ?? '',
       color: s.color ?? '',
       production: !!s.production,
+      noMonitor: !!s.noMonitor,
       tunnels: (s.tunnels ?? []).map(tunnelRow),
     })),
     groups: (cfg.groups ?? []).map((g) => ({
@@ -226,6 +228,7 @@ export function toServerDTO(r: ServerRow): ServerDTO {
     route: r.route,
     color: r.color,
     production: r.production,
+    noMonitor: r.noMonitor,
     tunnels: r.tunnels.map(toTunnelDTO),
   }
 }

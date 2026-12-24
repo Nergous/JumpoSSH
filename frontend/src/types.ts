@@ -35,6 +35,35 @@ export interface TunnelStateEvent {
   tunnels: TunnelState[]
 }
 
+// --- load of the servers -----------------------------------------------------------------
+
+/** A mounted file system, in bytes (Go: monitor.Disk). */
+export interface LoadDisk {
+  mount: string
+  used: number
+  avail: number
+}
+
+/** One measurement; sizes in bytes (Go: monitor.Sample). */
+export interface LoadSample {
+  /** Percent since the measurement before; null for the first one. */
+  cpu: number | null
+  cores: number
+  load: [number, number, number]
+  memUsed: number
+  memTotal: number
+  swapUsed: number
+  swapTotal: number
+  /** Seconds. */
+  uptime: number
+  disks: LoadDisk[]
+}
+
+export interface LoadSampleEvent {
+  server: string
+  sample: LoadSample
+}
+
 // --- server list (what the sidebar sees; no passwords) ---------------------------------
 
 export interface ServerView {
@@ -54,6 +83,8 @@ export interface ServerView {
   color: string
   /** The server or its group is marked as production. */
   production: boolean
+  /** The user does not want its load measured. */
+  noMonitor?: boolean
   /** Forwarded ports; absent when there are none. */
   tunnels?: TunnelDTO[]
 }
@@ -138,6 +169,7 @@ export interface ServerDTO extends EndpointDTO {
   /** The server's own colour; "" = the colour of its group or of a tag. */
   color: string
   production: boolean
+  noMonitor: boolean
   tunnels: TunnelDTO[]
 }
 

@@ -38,6 +38,7 @@ type ServerDTO struct {
 	// Color is the server's own color ("" = that of the group or of a tag).
 	Color      string      `json:"color"`
 	Production bool        `json:"production"`
+	NoMonitor  bool        `json:"noMonitor"`
 	Tunnels    []TunnelDTO `json:"tunnels"`
 }
 
@@ -118,7 +119,7 @@ func (a *App) EditableConfig() (EditableConfig, error) {
 		}
 		out.Servers = append(out.Servers, ServerDTO{
 			EndpointDTO: endpointDTO(s.Endpoint), Name: s.Name, Group: s.Group, Tags: tags, Favorite: s.Favorite, Route: s.Route,
-			Color: s.Color, Production: s.Production, Tunnels: tunnelDTOs(s.Tunnels),
+			Color: s.Color, Production: s.Production, NoMonitor: s.NoMonitor, Tunnels: tunnelDTOs(s.Tunnels),
 		})
 	}
 	for _, g := range cfg.Groups {
@@ -209,7 +210,7 @@ func applyEditor(cur *catalog.Config, in EditableConfig) error {
 		}
 		next.Servers = append(next.Servers, catalog.Server{
 			Endpoint: endpoint(s.EndpointDTO), Name: s.Name, Group: s.Group, Tags: s.Tags, Favorite: s.Favorite, Route: s.Route,
-			Color: s.Color, Production: s.Production, Tunnels: tunnels,
+			Color: s.Color, Production: s.Production, NoMonitor: s.NoMonitor, Tunnels: tunnels,
 		})
 	}
 	return nil

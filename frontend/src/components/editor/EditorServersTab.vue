@@ -165,6 +165,13 @@ function move(delta: number) {
             </label>
             <span :id="`sv${current.key}-prod-hint`" class="hint">{{ t('identity.editor.productionHint') }}</span>
           </div>
+          <div class="wide">
+            <label class="check">
+              <input type="checkbox" :checked="!current.noMonitor" :aria-describedby="`sv${current.key}-load-hint`" @change="current.noMonitor = !($event.target as HTMLInputElement).checked">
+              {{ t('monitor.editor') }}
+            </label>
+            <span :id="`sv${current.key}-load-hint`" class="hint">{{ t('monitor.editorHint') }}</span>
+          </div>
         </div>
       </div>
     </div>

@@ -34,6 +34,8 @@ type Options struct {
 	Banner string
 	// Shell serves an interactive session of the server; nil is EchoShell.
 	Shell func(s *Server, ch ssh.Channel)
+	// Exec answers a command that is run without a terminal; nil refuses commands.
+	Exec func(command string) string
 	// NoForwarding refuses to connect or to listen for the client, as AllowTcpForwarding no does.
 	NoForwarding bool
 	// Tweak may change the server configuration after everything above was applied.
@@ -49,6 +51,7 @@ type Server struct {
 	shell  func(s *Server, ch ssh.Channel)
 	ln     net.Listener
 	noFwd  bool
+	exec   func(command string) string
 
 	mu        sync.Mutex
 	conns     map[net.Conn]struct{}
@@ -78,7 +81,7 @@ func Start(t TB, opt Options) *Server {
 
 // Listen runs a server until Close.
 func Listen(opt Options) (*Server, error) {
-	s := &Server{signer: opt.HostKey, shell: opt.Shell, noFwd: opt.NoForwarding, conns: map[net.Conn]struct{}{}}
+	s := &Server{signer: opt.HostKey, shell: opt.Shell, noFwd: opt.NoForwarding, exec: opt.Exec, conns: map[net.Conn]struct{}{}}
 	if s.signer == nil {
 		key, err := NewSigner()
 		if err != nil {
@@ -325,11 +328,22 @@ func offer(sc *ssh.ServerConn, ln net.Listener, host string, port uint32) {
 func (s *Server) session(ch ssh.Channel, reqs <-chan *ssh.Request) {
 	for r := range reqs {
 		ok := r.Type == "pty-req" || r.Type == "shell" || r.Type == "window-change"
+		var cmd struct{ Line string }
+		if r.Type == "exec" && s.exec != nil {
+			ok = ssh.Unmarshal(r.Payload, &cmd) == nil
+		}
 		if r.WantReply {
 			_ = r.Reply(ok, nil)
 		}
 		if r.Type == "shell" {
 			go s.shell(s, ch)
+		}
+		if r.Type == "exec" && ok {
+			go func() {
+				_, _ = io.WriteString(ch, s.exec(cmd.Line))
+				_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ S uint32 }{0}))
+				ch.Close()
+			}()
 		}
 	}
 }

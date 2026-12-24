@@ -21,6 +21,7 @@ function setup(s = srv()) {
     setGroup: (_s, g) => calls.push(`group:${g}`),
     toggleTag: (_s, tag) => calls.push(`tag:${tag}`),
     setColor: (_s, c) => calls.push(`color:${c}`),
+    setMonitor: (_s, on) => calls.push(`monitor:${on}`),
     newTag: () => calls.push('newTag'),
     copyAddress: () => calls.push('copy'),
     edit: () => calls.push('edit'),
@@ -35,7 +36,7 @@ function setup(s = srv()) {
 describe('server menu', () => {
   it('offers the actions in order and marks delete as dangerous', () => {
     const { main } = setup()
-    expect(main.filter((e) => !e.separator).map((e) => e.id)).toEqual(['connect', 'pane', 'favorite', 'group', 'tags', 'color', 'copy', 'edit', 'delete'])
+    expect(main.filter((e) => !e.separator).map((e) => e.id)).toEqual(['connect', 'pane', 'favorite', 'group', 'tags', 'color', 'monitor', 'copy', 'edit', 'delete'])
     expect(main.find((e) => e.id === 'delete')?.danger).toBe(true)
     expect(main[main.length - 1]!.id).toBe('delete') // the dangerous entry is last, apart from the others
   })
@@ -44,6 +45,15 @@ describe('server menu', () => {
     const { main, find, calls } = setup()
     for (const id of ['connect', 'pane', 'favorite', 'copy', 'edit', 'delete']) find(main, id).run!()
     expect(calls).toEqual(['connect', 'pane', 'favorite', 'copy', 'edit', 'remove'])
+  })
+
+  it('switches the measurement of the load', () => {
+    for (const noMonitor of [false, true]) {
+      const { main, find, calls } = setup(srv({ noMonitor }))
+      expect(find(main, 'monitor').checked).toBe(!noMonitor)
+      find(main, 'monitor').run!()
+      expect(calls).toEqual([`monitor:${noMonitor}`])
+    }
   })
 
   it('says "remove from favorites" for a favorite', () => {
