@@ -49,6 +49,7 @@ and the application is a [Wails v3](https://v3.wails.io/) app (Go backend, Vue 3
   banner and a confirmation before closing for production servers.
 - **Quick connect**: type `user@host:port` into the search box; recently used addresses are remembered.
 - **Tabs and split panes** (up to 4 panes per tab); tabs and panes can be restored after a restart.
+- **Connections map**: every connection of all windows in one picture, with shared jump hosts and live traffic.
 - **Route view**: the jump hosts on the way to a server, the latency of each leg, and the hop where a connection failed.
 - **Server load** in the sidebar: CPU, memory, disks and uptime of connected Linux servers, read over the open connection.
 - **Port forwarding**: local, remote and SOCKS5 tunnels through the same jump hosts, started with the connection or by a switch.
@@ -187,7 +188,7 @@ shows the color of its server.
 **Route and latency** (the route button of the tab bar) draws the way of the focused pane: this computer, the jump hosts, the
 server. Latency is a round trip of the keepalive request over the connections that are already open, so nobody is logged in to;
 it is measured while the view is open. After a failed attempt the same picture shows which hop failed, and *Copy diagnostics*
-includes it as text.
+includes it as text. The **map** button (`Ctrl+Shift+M`) shows all connections together; a click on a server goes to its pane.
 
 **Server load.** While a Linux server is connected, its row in the sidebar shows a CPU line and bars for memory and the fullest
 disk; a click opens the details. The figures come from one short command (`/proc` and `df`) in a separate channel of the open
@@ -274,6 +275,7 @@ reset, and all can be reset to the defaults). Defaults:
 | Ctrl+Shift+F | Show or hide the file manager |
 | Ctrl+Shift+D | File manager: follow the terminal directory |
 | Ctrl+Shift+X | Snippets: saved commands |
+| Ctrl+Shift+M | Map of the connections |
 | Ctrl+Shift+S | Search in the terminal |
 | Ctrl+, | Open settings |
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste in the terminal |

@@ -38,6 +38,7 @@ import { useSplitPicker } from './composables/useSplitPicker'
 import { useBroadcast } from './composables/useBroadcast'
 import { useSftpFollow } from './composables/sftp/follow'
 import { useSnippets } from './composables/useSnippets'
+import ConnectionMap from './components/routes/ConnectionMap.vue'
 import SnippetsDialog from './components/snippets/SnippetsDialog.vue'
 import SnippetSendDialog from './components/snippets/SnippetSendDialog.vue'
 import BroadcastPasteDialog from './components/dialogs/BroadcastPasteDialog.vue'
@@ -99,6 +100,7 @@ const settingsOpen = ref(false)
 const exportOpen = ref(false)
 const importOpen = ref(false)
 const helpOpen = ref(false)
+const mapOpen = ref(false)
 
 const { keyText } = useHotkeyBindings()
 /** The copy / paste hint of the empty screen, quoting the current hotkeys; hidden when both are removed. */
@@ -131,6 +133,7 @@ useHotkeys({
   'files.toggle': () => active.value && toggleFiles(active.value),
   'files.follow': toggleFollow,
   'snippets.open': () => active.value && (snippetPicker.value ? (snippetPicker.value = false) : openSnippets()),
+  'map.open': () => (mapOpen.value = !mapOpen.value),
   'settings.open': () => isMainWindow && (settingsOpen.value = true),
   'help.open': () => (helpOpen.value = true),
 })
@@ -178,7 +181,7 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
     <div class="body">
       <AppSidebar v-if="isMainWindow" @edit="openEditor()" @add="openEditor($event)" @settings="settingsOpen = true" @help="helpOpen = true" />
       <main>
-        <TabBar @edit-tunnels="editTunnels" />
+        <TabBar @edit-tunnels="editTunnels" @map="mapOpen = true" />
         <div class="terminals">
           <TabView v-for="tab in tabs" :key="tab.key" :tab="tab" :visible="tab.key === activeKey" />
           <div v-if="tabs.length === 0" class="empty">
@@ -220,6 +223,7 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
     <UpdateNotice v-if="isMainWindow" />
     <WindowCloseDialog v-if="windows.closeAsk.value" :sessions="windows.liveSessions.value" @cancel="windows.closeAsk.value = false" @back="windows.returnAll" @close="windows.closeAndDisconnect" />
     <BroadcastPasteDialog v-if="broadcast.pasteQuestion.value" :question="broadcast.pasteQuestion.value" />
+    <ConnectionMap v-if="mapOpen" @close="mapOpen = false" />
     <SnippetsDialog v-if="snippetManager" @close="snippetManager = false" />
     <SnippetSendDialog v-if="snippetRequest" :request="snippetRequest" />
     <AskDialog v-if="askRequest" :request="askRequest" />

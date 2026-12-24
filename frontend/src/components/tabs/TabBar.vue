@@ -7,6 +7,7 @@ import { useContextMenu } from '../../composables/useContextMenu'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { useIdentity } from '../../composables/useIdentity'
 import { useNow } from '../../composables/useNow'
+import { useRoutes } from '../../composables/useRoutes'
 import { useSnippets } from '../../composables/useSnippets'
 import { useSplitPicker } from '../../composables/useSplitPicker'
 import { useTabDrag } from '../../composables/useTabDrag'
@@ -25,7 +26,7 @@ import TunnelsPopover from '../tunnels/TunnelsPopover.vue'
 import SplitPicker from './SplitPicker.vue'
 
 const { t } = useI18n()
-const emit = defineEmits<{ editTunnels: [serverId: string] }>()
+const emit = defineEmits<{ editTunnels: [serverId: string]; map: [] }>()
 const { tabs, active, activePane, activeKey, activate, split, toggleFiles } = useSessions()
 const { requestCloseTab } = useCloseConfirm()
 const { titleWith } = useHotkeyBindings()
@@ -39,6 +40,7 @@ const picker = useSplitPicker()
 const { pickerOpen: snippetsOpen, openPicker: openSnippets } = useSnippets()
 const broadcast = useBroadcast()
 const tunnels = useTunnels()
+const { traces } = useRoutes()
 const tunnelsOpen = ref(false)
 const routeOpen = ref(false)
 /** The tunnels of the focused server in one word; it colours the button. */
@@ -167,6 +169,9 @@ function tabLabel(tab: Tab): string {
         </button>
         <TransfersPopover v-if="popover && transfers.entries.value.length" @close="popover = false" />
       </div>
+      <button v-if="traces.size" type="button" :title="titleWith(t('routes.map'), 'map.open')" :aria-label="t('routes.map')" @click="emit('map')">
+        <ToolIcon name="map" />
+      </button>
       <template v-if="active">
         <button
           type="button"

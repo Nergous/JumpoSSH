@@ -156,6 +156,7 @@ export const HOTKEYS: readonly HotkeyDef[] = [
   { id: 'files.toggle', defaultCombo: 'Ctrl+Shift+F', label: 'keys.actions.toggleFiles', once: true },
   { id: 'files.follow', defaultCombo: 'Ctrl+Shift+D', label: 'keys.actions.followFiles', once: true },
   { id: 'snippets.open', defaultCombo: 'Ctrl+Shift+X', label: 'keys.actions.snippets', once: true },
+  { id: 'map.open', defaultCombo: 'Ctrl+Shift+M', label: 'keys.actions.map', once: true },
   { id: 'terminal.search', defaultCombo: 'Ctrl+Shift+S', label: 'keys.actions.terminalSearch', once: true },
   { id: 'settings.open', defaultCombo: 'Ctrl+,', label: 'keys.actions.openSettings', once: true },
   { id: 'help.open', defaultCombo: 'F1', label: 'keys.actions.openHelp', once: true },
