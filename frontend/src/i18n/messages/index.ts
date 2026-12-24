@@ -11,6 +11,7 @@ import { identity } from './identity'
 import { keys } from './keys'
 import { sftp } from './sftp'
 import { macros } from './macros'
+import { fun } from './fun'
 import { monitor } from './monitor'
 import { routes } from './routes'
 import { snippets } from './snippets'
@@ -32,6 +33,7 @@ function build(lang: Lang) {
     macros: macros[lang],
     monitor: monitor[lang],
     appearance: appearance[lang],
+    fun: fun[lang],
     routes: routes[lang],
     snippets: snippets[lang],
     tunnels: tunnels[lang],

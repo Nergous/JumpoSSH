@@ -18,6 +18,7 @@ import { createSerialSaver } from '../../lib/saver'
 import { MONITOR_INTERVALS } from '../../models/monitorModel'
 import { THEMES } from '../../models/themes'
 import AppearanceSettings from './AppearanceSettings.vue'
+import FunSettings from './FunSettings.vue'
 import HotkeySettings from './HotkeySettings.vue'
 import ModalPanel from '../ui/ModalPanel.vue'
 import SelectBox from '../ui/SelectBox.vue'
@@ -230,6 +231,7 @@ async function checkNow() {
           </div>
           <p v-if="info?.available" class="hint">{{ t('update.available', { version: info.version, current: info.current }) }}</p>
         </section>
+        <FunSettings />
       </template>
       <template v-else-if="tab === 'backup'">
         <section>

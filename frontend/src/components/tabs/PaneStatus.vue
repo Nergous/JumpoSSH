@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { api, errorText } from '../../api'
 import { writeClipboard } from '../../lib/clipboard'
 import { MAX_RETRIES, secondsUntil, useSessions, type Pane } from '../../composables/useSessions'
+import { useFun } from '../../composables/useFun'
 import { useNow } from '../../composables/useNow'
 import { useRoutes } from '../../composables/useRoutes'
 import { pushToast, safe } from '../../composables/useToasts'
@@ -18,6 +19,7 @@ const props = defineProps<{ pane: Pane }>()
 const { t } = useI18n()
 const { reconnect, stopRetry } = useSessions()
 const now = useNow()
+const { settings: fun, gamePane } = useFun()
 const { routeOf } = useRoutes()
 /** How far the failed attempt came. */
 const hops = computed(() => routeOf(props.pane.sid)?.hops ?? [])
@@ -72,6 +74,7 @@ async function replaceKey() {
     </span>
     <button type="button" class="btn primary small" @click="reconnect(pane)">{{ t('reconnect.now') }}</button>
     <button v-if="waiting" type="button" class="btn small" @click="stopRetry(pane)">{{ t('reconnect.stop') }}</button>
+    <button v-if="waiting && fun.game && gamePane !== pane.key" type="button" class="btn small" @click="gamePane = pane.key">{{ t('fun.play') }}</button>
   </div>
 
   <div v-if="showFailure && failure" class="strip" role="group" :aria-label="t('extra.failure.label')">

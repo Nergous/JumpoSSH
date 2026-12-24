@@ -4,12 +4,15 @@ import { useI18n } from 'vue-i18n'
 import { useBroadcast } from '../../composables/useBroadcast'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
 import { useDockWidth } from '../../composables/useDockWidth'
+import { useFun } from '../../composables/useFun'
 import { useIdentity } from '../../composables/useIdentity'
 import { openInTerminal } from '../../composables/useOpenInTerminal'
 import { useContextMenu } from '../../composables/useContextMenu'
 import { useServerDrag } from '../../composables/useServerDrag'
 import { useSnippets } from '../../composables/useSnippets'
 import { connectedSid, useSessions, type Pane, type Tab } from '../../composables/useSessions'
+import ConfettiBurst from '../fun/ConfettiBurst.vue'
+import PacketGame from '../fun/PacketGame.vue'
 import MacroStatus from '../snippets/MacroStatus.vue'
 import PaneStatus from './PaneStatus.vue'
 import SftpPanel from '../sftp/SftpPanel.vue'
@@ -26,6 +29,12 @@ const { drag } = useServerDrag()
 const broadcast = useBroadcast()
 const menu = useContextMenu()
 const snippets = useSnippets()
+const { party, gamePane } = useFun()
+
+function closeGame(pane: Pane) {
+  gamePane.value = null
+  pane.term.focus()
+}
 
 /** Right click on the header of a pane: its first snippets, and the way to all of them. */
 const MENU_SNIPPETS = 8
@@ -104,6 +113,10 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
         <div class="body">
           <TerminalView :pane="pane" :visible="visible" :focused="pane.key === tab.activePane" />
           <div v-if="tint && colorOf(pane.server)" class="tint" aria-hidden="true" />
+          <ConfettiBurst v-if="party === pane.key" />
+          <div v-if="gamePane === pane.key" class="play">
+            <PacketGame :connected="pane.status === 'connected'" :visible="visible" @close="closeGame(pane)" />
+          </div>
           <PaneStatus :pane="pane" />
           <MacroStatus :pane="pane" />
         </div>
@@ -160,6 +173,8 @@ header { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 
 .x { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; background: none; border: none; border-radius: var(--r-sm); color: var(--muted); }
 .x:hover { background: var(--panel-2); color: var(--text); }
 .body { position: relative; flex: 1; min-height: 0; }
+/* Below the status chip and the failure strip: those are never covered. */
+.play { position: absolute; inset: 56px 18px auto; z-index: 2; display: flex; justify-content: center; }
 .stripe { flex: none; height: 3px; background: var(--hc); }
 .hc { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--hc); }
 .drop { position: absolute; z-index: 3; display: grid; place-items: center; padding: 8px; background: var(--scrim); box-shadow: inset 0 0 0 2px var(--accent); pointer-events: none; }

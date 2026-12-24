@@ -50,6 +50,7 @@ and the application is a [Wails v3](https://v3.wails.io/) app (Go backend, Vue 3
 - **Quick connect**: type `user@host:port` into the search box; recently used addresses are remembered.
 - **Tabs and split panes** (up to 4 panes per tab); tabs and panes can be restored after a restart.
 - **Your own look**: a picture behind the terminal, a gliding or glowing cursor and, on Windows 11, a see-through window, per color theme.
+- **Small extras**, all optional: sounds (off by default), confetti after a hard-won connection, a mini-game while reconnecting.
 - **Connections map**: every connection of all windows in one picture, with shared jump hosts and live traffic.
 - **Route view**: the jump hosts on the way to a server, the latency of each leg, and the hop where a connection failed.
 - **Server load** in the sidebar: CPU, memory, disks and uptime of connected Linux servers, read over the open connection.

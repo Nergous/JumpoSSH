@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { DEFAULT_LANG, type Lang } from '../../i18n'
 import { helpDocs } from '../../i18n/help'
+import PacketGame from '../fun/PacketGame.vue'
 import HelpInline from './HelpInline.vue'
 import ModalPanel from '../ui/ModalPanel.vue'
 
@@ -41,11 +42,24 @@ function onNavKey(e: KeyboardEvent) {
   e.preventDefault()
   void select(list[next]!.id, true)
 }
+
+// What packets do, typed anywhere in the help (by the keys, so any keyboard layout will do).
+const WORD = ['KeyJ', 'KeyU', 'KeyM', 'KeyP']
+const found = ref(false)
+let typed = 0
+function onType(e: KeyboardEvent) {
+  if (found.value || e.ctrlKey || e.altKey || e.metaKey) return
+  typed = e.code === WORD[typed] ? typed + 1 : e.code === WORD[0] ? 1 : 0
+  if (typed < WORD.length) return
+  typed = 0
+  found.value = true
+  if (page.value) page.value.scrollTop = 0
+}
 </script>
 
 <template>
   <ModalPanel :title="t('help.title')" width="min(1020px, 96vw)" name="help" @close="emit('close')">
-    <div class="help">
+    <div class="help" @keydown="onType">
       <nav class="nav" :aria-label="t('help.contents')">
         <div ref="nav" role="tablist" aria-orientation="vertical" @keydown="onNavKey">
           <button
@@ -67,6 +81,7 @@ function onNavKey(e: KeyboardEvent) {
         </div>
       </nav>
       <div id="help-page" ref="page" class="page" role="tabpanel" tabindex="0" :aria-labelledby="`help-tab-${section.id}`">
+        <PacketGame v-if="found" class="found" @close="((found = false), page?.focus())" />
         <h3>{{ section.title }}</h3>
         <template v-for="(block, i) in section.blocks" :key="`${section.id}-${i}`">
           <p v-if="block.type === 'p'"><HelpInline :text="block.text" /></p>
@@ -115,6 +130,7 @@ function onNavKey(e: KeyboardEvent) {
 </template>
 
 <style scoped>
+.found { margin-bottom: 16px; }
 .help { display: flex; gap: 16px; height: var(--modal-h, min(66vh, 640px)); margin-top: 6px; }
 .nav { flex: none; width: 220px; overflow-y: auto; padding-right: 4px; border-right: 1px solid var(--line); }
 .topic { display: block; width: 100%; padding: 7px 10px; background: none; border: none; border-radius: var(--r-sm); color: var(--muted); font-size: 13px; text-align: left; }
