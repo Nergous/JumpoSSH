@@ -26,8 +26,10 @@ vi.mock('../../composables/useSessions', () => ({ useSessions: () => ({ openTab:
 import { useContextMenu } from '../../composables/useContextMenu'
 import { useServers } from '../../composables/useServers'
 import { i18n } from '../../i18n'
-import { en } from '../../i18n/en'
+import { messages } from '../../i18n/messages'
 import AppSidebar from './AppSidebar.vue'
+
+const en = messages.en
 
 const view = (id: string, extra: Partial<ServerView> = {}): ServerView => ({
   id, name: id, host: `${id}.example.com`, user: 'ops', port: 22, hasPassword: false, group: '', tags: [], favorite: false, routeName: '', ...extra,

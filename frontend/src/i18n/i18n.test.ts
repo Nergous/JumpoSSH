@@ -1,42 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { en } from './en'
-import { detectLanguage, i18n, LANG_KEY } from './index'
-import { ru } from './ru'
-
-function flatten(obj: object, prefix = ''): Record<string, string> {
-  const out: Record<string, string> = {}
-  for (const [k, v] of Object.entries(obj)) {
-    const key = prefix ? `${prefix}.${k}` : k
-    if (typeof v === 'string') out[key] = v
-    else Object.assign(out, flatten(v as object, key))
-  }
-  return out
-}
-
-const params = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',')
-
-describe('messages', () => {
-  const flatEn = flatten(en)
-  const flatRu = flatten(ru)
-
-  it('have the same keys in both languages', () => {
-    expect(Object.keys(flatRu).sort()).toEqual(Object.keys(flatEn).sort())
-  })
-
-  it('use the same {parameters} in both languages', () => {
-    for (const key of Object.keys(flatEn)) expect(params(flatRu[key]!), key).toBe(params(flatEn[key]!))
-  })
-
-  it('contain no vue-i18n syntax characters outside {parameters}', () => {
-    for (const [key, text] of Object.entries({ ...flatEn, ...Object.fromEntries(Object.entries(flatRu).map(([k, v]) => [`ru.${k}`, v])) })) {
-      expect(text.replace(/\{\w+\}/g, ''), key).not.toMatch(/[{}@|$]/)
-    }
-  })
-
-  it('are never empty', () => {
-    for (const [key, text] of [...Object.entries(flatEn), ...Object.entries(flatRu)]) expect(text.trim(), key).not.toBe('')
-  })
-})
+import { detectLanguage, i18n, LANG_KEY, LANGUAGES } from './index'
+import { LANGS } from './schema'
 
 describe('translation', () => {
   afterEach(() => {
@@ -64,5 +28,12 @@ describe('detectLanguage', () => {
   it('ignores an unknown saved value', () => {
     localStorage.setItem(LANG_KEY, 'de')
     expect(['ru', 'en']).toContain(detectLanguage())
+  })
+})
+
+describe('languages', () => {
+  it('offers every language that has texts in Settings, each once', () => {
+    expect(LANGUAGES.map((l) => l.id).sort()).toEqual([...LANGS].sort())
+    for (const l of LANGUAGES) expect(l.name.trim()).not.toBe('')
   })
 })

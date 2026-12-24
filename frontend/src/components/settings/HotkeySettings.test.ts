@@ -3,8 +3,7 @@ import { createApp, nextTick, type App } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { reloadHotkeys, useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { HOTKEYS_KEY } from '../../models/hotkeyConfig'
-import { en } from '../../i18n/en'
-import { ru } from '../../i18n/ru'
+import { messages } from '../../i18n/messages'
 import { HOTKEYS } from '../../models/hotkeys'
 import HotkeySettings from './HotkeySettings.vue'
 
@@ -12,7 +11,7 @@ let app: App | null = null
 let host: HTMLElement
 
 function mount() {
-  const i18n = createI18n({ legacy: false, locale: 'en', fallbackLocale: 'en', messages: { en, ru } })
+  const i18n = createI18n({ legacy: false, locale: 'en', fallbackLocale: 'en', messages })
   host = document.createElement('div')
   document.body.appendChild(host)
   app = createApp(HotkeySettings)

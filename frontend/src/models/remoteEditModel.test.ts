@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { en } from '../i18n/en'
-import { ru } from '../i18n/ru'
+import { messages } from '../i18n/messages'
 import { editToast } from './remoteEditModel'
 import type { SftpEditEvent } from '../types'
 
@@ -43,9 +42,9 @@ describe('editToast', () => {
   })
 
   it('has real texts for every state in both languages', () => {
-    for (const messages of [en, ru]) {
+    for (const texts of Object.values(messages)) {
       for (const key of ['watching', 'uploaded', 'conflict', 'error', 'stopped', 'failed'] as const) {
-        expect(messages.sftp.edit[key].length).toBeGreaterThan(0)
+        expect(texts.sftp.edit[key].length).toBeGreaterThan(0)
       }
     }
   })

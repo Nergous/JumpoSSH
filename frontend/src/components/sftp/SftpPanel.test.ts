@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick, type App } from 'vue'
 import { createI18n } from 'vue-i18n'
-import { enSftp } from '../../i18n/en.sftp'
+import { sftp } from '../../i18n/messages/sftp'
 import type { SftpEntry } from '../../types'
 
 const mocks = vi.hoisted(() => ({
@@ -32,6 +32,8 @@ vi.mock('../../api', () => ({
 }))
 
 import SftpPanel from './SftpPanel.vue'
+
+const enSftp = sftp.en
 
 const entry = (name: string, extra: Partial<SftpEntry> = {}): SftpEntry => ({
   name,

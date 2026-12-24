@@ -1,13 +1,11 @@
 <script setup lang="ts">
 // The built-in help: a list of topics on the left, the selected topic on the right. The topics are
-// plain data (i18n/en.help.ts, i18n/ru.help.ts) rendered as elements and text, never as HTML.
+// plain data (i18n/help/) rendered as elements and text, never as HTML.
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
-import type { HelpSection } from '../../models/helpModel'
-import type { Lang } from '../../i18n'
-import { enHelpDoc } from '../../i18n/en.help'
-import { ruHelpDoc } from '../../i18n/ru.help'
+import { DEFAULT_LANG, type Lang } from '../../i18n'
+import { helpDocs } from '../../i18n/help'
 import HelpInline from './HelpInline.vue'
 import ModalPanel from '../ui/ModalPanel.vue'
 
@@ -15,10 +13,9 @@ const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
 const { rows } = useHotkeyBindings()
 
-const DOCS: Record<Lang, HelpSection[]> = { en: enHelpDoc, ru: ruHelpDoc }
-const sections = computed(() => DOCS[locale.value as Lang] ?? enHelpDoc)
+const sections = computed(() => helpDocs[locale.value as Lang] ?? helpDocs[DEFAULT_LANG])
 
-const currentId = ref(enHelpDoc[0]!.id)
+const currentId = ref(helpDocs[DEFAULT_LANG][0]!.id)
 const section = computed(() => sections.value.find((s) => s.id === currentId.value) ?? sections.value[0]!)
 const page = ref<HTMLElement>()
 const nav = ref<HTMLElement>()

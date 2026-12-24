@@ -1,4 +1,4 @@
-// Structure of the in-app help (the texts live in i18n/en.help.ts and i18n/ru.help.ts) and the tiny
+// Structure of the in-app help (the texts live in i18n/help/) and the tiny
 // inline markup its strings use. The help is rendered from this data as text nodes and elements, never as HTML.
 
 /** One block of a help section. A string may use the inline markup of parseInline. */

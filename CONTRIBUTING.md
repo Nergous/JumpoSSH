@@ -59,8 +59,9 @@ in-process server, never a real machine.
 
 ## Translations
 
-Frontend texts live in `frontend/src/i18n`: `en.ts` (and `en.*.ts`) is the schema and every other language must have
-exactly the same keys (the compiler and the tests check it). Texts produced by Go live in the `messages.go`
+Frontend texts live in `frontend/src/i18n/messages`: one file per part of the interface, with every language side by
+side (`defineMessages`). English is the schema: a key that another language lacks or adds does not compile, and
+`messages.test.ts` checks every file, so a new file needs no test of its own, only a line in `messages/index.ts`. Texts produced by Go live in the `messages.go`
 file of the package that uses them, each key in one place (`internal/i18n` is only the lookup; a test in
 `internal/app` checks the whole set). To add a language, follow the "Languages" section of the README.
 
@@ -69,7 +70,7 @@ file of the package that uses them, each key in one place (`internal/i18n` is on
 - Write the subject in the imperative mood, up to about 70 characters (`Fix host key prompt on a second hop`), and
   explain the *why* in the body when it is not obvious.
 - Describe how you tested the change. For interface changes attach a screenshot.
-- Update `README.md`, `README.ru.md`, the built-in help (`frontend/src/i18n/*.help.ts`) and `CHANGELOG.md` when
+- Update `README.md`, `README.ru.md`, the built-in help (`frontend/src/i18n/help/`) and `CHANGELOG.md` when
   behaviour visible to users changes.
 - By contributing you agree that your work is released under the [MIT License](LICENSE).
 

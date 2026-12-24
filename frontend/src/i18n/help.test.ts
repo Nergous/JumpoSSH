@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { blockTexts, HELP_SECTION_IDS, parseInline, type HelpBlock, type HelpSection } from '../models/helpModel'
 import { HOTKEYS } from '../models/hotkeys'
-import { enHelp, enHelpDoc } from './en.help'
-import { ruHelp, ruHelpDoc } from './ru.help'
+import { enHelpDoc } from './help/en'
+import { ruHelpDoc } from './help/ru'
 
 const DOCS: Array<[string, HelpSection[]]> = [
   ['en', enHelpDoc],
@@ -43,11 +43,6 @@ describe('help documentation', () => {
     expect(ruHelpDoc.map((s) => [s.id, s.blocks.map(shape)])).toEqual(enHelpDoc.map((s) => [s.id, s.blocks.map(shape)]))
   })
 
-  it('has the same labels in both languages', () => {
-    expect(Object.keys(ruHelp).sort()).toEqual(Object.keys(enHelp).sort())
-    for (const value of [...Object.values(enHelp), ...Object.values(ruHelp)]) expect(value.trim()).not.toBe('')
-  })
-
   it('uses the same hotkey references and code samples in both languages', () => {
     const keysOf = (doc: HelpSection[]) =>
       doc.map((s) => s.blocks.flatMap(blockTexts).flatMap(parseInline).filter((p) => p.kind === 'key').map((p) => (p.kind === 'key' ? p.action : '')))
@@ -80,7 +75,7 @@ describe('help documentation', () => {
   })
 
   it('English text contains no Cyrillic', () => {
-    expect(JSON.stringify(enHelpDoc) + JSON.stringify(enHelp)).not.toMatch(/[\u0400-\u04FF]/)
+    expect(JSON.stringify(enHelpDoc)).not.toMatch(/[\u0400-\u04FF]/)
   })
 })
 

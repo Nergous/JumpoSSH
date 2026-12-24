@@ -1,18 +1,7 @@
-// The in-app help (English). `enHelp` holds the labels of the dialog and is mounted as `help: enHelp`;
-// `enHelpDoc` is the documentation itself, shown by HelpDialog.vue. The documentation is plain data, not
-// vue-i18n messages, so it may contain any character. Inline markup: **bold**, `code` and %action.id%
-// (the current hotkey of an action, so the text never goes stale when the user remaps it).
-import type { HelpSection } from '../models/helpModel'
-
-export const enHelp = {
-  title: 'Help',
-  open: 'Help',
-  contents: 'Help topics',
-  close: 'Close',
-  hotkeyAction: 'Action',
-  hotkeyCurrent: 'Hotkey',
-  hotkeyDefault: 'Default',
-}
+// The in-app help (English), shown by HelpDialog.vue. Plain data, not vue-i18n messages, so it may contain any
+// character. Inline markup: **bold**, `code` and %action.id% (the current hotkey of an action, so the text never
+// goes stale when the user remaps it). Every language has the same structure (checked by help.test.ts).
+import type { HelpSection } from '../../models/helpModel'
 
 export const enHelpDoc: HelpSection[] = [
   {

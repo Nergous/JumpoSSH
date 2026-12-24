@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { failureFrom, isFailureKind, retryableFailure } from './failureModel'
-import { en } from '../i18n/en'
-import { ru } from '../i18n/ru'
+import { messages } from '../i18n/messages'
 
 describe('retryableFailure', () => {
   it('retries only network trouble, timeouts and failures without a reason', () => {
@@ -38,8 +37,8 @@ describe('failureFrom', () => {
 
   it('has a hint text for every kind in both languages', () => {
     for (const kind of ['other', 'network', 'timeout', 'auth', 'hostkey_changed', 'hostkey_rejected', 'interactive'] as const) {
-      expect(en.extra.failure.hint[kind].length, kind).toBeGreaterThan(0)
-      expect(ru.extra.failure.hint[kind].length, kind).toBeGreaterThan(0)
+      expect(messages.en.extra.failure.hint[kind].length, kind).toBeGreaterThan(0)
+      expect(messages.ru.extra.failure.hint[kind].length, kind).toBeGreaterThan(0)
     }
   })
 })

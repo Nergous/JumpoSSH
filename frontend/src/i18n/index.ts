@@ -1,8 +1,8 @@
 import { createI18n } from 'vue-i18n'
-import { en } from './en'
-import { ru } from './ru'
+import { messages } from './messages'
+import { DEFAULT_LANG, type Lang } from './schema'
 
-export type Lang = 'ru' | 'en'
+export { DEFAULT_LANG, type Lang }
 
 /** Languages offered in Settings; each is named in its own language (the Russian name is written as escapes to keep the source ASCII). */
 export const LANGUAGES: ReadonlyArray<{ id: Lang; name: string }> = [
@@ -10,7 +10,6 @@ export const LANGUAGES: ReadonlyArray<{ id: Lang; name: string }> = [
   { id: 'en', name: 'English' },
 ]
 
-export const DEFAULT_LANG: Lang = 'en'
 export const LANG_KEY = 'jumpossh.lang'
 
 export function isLang(value: unknown): value is Lang {
@@ -32,7 +31,7 @@ export const i18n = createI18n({
   legacy: false,
   locale: detectLanguage(),
   fallbackLocale: DEFAULT_LANG,
-  messages: { en, ru },
+  messages,
 })
 
 /** For code outside components (composables, api). Components use useI18n(). */

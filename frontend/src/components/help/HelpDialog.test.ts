@@ -3,10 +3,8 @@ import { createApp, nextTick, type App } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { reloadHotkeys, useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { HELP_SECTION_IDS } from '../../models/helpModel'
-import { en } from '../../i18n/en'
-import { enHelpDoc } from '../../i18n/en.help'
-import { ru } from '../../i18n/ru'
-import { ruHelpDoc } from '../../i18n/ru.help'
+import { helpDocs } from '../../i18n/help'
+import { messages } from '../../i18n/messages'
 import { HOTKEYS, parseCombo } from '../../models/hotkeys'
 import HelpDialog from './HelpDialog.vue'
 
@@ -14,7 +12,7 @@ let app: App | null = null
 let host: HTMLElement
 
 function mount(locale: 'en' | 'ru' = 'en', onClose = () => {}) {
-  const i18n = createI18n({ legacy: false, locale, fallbackLocale: 'en', messages: { en, ru } })
+  const i18n = createI18n({ legacy: false, locale, fallbackLocale: 'en', messages })
   host = document.createElement('div')
   document.body.appendChild(host)
   app = createApp(HelpDialog, { onClose })
@@ -46,16 +44,16 @@ describe('HelpDialog', () => {
     mount()
     await flush()
     expect(tabs().map((t) => t.dataset.topic)).toEqual([...HELP_SECTION_IDS])
-    expect(tabs().map((t) => t.textContent!.trim())).toEqual(enHelpDoc.map((s) => s.title))
+    expect(tabs().map((t) => t.textContent!.trim())).toEqual(helpDocs.en.map((s) => s.title))
     expect(tabs()[0]!.getAttribute('aria-selected')).toBe('true')
-    expect(host.querySelector('[role="tabpanel"] h3')!.textContent).toBe(enHelpDoc[0]!.title)
+    expect(host.querySelector('[role="tabpanel"] h3')!.textContent).toBe(helpDocs.en[0]!.title)
     expect(host.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('Help')
   })
 
   it('shows the Russian documentation when the language is Russian', async () => {
     mount('ru')
     await flush()
-    expect(tabs().map((t) => t.textContent!.trim())).toEqual(ruHelpDoc.map((s) => s.title))
+    expect(tabs().map((t) => t.textContent!.trim())).toEqual(helpDocs.ru.map((s) => s.title))
   })
 
   it('renders every section with a body, in both languages, without raw markup', async () => {
@@ -81,7 +79,7 @@ describe('HelpDialog', () => {
     await flush()
     tabs()[2]!.click()
     await flush()
-    expect(host.querySelector('[role="tabpanel"] h3')!.textContent).toBe(enHelpDoc[2]!.title)
+    expect(host.querySelector('[role="tabpanel"] h3')!.textContent).toBe(helpDocs.en[2]!.title)
     expect(tabs()[2]!.getAttribute('aria-selected')).toBe('true')
     expect(tabs()[2]!.tabIndex).toBe(0)
     expect(tabs()[0]!.tabIndex).toBe(-1)
@@ -89,13 +87,13 @@ describe('HelpDialog', () => {
     const list = host.querySelector('[role="tablist"]')!
     list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
     await flush()
-    expect(host.querySelector('[role="tabpanel"] h3')!.textContent).toBe(enHelpDoc[3]!.title)
+    expect(host.querySelector('[role="tabpanel"] h3')!.textContent).toBe(helpDocs.en[3]!.title)
     list.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
     await flush()
-    expect(host.querySelector('[role="tabpanel"] h3')!.textContent).toBe(enHelpDoc[enHelpDoc.length - 1]!.title)
+    expect(host.querySelector('[role="tabpanel"] h3')!.textContent).toBe(helpDocs.en[helpDocs.en.length - 1]!.title)
     list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
     await flush()
-    expect(host.querySelector('[role="tabpanel"] h3')!.textContent).toBe(enHelpDoc[0]!.title)
+    expect(host.querySelector('[role="tabpanel"] h3')!.textContent).toBe(helpDocs.en[0]!.title)
     list.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
     await flush()
     expect(tabs()[0]!.getAttribute('aria-selected')).toBe('true')

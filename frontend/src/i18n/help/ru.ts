@@ -1,16 +1,7 @@
-// In-app help (Russian). The structure must match en.help.ts exactly (checked by help.test.ts).
-// Inline markup: **bold**, `code` and %action.id% (the current hotkey of an action).
-import type { HelpSection } from '../models/helpModel'
-
-export const ruHelp = {
-  title: 'Справка',
-  open: 'Справка',
-  contents: 'Разделы справки',
-  close: 'Закрыть',
-  hotkeyAction: 'Действие',
-  hotkeyCurrent: 'Клавиши',
-  hotkeyDefault: 'По умолчанию',
-}
+// The in-app help (Russian), shown by HelpDialog.vue. Plain data, not vue-i18n messages, so it may contain any
+// character. Inline markup: **bold**, `code` and %action.id% (the current hotkey of an action, so the text never
+// goes stale when the user remaps it). Every language has the same structure (checked by help.test.ts).
+import type { HelpSection } from '../../models/helpModel'
 
 export const ruHelpDoc: HelpSection[] = [
   {
