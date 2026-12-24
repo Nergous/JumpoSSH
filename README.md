@@ -415,6 +415,8 @@ go run ./tools/testsshd              # local test SSH server: jump on :2201 (ju/
 Tests never touch real settings or the real credential store. For manual tests that must not modify your real
 `known_hosts`, set `JUMPOSSH_KNOWN_HOSTS`.
 
+How the parts fit together and where a new feature goes is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 Layout:
 
 | Path | Content |

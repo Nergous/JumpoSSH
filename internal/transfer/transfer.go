@@ -1,11 +1,3 @@
-// Package transfer reads and writes the export file of the server list.
-//
-// The file is JSON. Without a passphrase it holds no passwords. With a passphrase the whole
-// payload (entries and passwords) is encrypted with AES-256-GCM, the key derived with scrypt,
-// so a password never lands in a file in clear text.
-//
-// Version 2 carries groups, routes, tags and favourites; version 1 files (servers and one list
-// of jump hosts) are still readable.
 package transfer
 
 import (

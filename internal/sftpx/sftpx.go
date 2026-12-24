@@ -1,9 +1,3 @@
-// Package sftpx is a small SFTP service over an already established ssh.Client:
-// directory listing, basic file operations and recursive upload/download with
-// progress reporting and cancellation.
-//
-// Remote paths are always slash separated and handled with package "path";
-// local paths use "path/filepath". A Client is safe for concurrent use.
 package sftpx
 
 import (

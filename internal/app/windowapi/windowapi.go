@@ -1,4 +1,3 @@
-// Package windowapi is the part of the frontend API that moves a tab into a window of its own and back.
 package windowapi
 
 import (

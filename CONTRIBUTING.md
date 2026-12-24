@@ -23,7 +23,8 @@ go build -tags production ./cmd/jumpossh
 ```
 
 The README ([Building from source](README.md#building-from-source) and [Development](README.md#development)) has the
-details, the project layout and the installers.
+details, the project layout and the installers. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the packages and
+the frontend fit together and where a new feature goes: read it before adding one.
 
 ## Checks that must pass
 

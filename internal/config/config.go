@@ -1,6 +1,3 @@
-// Package config reads and writes the plain-text list files servers.txt and jumps.txt
-// (the format of the original prototype, kept for migration): fields are separated by ';',
-// everything after the last required field is the literal password.
 package config
 
 import (

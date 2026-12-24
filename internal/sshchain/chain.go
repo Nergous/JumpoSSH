@@ -1,5 +1,3 @@
-// Package sshchain connects to a target through a chain of SSH jump hosts
-// using golang.org/x/crypto/ssh and gives out an interactive PTY shell.
 package sshchain
 
 import (

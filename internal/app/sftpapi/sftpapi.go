@@ -1,6 +1,3 @@
-// Package sftpapi is the file panel's part of the frontend API: listing and changing remote folders,
-// transfers and editing remote files. The work is done by internal/sftpx over the connection of a
-// terminal session.
 package sftpapi
 
 import (

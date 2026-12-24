@@ -1,5 +1,3 @@
-// Package updateapi is the part of the frontend API that looks for a new version and installs it.
-// The work itself (manifest, download, signature, replacing the executable) is done by internal/updater.
 package updateapi
 
 import (
