@@ -239,7 +239,7 @@ export const de: Messages = {
     unnamed: '(ohne Namen)',
     tab: { label: 'Bereiche', servers: 'Server', routes: 'Routen', groups: 'Gruppen' },
     discard: { text: 'Ungespeicherte Änderungen verwerfen?', keep: 'Weiter bearbeiten', confirm: 'Verwerfen' },
-    list: { up: 'Nach oben', down: 'Nach unten' },
+    list: { orderSearch: 'Zum Ändern der Reihenfolge die Suche leeren', up: 'Nach oben', down: 'Nach unten' },
     servers: {
       list: 'Server',
       add: 'Server hinzufügen',
@@ -287,6 +287,7 @@ export const de: Messages = {
       undo: 'Rückgängig',
     },
     routes: {
+      search: 'Nach Name oder Jump-Host suchen…',
       list: 'Routen',
       add: 'Route hinzufügen',
       remove: 'Route löschen',

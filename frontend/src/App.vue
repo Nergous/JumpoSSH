@@ -89,14 +89,16 @@ const editorStart = ref<'' | 'server' | 'route'>('')
 const { current: askRequest } = useAsk()
 function openEditor(start: '' | 'server' | 'route' = '') {
   editorStart.value = start
-  editorTunnels.value = ''
+  editorServer.value = ''
   editorOpen.value = true
 }
-/** The server whose tunnels the editor opens with, or ''. */
-const editorTunnels = ref('')
-function editTunnels(serverId: string) {
+/** The server the editor opens at, or '', and whether at its tunnels. */
+const editorServer = ref('')
+const editorTunnels = ref(false)
+function editServer(serverId: string, tunnels = false) {
   openEditor()
-  editorTunnels.value = serverId
+  editorServer.value = serverId
+  editorTunnels.value = tunnels
 }
 const settingsOpen = ref(false)
 const exportOpen = ref(false)
@@ -179,9 +181,9 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
     <TitleBar v-if="hasCustomTitleBar" />
     <StorageBanner v-if="isMainWindow" />
     <div class="body">
-      <AppSidebar v-if="isMainWindow" @edit="openEditor()" @add="openEditor($event)" @settings="settingsOpen = true" @help="helpOpen = true" />
+      <AppSidebar v-if="isMainWindow" @edit="$event ? editServer($event) : openEditor()" @add="openEditor($event)" @settings="settingsOpen = true" @help="helpOpen = true" />
       <main>
-        <TabBar @edit-tunnels="editTunnels" />
+        <TabBar @edit-tunnels="editServer($event, true)" />
         <div class="terminals">
           <TerminalBackdrop />
           <TabView v-for="tab in tabs" :key="tab.key" :tab="tab" :visible="tab.key === activeKey" />
@@ -198,7 +200,7 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
       </main>
     </div>
 
-    <EditorDialog v-if="editorOpen" :start="editorStart || undefined" :tunnels-of="editorTunnels || undefined" @close="editorOpen = false" @saved="load" />
+    <EditorDialog v-if="editorOpen" :start="editorStart || undefined" :server="editorServer || undefined" :tunnels="editorTunnels" @close="editorOpen = false" @saved="load" />
     <SettingsDialog
       v-if="settingsOpen"
       @close="settingsOpen = false"

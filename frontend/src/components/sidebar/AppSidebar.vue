@@ -26,7 +26,7 @@ import SidebarQuickConnect from './SidebarQuickConnect.vue'
 import ServerLoad from './ServerLoad.vue'
 import SidebarRow from './SidebarRow.vue'
 
-const emit = defineEmits<{ edit: []; add: [what: 'server' | 'route']; settings: []; help: [] }>()
+const emit = defineEmits<{ edit: [serverId?: string]; add: [what: 'server' | 'route']; settings: []; help: [] }>()
 
 const { t } = useI18n()
 const { titleWith } = useHotkeyBindings()
@@ -38,7 +38,7 @@ const { reloading, reload } = useListReload()
 const { loadOf } = useMonitor()
 const list = ref<HTMLElement>()
 useRovingRows(list, '.server')
-const { openServerMenu, openTagMenu, openAddMenu } = useServerMenu({ edit: () => emit('edit'), add: (what) => emit('add', what) })
+const { openServerMenu, openTagMenu, openAddMenu } = useServerMenu({ edit: (id) => emit('edit', id), add: (what) => emit('add', what) })
 
 const serverDrag = useServerDrag()
 

@@ -13,7 +13,7 @@ import { pushToast, safe } from './useToasts'
  * The context menu of a server in the sidebar, of a tag in the tag filter and the "+" menu: what their entries do. The entries
  * themselves are data (models/serverMenuModel.ts). Call it in a component's setup.
  */
-export function useServerMenu(on: { edit(): void; add(what: 'server' | 'route'): void }) {
+export function useServerMenu(on: { edit(serverId: string): void; add(what: 'server' | 'route'): void }) {
   const { t } = useI18n()
   const { groups, tags, tagColors, load, toggleFavorite } = useServers()
   const { openTab, openInSplit } = useSessions()
@@ -39,7 +39,7 @@ export function useServerMenu(on: { edit(): void; add(what: 'server' | 'route'):
     setMonitor: (s, on) => void change(() => api.setServerMonitor(s.id, on), t('monitor.failed')),
     newTag: (s) => void addTag(s),
     copyAddress: (s) => void copyAddress(s),
-    edit: () => on.edit(),
+    edit: (s) => on.edit(s.id),
     remove: (s) => void removeServer(s),
     drill: (entries) => menu.replace(entries),
   }

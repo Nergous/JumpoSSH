@@ -9,6 +9,7 @@ import EditorList from './EditorList.vue'
 import EditorRouteSelect from './EditorRouteSelect.vue'
 import EditorTunnels from './EditorTunnels.vue'
 import SelectBox from '../ui/SelectBox.vue'
+import ToolIcon from '../ui/ToolIcon.vue'
 
 const props = defineProps<{ state: EditorState }>()
 
@@ -35,6 +36,8 @@ const items = computed(() =>
     key: s.key,
     label: s.name.trim() || t('editor.unnamed'),
     sub: s.user.trim() || s.host.trim() ? `${s.user.trim()}@${s.host.trim()}` : '',
+    // The same as the search of the sidebar, and the port, so that a copied address is found.
+    search: `${s.name} ${s.user}@${s.host}:${s.port} ${s.tags} ${props.state.groups.find((g) => g.id === s.group)?.name ?? ''}`,
     invalid: serverIssues(s).length > 0,
   })),
 )
@@ -47,16 +50,17 @@ watch(
   },
 )
 
-defineExpose({ add, showTunnels })
+defineExpose({ add, show })
 
-/** Opens the tunnels of a saved server (the button in the list of tunnels). */
-async function showTunnels(serverId: string) {
+/** Selects a saved server and opens a part of its form; the login part is ready for typing. */
+async function show(serverId: string, which: Part) {
   const row = props.state.servers.find((s) => s.id === serverId)
   if (!row) return
   selected.value = row.key
-  part.value = 'tunnels'
+  part.value = which
   await nextTick()
   void list.value?.reveal()
+  if (which === 'login') detail.value?.querySelector<HTMLInputElement>('input')?.focus()
 }
 
 function onPartKey(e: KeyboardEvent) {
@@ -99,6 +103,7 @@ function move(delta: number) {
       :add-label="t('editor.servers.add')"
       :remove-label="t('editor.servers.remove')"
       :empty-text="t('editor.servers.empty')"
+      :search-label="t('sidebar.search')"
       @select="selected = $event"
       @add="add"
       @remove="remove"
@@ -106,10 +111,13 @@ function move(delta: number) {
     />
     <div ref="detail" class="detail">
       <p v-if="!current" class="none">{{ t('editor.servers.pick') }}</p>
-      <div v-if="current" class="parts" role="tablist" :aria-label="current.name || t('editor.unnamed')" @keydown="onPartKey">
+      <div v-if="current" class="top">
+      <div class="parts" role="tablist" :aria-label="current.name || t('editor.unnamed')" @keydown="onPartKey">
         <button v-for="p in PARTS" :id="`sv-part-${p}`" :key="p" type="button" role="tab" class="part" :class="{ on: part === p }" :aria-selected="part === p" aria-controls="sv-part-panel" :tabindex="part === p ? 0 : -1" @click="part = p">
           {{ p === 'login' ? t('tunnels.connection') : t('tunnels.title') }}<span v-if="p === 'tunnels' && current.tunnels.length" class="n">{{ current.tunnels.length }}</span>
         </button>
+      </div>
+      <button type="button" class="delete" @click="remove"><ToolIcon name="trash" :size="14" /> {{ t('editor.servers.remove') }}</button>
       </div>
       <div v-if="current && part === 'tunnels'" id="sv-part-panel" :key="`t${current.key}`" role="tabpanel" aria-labelledby="sv-part-tunnels">
         <EditorTunnels :rows="current.tunnels" />
@@ -182,7 +190,10 @@ function move(delta: number) {
 .split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; height: 100%; min-height: 0; }
 .detail { min-height: 0; overflow-y: auto; padding: 3px 6px 3px 3px; }
 .form { display: grid; gap: 14px; }
-.parts { display: flex; gap: 4px; margin-bottom: 14px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.parts { display: flex; gap: 4px; }
+.delete { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--err); font-size: 12px; }
+.delete:hover { border-color: var(--err); }
 .part { padding: 4px 12px; background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
 .part:hover { color: var(--text); }
 .part.on { background: var(--panel-2); border-color: var(--accent); color: var(--text); }

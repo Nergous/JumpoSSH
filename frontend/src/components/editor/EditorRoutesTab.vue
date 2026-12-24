@@ -37,6 +37,7 @@ const items = computed(() =>
       key: r.key,
       label: r.name.trim() || t('editor.unnamed'),
       sub: u.total > 0 ? usageText(u.servers, u.groups, u.isDefault) : t('editor.routes.unused'),
+      search: `${r.name} ${r.hops.map((h) => `@${h.host}:${h.port}`).join(' ')}`,
       invalid: routeHasIssues(r),
     }
   }),
@@ -119,6 +120,7 @@ function removeHop(i: number) {
       :add-label="t('editor.routes.add')"
       :remove-label="t('editor.routes.remove')"
       :empty-text="t('editor.routes.empty')"
+      :search-label="t('editor.routes.search')"
       @select="selected = $event"
       @add="add"
       @remove="remove"

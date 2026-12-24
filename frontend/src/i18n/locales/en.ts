@@ -270,6 +270,7 @@ export const en = {
       confirm: 'Discard',
     },
     list: {
+      orderSearch: 'Clear the search to change the order',
       up: 'Move up',
       down: 'Move down',
     },
@@ -327,6 +328,7 @@ export const en = {
       undo: 'Undo',
     },
     routes: {
+      search: 'Search by name or jump host…',
       list: 'Routes',
       add: 'Add route',
       remove: 'Delete route',

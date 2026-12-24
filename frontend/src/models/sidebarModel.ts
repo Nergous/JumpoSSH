@@ -9,12 +9,15 @@ export interface Section {
   servers: ServerView[]
 }
 
+/** Whether every word of the query is somewhere in the text; case does not matter, an empty query matches. */
+export function hasWords(text: string, query: string): boolean {
+  const hay = text.toLowerCase()
+  return query.toLowerCase().split(/\s+/).every((word) => hay.includes(word))
+}
+
 /** Case-insensitive match of the query against name, address, login, tags and the group name. */
 export function matches(s: ServerView, query: string, groupName = ''): boolean {
-  const q = query.trim().toLowerCase()
-  if (!q) return true
-  const hay = `${s.name} ${s.host} ${s.user} ${s.tags.join(' ')} ${groupName}`.toLowerCase()
-  return q.split(/\s+/).every((word) => hay.includes(word))
+  return hasWords(`${s.name} ${s.host} ${s.user} ${s.tags.join(' ')} ${groupName}`, query)
 }
 
 /** Every distinct tag (first spelling wins), sorted case-insensitively. */

@@ -239,7 +239,7 @@ export const es: Messages = {
     unnamed: '(sin nombre)',
     tab: { label: 'Secciones', servers: 'Servidores', routes: 'Rutas', groups: 'Grupos' },
     discard: { text: '¿Descartar los cambios sin guardar?', keep: 'Seguir editando', confirm: 'Descartar' },
-    list: { up: 'Subir', down: 'Bajar' },
+    list: { orderSearch: 'Borre la búsqueda para cambiar el orden', up: 'Subir', down: 'Bajar' },
     servers: {
       list: 'Servidores',
       add: 'Añadir servidor',
@@ -287,6 +287,7 @@ export const es: Messages = {
       undo: 'Deshacer',
     },
     routes: {
+      search: 'Buscar por nombre o host de salto…',
       list: 'Rutas',
       add: 'Añadir ruta',
       remove: 'Eliminar ruta',

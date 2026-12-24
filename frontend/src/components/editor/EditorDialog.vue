@@ -11,9 +11,9 @@ import ModalPanel from '../ui/ModalPanel.vue'
 
 /**
  * `start`: open with a new empty row of that kind selected (the sidebar's "+" button).
- * `tunnelsOf`: open with the tunnels of this server.
+ * `server`: open with this saved server selected, with `tunnels` at its tunnels.
  */
-const props = defineProps<{ start?: 'server' | 'route'; tunnelsOf?: string }>()
+const props = defineProps<{ start?: 'server' | 'route'; server?: string; tunnels?: boolean }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 
 const { t } = useI18n()
@@ -64,11 +64,11 @@ async function load() {
  * after the row is added, so closing the editor without typing anything does not ask to discard changes.
  */
 async function startRow() {
-  if ((!props.start && !props.tunnelsOf) || started) return
+  if ((!props.start && !props.server) || started) return
   started = true
   await nextTick()
-  if (props.tunnelsOf) {
-    await serversTab.value?.showTunnels(props.tunnelsOf)
+  if (props.server) {
+    await serversTab.value?.show(props.server, props.tunnels ? 'tunnels' : 'login')
     return
   }
   if (props.start === 'server') {

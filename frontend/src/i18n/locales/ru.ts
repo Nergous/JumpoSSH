@@ -267,6 +267,7 @@ export const ru: Messages = {
       confirm: 'Отбросить',
     },
     list: {
+      orderSearch: 'Чтобы менять порядок, очистите поиск',
       up: 'Выше',
       down: 'Ниже',
     },
@@ -324,6 +325,7 @@ export const ru: Messages = {
       undo: 'Отменить',
     },
     routes: {
+      search: 'Поиск по названию или узлу…',
       list: 'Маршруты',
       add: 'Добавить маршрут',
       remove: 'Удалить маршрут',

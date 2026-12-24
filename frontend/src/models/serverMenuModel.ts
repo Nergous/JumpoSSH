@@ -22,7 +22,7 @@ export interface ServerMenuCtx {
   setMonitor(s: ServerView, on: boolean): void
   newTag(s: ServerView): void
   copyAddress(s: ServerView): void
-  edit(): void
+  edit(s: ServerView): void
   remove(s: ServerView): void
   /** Shows another list in the same open menu. */
   drill(entries: MenuEntry[]): void
@@ -85,7 +85,7 @@ export function buildServerMenu(s: ServerView, ctx: ServerMenuCtx): MenuEntry[] 
     { id: 'monitor', label: t('monitor.menu'), checked: !s.noMonitor, run: () => ctx.setMonitor(s, !!s.noMonitor) },
     sep('s2'),
     { id: 'copy', label: t('extra.menu.copyAddress'), run: () => ctx.copyAddress(s) },
-    { id: 'edit', label: t('extra.menu.edit'), run: () => ctx.edit() },
+    { id: 'edit', label: t('extra.menu.edit'), run: () => ctx.edit(s) },
     sep('s3'),
     { id: 'delete', label: t('extra.menu.delete'), danger: true, run: () => ctx.remove(s) },
   ]

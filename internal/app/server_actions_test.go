@@ -222,3 +222,28 @@ func TestSetTagColor(t *testing.T) {
 	}
 	_ = other
 }
+
+// The editor deletes a server by leaving it out; the last one too.
+func TestEditorDeletesServers(t *testing.T) {
+	a, _ := testApp(t)
+	if err := a.SaveConfig(EditableConfig{Servers: []ServerDTO{server("A", "a.example.com", "secret-a"), server("B", "b.example.com", "secret-b")}}); err != nil {
+		t.Fatal(err)
+	}
+	for left := 1; left >= 0; left-- {
+		ed, err := a.EditableConfig()
+		if err != nil {
+			t.Fatal(err)
+		}
+		gone := ed.Servers[0].ID
+		ed.Servers = ed.Servers[1:]
+		if err := a.SaveConfig(ed); err != nil {
+			t.Fatal(err)
+		}
+		if ed, err = a.EditableConfig(); err != nil || len(ed.Servers) != left {
+			t.Fatalf("%d servers left, want %d (%v)", len(ed.Servers), left, err)
+		}
+		if pw, _ := a.RevealPassword(gone); pw != "" {
+			t.Errorf("the password of a deleted server is still there: %q", pw)
+		}
+	}
+}

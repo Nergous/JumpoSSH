@@ -4,6 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 
 ## [Unreleased]
 
+### Added
+- A search box in the server editor, above the servers (name, address, tag, group) and above the routes (name, jump host).
+- A **Delete server** button in the form of the server editor, a trash can instead of the small cross above the lists, and the `Delete` key in the lists. As before, nothing is deleted until you save.
+
+### Changed
+- **Edit in the editor** in the menu of a server opens the editor at that server.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added

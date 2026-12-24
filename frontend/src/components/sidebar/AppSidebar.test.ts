@@ -165,7 +165,7 @@ describe('AppSidebar', () => {
     menu.state.value!.entries.find((e) => e.id === 'pane')!.run!()
     expect(mocks.openInSplit).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'web' }))
     menu.state.value!.entries.find((e) => e.id === 'edit')!.run!()
-    expect(emitted.edit).toHaveBeenCalled()
+    expect(emitted.edit).toHaveBeenLastCalledWith('web')
 
     host.querySelector<HTMLElement>('header .actions button')!.click()
     expect(menu.state.value!.entries.map((e) => e.id)).toEqual(['add-server', 'add-route'])

@@ -123,7 +123,7 @@ describe('tunnels in the editor', () => {
     const state = reactive({ servers: [{ ...newServer(), id: 's', name: 'web' }, { ...newServer(), id: 's2', name: 'other' }], groups: [], routes: [], defaultRoute: '', tagColors: {}, revision: '' }) as EditorState
     const tab = await mount(EditorServersTab, { state })
     expect(host.querySelector('.tunnels')).toBeNull()
-    await tab.showTunnels!('s2')
+    await tab.show!('s2', 'tunnels')
     await settle()
     expect(host.querySelector('.tunnels')).not.toBeNull()
     ;[...host.querySelectorAll<HTMLButtonElement>('.tunnels .btn')].at(-1)!.click()
