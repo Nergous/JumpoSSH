@@ -3,13 +3,15 @@ import { parseTabPayload, sessionsOf, type TabPayload } from './tabTransfer'
 
 const server = { id: 's1', name: 'web-01', user: 'root', host: 'h', port: 22 }
 const pane = (extra: Record<string, unknown> = {}) => ({ server, sid: 'sid-1', status: 'connected', ended: false, attempts: 0, auto: false, retryIn: null, endedSid: null, failure: null, rows: 24, cols: 80, screen: 'hi', ...extra })
-const tab = (extra: Record<string, unknown> = {}) => ({ v: 1, direction: 'column', activePane: 0, files: true, panes: [pane()], ...extra })
+const tab = (extra: Record<string, unknown> = {}) => ({ v: 1, layout: { pane: '0' }, activePane: 0, files: true, panes: [pane()], ...extra })
 const parse = (x: unknown) => parseTabPayload(JSON.stringify(x))
 
 describe('parseTabPayload', () => {
   it('reads a whole tab', () => {
     const p = parse(tab()) as TabPayload
-    expect(p.direction).toBe('column')
+    expect(p.layout).toEqual({ pane: '0' })
+    const layout = { direction: 'column', children: [{ pane: '1' }, { pane: '0' }], sizes: [0.3, 0.7] }
+    expect((parse(tab({ layout, panes: [pane(), pane()] })) as TabPayload).layout).toEqual(layout)
     expect(p.files).toBe(true)
     expect(p.panes[0]).toMatchObject({ sid: 'sid-1', status: 'connected', rows: 24, cols: 80, screen: 'hi', retryIn: null })
   })
@@ -29,8 +31,8 @@ describe('parseTabPayload', () => {
   })
 
   it('fills in or limits what is missing or out of range', () => {
-    const p = parse(tab({ direction: 'diagonal', activePane: 9, files: 'yes', panes: [pane({ sid: '', attempts: -3, retryIn: -1, screen: 5 })] })) as TabPayload
-    expect(p.direction).toBe('row')
+    const p = parse(tab({ layout: { pane: '4' }, activePane: 9, files: 'yes', panes: [pane({ sid: '', attempts: -3, retryIn: -1, screen: 5 })] })) as TabPayload
+    expect(p.layout).toEqual({ pane: '0' })
     expect(p.activePane).toBe(0)
     expect(p.files).toBe(false)
     expect(p.panes[0]).toMatchObject({ sid: null, attempts: 0, retryIn: null, screen: '' })
@@ -46,7 +48,7 @@ describe('sessionsOf', () => {
 describe('the folder of the shell', () => {
   it('moves with the tab; an older or a damaged description has none', () => {
     const read = (extra: Record<string, unknown>) => {
-      const p = parseTabPayload(JSON.stringify({ v: 1, direction: 'row', activePane: 0, files: true, panes: [pane(extra)] }))!.panes[0]!
+      const p = parseTabPayload(JSON.stringify({ v: 1, activePane: 0, files: true, panes: [pane(extra)] }))!.panes[0]!
       return [p.cwd, p.cwdHost]
     }
     expect(read({ cwd: '/srv', cwdHost: 'web' })).toEqual(['/srv', 'web'])

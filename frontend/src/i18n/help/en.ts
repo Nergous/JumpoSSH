@@ -210,9 +210,12 @@ export const enHelpDoc: HelpSection[] = [
       {
         type: 'ul',
         items: [
-          '**The third split button** (or %split.pick%) opens a list of your servers with a search box. The server of the focused pane comes first, so Enter alone repeats it; type a few letters, move with **Up** and **Down**, and press **Enter**. While the tab has a single pane you also choose whether the new pane goes to the right or below.',
+          '**The third split button** (or %split.pick%) opens a list of your servers with a search box. The server of the focused pane comes first, so Enter alone repeats it; type a few letters, move with **Up** and **Down**, and press **Enter**. There you also choose the side of the focused pane on which the new one opens: left, right, above or below.',
           '**Right click** a split button to choose between **Same server** and **Another server…** for that direction.',
-          '**Drag a server** from the sidebar onto a pane. The half of the pane where the new one would open is highlighted: left, right, top or bottom for a single pane; a tab that is already split takes new panes only along its direction. **Escape** cancels the drag.',
+          '**Drag a server** from the sidebar onto a pane. The half of the pane where the new one would open is highlighted: left, right, top or bottom, in a tab that is already split as well. **Escape** cancels the drag.',
+          '**Drag a tab** from the tab bar onto a pane of another tab: its panes join that tab on the highlighted side, and the connections go on. If you drag the visible tab, the one shown before it appears so that you can drop it there. Hold anything you drag over a tab for a moment to show that tab.',
+          '**Drag a pane by its header** to put it on another side of any pane, onto the tab bar to give it a tab of its own, or out of the window to give it a window.',
+          'Drag the **line between panes** to change their size (or focus it and press the arrow keys); a double click makes all panes even. The **Arrange the panes** button puts them side by side, one below the other or in a grid.',
           'Hold **Shift** while clicking a server in the sidebar, or use **Open in a new pane** in its menu.',
           'With several panes, each has a header with the server name and, when the server has a color, a square of that color.',
         ],
@@ -221,10 +224,10 @@ export const enHelpDoc: HelpSection[] = [
         type: 'ul',
         items: [
           'Switch tabs by clicking, with %tab.goto% (the digit is the tab number, 9 is the last tab), or with %tab.next% and %tab.prev% (also %tab.next.alt% and %tab.prev.alt%). With a tab focused, Left, Right, Home and End move between tabs.',
-          'Move the focus between panes with %pane.left%, %pane.right%, %pane.up% and %pane.down%. Arrows work along the direction of the split.',
+          'Move the focus between panes with %pane.left%, %pane.right%, %pane.up% and %pane.down%. The arrow leads to the pane that lies in that direction.',
           'Close a tab with its cross, with a middle click or with %tab.close%. Close a single pane with the cross in its header.',
           'A tab with several panes shows their number next to its name; a clock-like counter appears while a reconnect is pending.',
-          'Drag a tab away from the tab bar (below it, or out of the window) and let go to open it in a **new window** there; let go over another JumpoSSH window to move it into that window. The first button on the right of the tab bar does the same for the current tab. The connections keep running and the terminal keeps its text. The window has its own tab; its first button sends the tab back to the main window. Closing a window that still has connections asks whether to send them back or close them. Tabs in other windows are not restored after a restart.',
+          'Drag a tab out of the window and let go to open it in a **new window** there (with no other tab to join, anywhere below the tab bar will do); let go over another JumpoSSH window to move it into that window. The first button on the right of the tab bar does the same for the current tab. The connections keep running and the terminal keeps its text. The window has its own tab; its first button sends the tab back to the main window. Closing a window that still has connections asks whether to send them back or close them. Tabs in other windows are not restored after a restart.',
         ],
       },
       { type: 'h', text: 'Tunnels: port forwarding' },

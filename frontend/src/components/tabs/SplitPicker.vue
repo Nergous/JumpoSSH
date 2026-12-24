@@ -6,11 +6,12 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIdentity } from '../../composables/useIdentity'
 import { useServers } from '../../composables/useServers'
-import { MAX_PANES, useSessions, type SplitDirection } from '../../composables/useSessions'
+import { MAX_PANES, useSessions } from '../../composables/useSessions'
+import type { Edge } from '../../models/paneLayout'
 import { addressOf } from '../../models/serverMenuModel'
 import { moveRow, pickerRows, type PickerRow } from '../../models/splitPicker'
 
-const props = defineProps<{ direction: SplitDirection }>()
+const props = defineProps<{ edge: Edge }>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const { servers, groups } = useServers()
@@ -21,10 +22,9 @@ const root = ref<HTMLElement>()
 const input = ref<HTMLInputElement>()
 const query = ref('')
 const current = ref(0)
-const direction = ref<SplitDirection>(props.direction)
+const edge = ref<Edge>(props.edge)
+const EDGES = [['left', 'left'], ['right', 'right'], ['top', 'up'], ['bottom', 'down']] as const
 
-/** A tab that is already split keeps its direction, so there is nothing to choose. */
-const canChoose = computed(() => (active.value?.panes.length ?? 0) === 1)
 const full = computed(() => (active.value?.panes.length ?? 0) >= MAX_PANES)
 const list = computed(() => pickerRows(servers.value, groups.value, query.value, activePane.value?.server ?? null))
 const rows = computed(() => list.value.rows)
@@ -36,7 +36,7 @@ watch(() => !active.value || full.value, (gone) => gone && emit('close'), { imme
 
 function pick(row: PickerRow | undefined) {
   if (!row) return
-  split(direction.value, row.server)
+  split(edge.value, row.server)
   emit('close')
 }
 
@@ -74,9 +74,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown, true)
   <div ref="root" class="pop" role="dialog" :aria-label="t('split.title')" @keydown.esc.stop="emit('close')">
     <header>
       <h3>{{ t('split.title') }}</h3>
-      <div v-if="canChoose" class="dir" role="radiogroup" :aria-label="t('split.direction')">
-        <label><input v-model="direction" type="radio" value="row"> {{ t('split.right') }}</label>
-        <label><input v-model="direction" type="radio" value="column"> {{ t('split.down') }}</label>
+      <div class="dir" role="radiogroup" :aria-label="t('split.direction')">
+        <label v-for="[side, text] in EDGES" :key="side"><input v-model="edge" type="radio" name="split-edge" :value="side"> {{ t(`split.${text}`) }}</label>
       </div>
     </header>
     <input
@@ -130,7 +129,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown, true)
 }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 h3 { flex: 1; margin: 0; font-size: 14px; white-space: nowrap; }
-.dir { display: flex; gap: 12px; color: var(--muted); font-size: 12px; }
+.dir { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 12px; }
 .dir label { display: flex; align-items: center; gap: 5px; }
 .list { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--r-sm); cursor: pointer; }

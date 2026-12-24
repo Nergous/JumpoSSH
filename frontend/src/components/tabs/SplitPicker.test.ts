@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick, reactive, ref, type App } from 'vue'
+import type { Edge } from '../../models/paneLayout'
 import type { ServerView } from '../../types'
 
 const srv = (id: string, extra: Partial<ServerView> = {}): ServerView => ({
@@ -29,12 +30,12 @@ const closed = vi.fn()
 
 const list = [srv('web'), srv('db', { color: 'red', production: true }), srv('lab')]
 
-async function mount(panes: ServerView[], direction: 'row' | 'column' = 'row') {
-  const tab = reactive({ key: 't', direction, panes: panes.map((server, i) => ({ key: `p${i}`, server })) })
+async function mount(panes: ServerView[], edge: Edge = 'right') {
+  const tab = reactive({ key: 't', panes: panes.map((server, i) => ({ key: `p${i}`, server })) })
   mocks.state = { servers: ref(list), active: ref(tab), activePane: ref(tab.panes[0]) }
   host = document.createElement('div')
   document.body.appendChild(host)
-  app = createApp(SplitPicker, { direction, onClose: closed })
+  app = createApp(SplitPicker, { edge, onClose: closed })
   app.use(i18n)
   app.mount(host)
   await nextTick()
@@ -80,11 +81,11 @@ describe('SplitPicker', () => {
   it('Enter at once repeats the current server, as the split button does', async () => {
     await mount([list[0]!])
     key('Enter')
-    expect(mocks.split).toHaveBeenCalledWith('row', expect.objectContaining({ id: 'web' }))
+    expect(mocks.split).toHaveBeenCalledWith('right', expect.objectContaining({ id: 'web' }))
     expect(closed).toHaveBeenCalledTimes(1)
   })
 
-  it('searches, moves with the arrow keys and opens the chosen server in the chosen direction', async () => {
+  it('searches, moves with the arrow keys and opens the chosen server on the chosen side', async () => {
     await mount([list[0]!])
     await type('b') // "web", "db" and "lab" all have a "b"; narrow it down
     await type('example')
@@ -97,11 +98,11 @@ describe('SplitPicker', () => {
     key('ArrowUp')
     await nextTick()
     expect(box().getAttribute('aria-activedescendant')).toBe(options()[1]!.id)
-    const down = host.querySelector<HTMLInputElement>('input[type="radio"][value="column"]')!
+    const down = host.querySelector<HTMLInputElement>('input[type="radio"][value="bottom"]')!
     down.checked = true
     down.dispatchEvent(new Event('change', { bubbles: true }))
     key('Enter')
-    expect(mocks.split).toHaveBeenCalledWith('column', expect.objectContaining({ id: 'db' }))
+    expect(mocks.split).toHaveBeenCalledWith('bottom', expect.objectContaining({ id: 'db' }))
   })
 
   it('a new search starts from the first match, and a click picks a row', async () => {
@@ -111,7 +112,7 @@ describe('SplitPicker', () => {
     expect(options().map((o) => o.querySelector('.name')!.textContent)).toEqual(['lab'])
     expect(options()[0]!.getAttribute('aria-selected')).toBe('true')
     options()[0]!.click()
-    expect(mocks.split).toHaveBeenCalledWith('row', expect.objectContaining({ id: 'lab' }))
+    expect(mocks.split).toHaveBeenCalledWith('right', expect.objectContaining({ id: 'lab' }))
   })
 
   it('says when nothing matches, and Enter then does nothing', async () => {
@@ -125,11 +126,13 @@ describe('SplitPicker', () => {
     expect(closed).not.toHaveBeenCalled()
   })
 
-  it('a tab that is already split offers no direction: it keeps its own', async () => {
-    await mount([list[0]!, list[2]!], 'column')
-    expect(host.querySelector('[role="radiogroup"]')).toBeNull()
+  it('offers all four sides, in a tab that is already split too', async () => {
+    await mount([list[0]!, list[2]!], 'bottom')
+    const sides = [...host.querySelectorAll<HTMLInputElement>('[role="radiogroup"] input')]
+    expect(sides.map((i) => i.value)).toEqual(['left', 'right', 'top', 'bottom'])
+    expect(sides.find((i) => i.checked)?.value).toBe('bottom')
     key('Enter')
-    expect(mocks.split).toHaveBeenCalledWith('column', expect.anything())
+    expect(mocks.split).toHaveBeenCalledWith('bottom', expect.anything())
   })
 
   it('Escape and a press outside close it; a press on its own button is left to the button', async () => {

@@ -241,13 +241,13 @@ describe('AppSidebar', () => {
 
   it('dragging a server onto a pane splits the tab there instead of opening a tab', async () => {
     await mount(list)
-    const tab = { key: 't', direction: 'row', panes: [{ key: 'p1' }] }
+    const tab = { key: 't', panes: [{ key: 'p1' }] }
     mocks.active.value = tab
     const pane = document.createElement('div')
     pane.dataset.paneKey = 'p1'
     pane.getBoundingClientRect = () => ({ left: 300, top: 0, right: 700, bottom: 400, width: 400, height: 400, x: 300, y: 0, toJSON: () => ({}) })
     document.body.appendChild(pane)
-    document.elementFromPoint = () => pane
+    document.elementsFromPoint = () => [pane]
     const pointer = (type: string, x: number, y: number) =>
       Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y }), { pointerId: 1, isPrimary: true })
 
@@ -264,7 +264,7 @@ describe('AppSidebar', () => {
     row.click()
     expect(mocks.openTab).not.toHaveBeenCalled()
     await flush()
-    expect(mocks.insertPane).toHaveBeenCalledWith(tab, 0, 'row', expect.objectContaining({ id: 'web' }))
+    expect(mocks.insertPane).toHaveBeenCalledWith(tab, 'p1', 'left', expect.objectContaining({ id: 'web' }))
     expect(document.querySelector('.server-ghost')).toBeNull()
     row.click() // the next click is an ordinary one again
     expect(mocks.openTab).toHaveBeenCalledTimes(1)
@@ -273,11 +273,11 @@ describe('AppSidebar', () => {
 
   it('a full tab says that it has no room while a server is dragged over it', async () => {
     await mount(list)
-    mocks.active.value = { key: 't', direction: 'row', panes: [{ key: 'p1' }, { key: 'p2' }, { key: 'p3' }, { key: 'p4' }] }
+    mocks.active.value = { key: 't', panes: [{ key: 'p1' }, { key: 'p2' }, { key: 'p3' }, { key: 'p4' }] }
     const pane = document.createElement('div')
     pane.dataset.paneKey = 'p1'
     document.body.appendChild(pane)
-    document.elementFromPoint = () => pane
+    document.elementsFromPoint = () => [pane]
     const pointer = (type: string, x: number, y: number) =>
       Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y }), { pointerId: 1, isPrimary: true })
     const row = options()[1]!

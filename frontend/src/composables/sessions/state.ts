@@ -2,8 +2,9 @@
 // pane lives in connection.ts, moving a tab to another window in windowMove.ts.
 import type { FitAddon } from '@xterm/addon-fit'
 import type { Terminal } from '@xterm/xterm'
-import { computed, ref } from 'vue'
+import { computed, markRaw, ref, watch } from 'vue'
 import { setSessionOwner } from '../../lib/ownership'
+import { panesOf, type LayoutNode } from '../../models/paneLayout'
 import type { createInputQueue } from '../../terminal/inputQueue'
 import type { FailureInfo, ServerView, SessionState } from '../../types'
 
@@ -39,12 +40,12 @@ export interface Pane {
   cwdHost: string | null
 }
 
-export type SplitDirection = 'row' | 'column'
-
 export interface Tab {
   key: string
+  /** In the order of the layout: from left to right and from top to bottom. */
   panes: Pane[]
-  direction: SplitDirection
+  /** How the panes share the tab; change it with setLayout. */
+  layout: LayoutNode
   activePane: string
   /** The file manager is open. */
   files: boolean
@@ -54,6 +55,9 @@ export const MAX_PANES = 4
 
 export const tabs = ref<Tab[]>([])
 export const activeKey = ref<string | null>(null)
+/** The tab that was shown before the visible one; it may be closed by now. */
+export const previousKey = ref<string | null>(null)
+watch(activeKey, (_, was) => (previousKey.value = was), { flush: 'sync' })
 /** The pane that shows a Go session, by session id. */
 export const bySid = new Map<string, Pane>()
 export const active = computed(() => tabs.value.find((x) => x.key === activeKey.value) ?? null)
@@ -84,6 +88,21 @@ export function ownsSession(sid: string): boolean {
   return bySid.has(sid)
 }
 setSessionOwner(ownsSession)
+
+/** Lays out the panes of a tab; the list of the panes follows the order of the layout. */
+export function setLayout(tab: Tab, layout: LayoutNode) {
+  tab.layout = markRaw(layout) // never changed in place, always replaced
+  const order = panesOf(layout)
+  if (tab.panes.some((p, i) => p.key !== order[i])) tab.panes.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
+}
+
+/** Takes a tab off the bar; what becomes of its panes is up to the caller. The next tab is shown instead. */
+export function dropTab(tab: Tab) {
+  const i = tabs.value.findIndex((x) => x.key === tab.key)
+  if (i < 0) return
+  tabs.value.splice(i, 1)
+  if (activeKey.value === tab.key) activeKey.value = tabs.value[Math.min(i, tabs.value.length - 1)]?.key ?? null
+}
 
 /** The pane and tab of a Go session id, or null when it is gone. */
 export function findSession(sid: string): { tab: Tab; pane: Pane } | null {

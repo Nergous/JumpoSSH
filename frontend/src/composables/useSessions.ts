@@ -1,11 +1,12 @@
-import { reactive, watch } from 'vue'
+import { markRaw, reactive, watch } from 'vue'
 import { api, onEvent } from '../api'
-import { neighborPane, type Arrow } from '../models/hotkeys'
+import type { Arrow } from '../models/hotkeys'
+import { arrange, insertAt, neighborOf, outerDirection, removePane, renamePanes, type Edge, type LayoutNode } from '../models/paneLayout'
 import type { SavedLayout } from '../models/sessionLayout'
 import type { ServerView } from '../types'
 import { base64ToBytes, newSessionId } from '../lib/utils'
 import { applyState, connect, disposePane, makePane, paneTaps, reconnect, stopRetry } from './sessions/connection'
-import { active, activeKey, activePane, bySid, connectedCount, findSession, MAX_PANES, tabs, type Pane, type SplitDirection, type Tab } from './sessions/state'
+import { active, activeKey, activePane, bySid, connectedCount, dropTab, findSession, MAX_PANES, setLayout, tabs, type Pane, type Tab } from './sessions/state'
 import { exportTab, forgetTab, importTab } from './sessions/windowMove'
 import { applyTheme } from '../terminal/terminal'
 import { safe } from './useToasts'
@@ -18,7 +19,7 @@ import { useAppearance } from './useAppearance'
 // to another window). A new feature of the terminal area gets a composable of its own and uses these
 // instead of growing this file.
 export { MAX_RETRIES, retryDelay, secondsUntil } from './sessions/connection'
-export { connectedSid, MAX_PANES, movable, ownsSession, safeFit, type Pane, type SplitDirection, type Tab } from './sessions/state'
+export { connectedSid, MAX_PANES, movable, ownsSession, safeFit, type Pane, type Tab } from './sessions/state'
 
 const { termTheme } = useAppearance()
 watch(termTheme, (theme) => {
@@ -39,42 +40,88 @@ watch(servers, (list) => {
   }
 })
 
+/** A new tab with these panes, behind the tab `after` or at the end; it is shown at once. */
+function addTab(panes: Pane[], layout: LayoutNode, after?: Tab): Tab {
+  const tab = reactive({ key: newSessionId(), panes, layout: markRaw(layout), activePane: panes[0]!.key, files: false }) as Tab
+  const i = after ? tabs.value.findIndex((x) => x.key === after.key) : -1
+  tabs.value.splice(i < 0 ? tabs.value.length : i + 1, 0, tab)
+  activeKey.value = tab.key
+  return tab
+}
+
 function openTab(server: ServerView) {
   const pane = makePane(server)
-  const tab = reactive({ key: newSessionId(), panes: [pane], direction: 'row', activePane: pane.key, files: false }) as Tab
-  tabs.value.push(tab)
-  activeKey.value = tab.key
+  addTab([pane], { pane: pane.key })
   connect(pane)
 }
 
-/** Adds a pane to the visible tab (same server unless another one is given). Returns false when full or no tab. */
-function split(direction: SplitDirection, server?: ServerView): boolean {
-  const tab = active.value
+/** Splits the focused pane of the visible tab (same server unless another one is given). Returns false when full or no tab. */
+function split(edge: Edge, server?: ServerView): boolean {
   const base = activePane.value
-  if (!tab || !base || tab.panes.length >= MAX_PANES) return false
-  // A tab that is already split keeps its direction: the new pane joins the row or the column.
-  return insertPane(tab, tab.panes.length, tab.panes.length === 1 ? direction : tab.direction, server ?? base.server)
+  return !!active.value && !!base && insertPane(active.value, base.key, edge, server ?? base.server)
 }
 
-/**
- * Puts a new pane with `server` at position `index` of a tab and connects it. A tab is one row or one
- * column: a single pane takes the direction asked for, a split tab only accepts its own. Returns false
- * when the tab is full or the direction does not fit.
- */
-function insertPane(tab: Tab, index: number, direction: SplitDirection, server: ServerView): boolean {
-  if (tab.panes.length >= MAX_PANES) return false
-  if (tab.panes.length > 1 && tab.direction !== direction) return false
+/** Room for `n` more panes, and the pane they are to be put next to is there. */
+const fits = (tab: Tab, n: number, target: string) => tab.panes.length + n <= MAX_PANES && tab.panes.some((p) => p.key === target)
+
+/** Opens a server on one side of the pane `target` and connects it. Returns false when the tab is full. */
+function insertPane(tab: Tab, target: string, edge: Edge, server: ServerView): boolean {
+  if (!fits(tab, 1, target)) return false
   const pane = makePane(server)
-  tab.direction = direction
-  tab.panes.splice(Math.min(Math.max(index, 0), tab.panes.length), 0, pane)
+  tab.panes.push(pane)
+  setLayout(tab, insertAt(tab.layout, target, edge, { pane: pane.key }))
   tab.activePane = pane.key
   connect(pane)
   return true
 }
 
+/** Takes a pane out of its tab without closing it; an empty tab goes away. */
+function takePane(tab: Tab, pane: Pane) {
+  const rest = removePane(tab.layout, pane.key)
+  const i = tab.panes.findIndex((p) => p.key === pane.key)
+  if (i >= 0) tab.panes.splice(i, 1)
+  if (!rest) return dropTab(tab)
+  setLayout(tab, rest)
+  if (tab.activePane === pane.key) tab.activePane = tab.panes[Math.min(i, tab.panes.length - 1)]!.key
+}
+
+/** Moves a pane to one side of another pane, of its own tab or of tab `to`. Its connection goes on. */
+function movePane(tab: Tab, pane: Pane, to: Tab, target: string, edge: Edge): boolean {
+  if (pane.key === target || !fits(to, tab.key === to.key ? 0 : 1, target)) return false
+  if (tab.key === to.key) {
+    setLayout(tab, insertAt(removePane(tab.layout, pane.key)!, target, edge, { pane: pane.key }))
+  } else {
+    takePane(tab, pane)
+    to.panes.push(pane)
+    setLayout(to, insertAt(to.layout, target, edge, { pane: pane.key }))
+  }
+  to.activePane = pane.key
+  activate(to)
+  return true
+}
+
+/** Puts all panes of a tab on one side of a pane of tab `to`. The connections go on. */
+function mergeTab(tab: Tab, to: Tab, target: string, edge: Edge): boolean {
+  if (tab.key === to.key || !fits(to, tab.panes.length, target)) return false
+  dropTab(tab)
+  to.panes.push(...tab.panes)
+  setLayout(to, insertAt(to.layout, target, edge, tab.layout))
+  to.activePane = tab.activePane
+  activate(to)
+  return true
+}
+
+/** Gives a pane a tab of its own, next to the one it was in. Returns the tab the pane is in now. */
+function detachPane(tab: Tab, pane: Pane): Tab {
+  if (tab.panes.length <= 1) return tab
+  takePane(tab, pane)
+  return addTab([pane], { pane: pane.key }, tab)
+}
+
 /** Opens a server in the visible tab as a new pane, or in a new tab when there is none (or it is full). */
 function openInSplit(server: ServerView) {
-  if (!split(active.value?.direction ?? 'row', server)) openTab(server)
+  const along = active.value && outerDirection(active.value.layout) === 'column' ? 'bottom' : 'right'
+  if (!split(along, server)) openTab(server)
 }
 
 function activate(tab: Tab) {
@@ -104,28 +151,23 @@ function focusPane(tab: Tab, pane: Pane) {
 function focusNeighbor(arrow: Arrow): boolean {
   const tab = active.value
   if (!tab) return false
-  const i = tab.panes.findIndex((p) => p.key === tab.activePane)
-  const to = neighborPane(tab.direction, tab.panes.length, Math.max(0, i), arrow)
+  const to = neighborOf(tab.layout, tab.activePane, arrow)
   if (to === null) return false
-  tab.activePane = tab.panes[to]!.key
+  tab.activePane = to
   return true
 }
 
 function closeTab(tab: Tab) {
-  const i = tabs.value.findIndex((x) => x.key === tab.key)
-  if (i < 0) return // already closed
+  if (!tabs.value.some((x) => x.key === tab.key)) return // already closed
   for (const p of tab.panes) disposePane(p)
-  tabs.value.splice(i, 1)
-  if (activeKey.value === tab.key) activeKey.value = tabs.value[Math.min(i, tabs.value.length - 1)]?.key ?? null
+  dropTab(tab)
 }
 
 function closePane(tab: Tab, pane: Pane) {
   if (tab.panes.length <= 1) return closeTab(tab)
-  const i = tab.panes.findIndex((p) => p.key === pane.key)
-  if (i < 0) return // already closed
+  if (!tab.panes.some((p) => p.key === pane.key)) return // already closed
   disposePane(pane)
-  tab.panes.splice(i, 1)
-  if (tab.activePane === pane.key) tab.activePane = tab.panes[Math.min(i, tab.panes.length - 1)]!.key
+  takePane(tab, pane)
 }
 
 function toggleFiles(tab: Tab) {
@@ -137,17 +179,14 @@ function restoreLayout(layout: SavedLayout, list: readonly ServerView[]) {
   const byId = new Map(list.map((s) => [s.id, s]))
   const created: Tab[] = []
   for (const saved of layout.tabs) {
-    const first = byId.get(saved.panes[0] ?? '')
-    if (!first) continue
-    openTab(first)
-    const tab = active.value!
-    for (const id of saved.panes.slice(1)) {
-      const server = byId.get(id)
-      if (server) split(saved.direction, server)
-    }
-    tab.direction = saved.direction
+    const panes = saved.panes.map((id) => byId.get(id)).filter((s): s is ServerView => !!s).map(makePane)
+    if (panes.length === 0) continue
+    const keys = panes.map((p) => p.key)
+    const whole = saved.layout && panes.length === saved.panes.length
+    const tab = addTab(panes, whole ? renamePanes(saved.layout!, (i) => keys[Number(i)]!) : arrange(keys, saved.direction === 'column' ? 'rows' : 'columns'))
     tab.files = saved.files
-    tab.activePane = tab.panes[Math.min(saved.activePane, tab.panes.length - 1)]!.key
+    tab.activePane = panes[Math.min(saved.activePane, panes.length - 1)]!.key
+    panes.forEach((p) => connect(p))
     created.push(tab)
   }
   const target = created[layout.activeTab] ?? created[0]
@@ -185,7 +224,7 @@ function listen(): () => void {
 export function useSessions() {
   return {
     tabs, active, activeKey, activePane, connectedCount,
-    openTab, openInSplit, split, insertPane, activate, activateNumber, cycleTab, focusPane, focusNeighbor,
+    openTab, openInSplit, split, insertPane, movePane, mergeTab, detachPane, setLayout, activate, activateNumber, cycleTab, focusPane, focusNeighbor,
     closeTab, closePane, toggleFiles, reconnect, stopRetry, restoreLayout, findSession, listen,
     exportTab, importTab, forgetTab,
   }

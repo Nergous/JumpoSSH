@@ -155,9 +155,6 @@ function openFolder() {
             @activate="connect(s, $event)"
             @contextmenu="openServerMenu($event, s)"
             @pointerdown="serverDrag.down($event, s)"
-            @pointermove="serverDrag.move"
-            @pointerup="serverDrag.up"
-            @pointercancel="serverDrag.cancel"
           >
             <template #avatar>{{ initials(s.name) }}</template>
             <template v-if="s.routeName || s.tags.length || s.production" #meta>

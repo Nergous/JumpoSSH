@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { arrange, type LayoutNode } from './paneLayout'
 import {
   emptyLayout,
   LAYOUT_KEY,
@@ -13,7 +14,7 @@ import {
 
 const tab = (key: string, ids: string[], extra: Partial<LayoutSource> = {}): LayoutSource => ({
   key,
-  direction: 'row',
+  layout: arrange(ids.map((_, i) => `${key}-${i}`), 'columns'),
   activePane: `${key}-0`,
   files: false,
   panes: ids.map((id, i) => ({ key: `${key}-${i}`, server: { id } })),
@@ -23,7 +24,7 @@ const tab = (key: string, ids: string[], extra: Partial<LayoutSource> = {}): Lay
 describe('serializeLayout', () => {
   it('keeps server ids, split direction, active pane and tab and the file dock', () => {
     const layout = serializeLayout(
-      [tab('t1', ['a']), tab('t2', ['b', 'c'], { direction: 'column', activePane: 't2-1', files: true })],
+      [tab('t1', ['a']), tab('t2', ['b', 'c'], { layout: arrange(['t2-0', 't2-1'], 'rows'), activePane: 't2-1', files: true })],
       't2',
     )
     expect(layout).toEqual({
@@ -34,6 +35,20 @@ describe('serializeLayout', () => {
         { panes: ['b', 'c'], direction: 'column', activePane: 1, files: true },
       ],
     })
+  })
+
+  it('keeps a layout that is more than an even row or column', () => {
+    const layout: LayoutNode = { direction: 'row', children: [{ pane: 't-0' }, { direction: 'column', children: [{ pane: 't-1' }, { pane: 't-2' }], sizes: [0.5, 0.5] }], sizes: [0.7, 0.3] }
+    const saved = serializeLayout([tab('t', ['a', 'b', 'c'], { layout })], 't')
+    expect(saved.tabs[0]!.direction).toBe('row') // all that an older version reads
+    expect(saved.tabs[0]!.layout).toMatchObject({ sizes: [0.7, 0.3], children: [{ pane: '0' }, { children: [{ pane: '1' }, { pane: '2' }] }] })
+    expect(parseLayout(JSON.parse(JSON.stringify(saved)))).toEqual(saved)
+    // A deleted server leaves its room to the others, and the rest keeps its place.
+    const { layout: left } = resolveLayout(saved, new Set(['a', 'c']))
+    expect(left.tabs[0]).toMatchObject({ panes: ['a', 'c'], layout: { direction: 'row', children: [{ pane: '0' }, { pane: '1' }], sizes: [0.7, 0.3] } })
+    // A damaged one is left out: the direction still says how to lay the panes out.
+    const broken = parseLayout({ ...saved, tabs: [{ ...saved.tabs[0], layout: { pane: '5' } }] })
+    expect(broken!.tabs[0]).not.toHaveProperty('layout')
   })
 
   it('an empty workspace serializes to an empty layout', () => {

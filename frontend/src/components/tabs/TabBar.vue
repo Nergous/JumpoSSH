@@ -7,14 +7,16 @@ import { useContextMenu } from '../../composables/useContextMenu'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { useIdentity } from '../../composables/useIdentity'
 import { useNow } from '../../composables/useNow'
+import { usePaneDrag } from '../../composables/usePaneDrag'
 import { useSnippets } from '../../composables/useSnippets'
 import { useSplitPicker } from '../../composables/useSplitPicker'
 import { useTabDrag } from '../../composables/useTabDrag'
 import { useTabWindows } from '../../composables/useTabWindows'
 import { isMainWindow } from '../../lib/windowRole'
-import { MAX_PANES, secondsUntil, useSessions, type SplitDirection, type Tab } from '../../composables/useSessions'
+import { MAX_PANES, secondsUntil, useSessions, type Tab } from '../../composables/useSessions'
 import { useTransfers } from '../../composables/useTransfers'
 import { useTunnels } from '../../composables/useTunnels'
+import { arrange, evenOut, type Arrangement, type Edge } from '../../models/paneLayout'
 import { overallState } from '../../models/tunnelModel'
 import { combinedFraction, isRunning } from '../../models/transferModel'
 import ToolIcon from '../ui/ToolIcon.vue'
@@ -26,13 +28,14 @@ import SplitPicker from './SplitPicker.vue'
 
 const { t } = useI18n()
 const emit = defineEmits<{ editTunnels: [serverId: string] }>()
-const { tabs, active, activePane, activeKey, activate, split, toggleFiles } = useSessions()
+const { tabs, active, activePane, activeKey, activate, split, setLayout, toggleFiles } = useSessions()
 const { requestCloseTab } = useCloseConfirm()
 const { titleWith } = useHotkeyBindings()
 const transfers = useTransfers()
 const windows = useTabWindows()
 const barEl = ref<HTMLElement>()
 const tabDrag = useTabDrag(barEl, (tab, dx, dy) => void windows.dropTab(tab, dx, dy))
+const { drag: paneDrag } = usePaneDrag()
 const now = useNow()
 const { stripeOf, productionOf } = useIdentity()
 const picker = useSplitPicker()
@@ -53,14 +56,43 @@ const tunnelsUsable = computed(() => {
 const menu = useContextMenu()
 
 /** Right click (or the menu key) on a split button: the same server, or the picker for another one. */
-function openSplitMenu(e: MouseEvent, direction: SplitDirection) {
+function openSplitMenu(e: MouseEvent, edge: Edge) {
   e.preventDefault()
   if (!canSplit.value) return
   menu.openBelow(e.currentTarget as HTMLElement, [
-    { id: 'split-same', label: t('split.menuSame'), run: () => void split(direction) },
-    { id: 'split-other', label: t('split.menuOther'), run: () => picker.show(direction) },
-  ], direction === 'row' ? t('tabs.splitRight') : t('tabs.splitDown'))
+    { id: 'split-same', label: t('split.menuSame'), run: () => void split(edge) },
+    { id: 'split-other', label: t('split.menuOther'), run: () => picker.show(edge) },
+  ], edge === 'right' ? t('tabs.splitRight') : t('tabs.splitDown'))
 }
+
+/** How the panes of the tab share its space. */
+function openLayoutMenu(e: MouseEvent) {
+  const tab = active.value
+  if (!tab) return
+  const as = (how: Arrangement) => () => setLayout(tab, arrange(tab.panes.map((p) => p.key), how))
+  menu.openBelow(e.currentTarget as HTMLElement, [
+    { id: 'layout-columns', label: t('split.columns'), run: as('columns') },
+    { id: 'layout-rows', label: t('split.rows'), run: as('rows') },
+    ...(tab.panes.length > 2 ? [{ id: 'layout-grid', label: t('split.grid'), run: as('grid') }] : []),
+    { id: 'layout-sep', label: '', separator: true },
+    { id: 'layout-even', label: t('split.even'), run: () => setLayout(tab, evenOut(tab.layout)) },
+  ], t('split.layout'))
+}
+
+/** What follows the pointer while a tab or a pane is dragged: its name and what letting go would do. */
+const ghost = computed(() => {
+  const tab = tabDrag.drag.value
+  const pane = paneDrag.value
+  const d = tab ?? pane
+  if (!d) return null
+  const hint = d.full ? t('split.full', { max: MAX_PANES })
+    : d.target ? ''
+    : tab?.torn || pane?.way === 'window' ? t('split.toWindow')
+    : pane?.way === 'tab' ? t('split.toTab')
+    : t('split.dragHint')
+  const name = (tab ? tab.tab.panes[0]?.server.name : pane?.pane.server.name) ?? ''
+  return { x: d.x, y: d.y, flip: d.x > window.innerWidth / 2, name, hint, ok: !!d.target || !!tab?.torn || !!pane?.way, no: d.full }
+})
 
 const serversOf = (tab: Tab) => tab.panes.map((p) => p.server)
 
@@ -105,11 +137,12 @@ function tabLabel(tab: Tab): string {
 </script>
 
 <template>
-  <div ref="barEl" class="tabbar">
+  <div ref="barEl" class="tabbar" data-tab-bar>
     <div class="tabs" role="tablist" :aria-label="t('tabs.list')">
       <div
         v-for="(tab, i) in tabs"
         :key="tab.key"
+        :data-tab-key="tab.key"
         class="tab"
         :class="[status(tab), { active: tab.key === activeKey, lifted: tabDrag.drag.value?.tab === tab }]"
         role="presentation"
@@ -127,9 +160,6 @@ function tabLabel(tab: Tab): string {
           :title="tabLabel(tab)"
           @click="!tabDrag.swallowClick() && activate(tab)"
           @pointerdown="tabDrag.down($event, tab)"
-          @pointermove="tabDrag.move"
-          @pointerup="tabDrag.up"
-          @pointercancel="tabDrag.cancel"
           @keydown="onTabKey($event, i)"
         >
           <span class="dot" aria-hidden="true" />
@@ -177,11 +207,14 @@ function tabLabel(tab: Tab): string {
         >
           <ToolIcon :name="isMainWindow ? 'popOut' : 'popIn'" />
         </button>
-        <button type="button" :disabled="!canSplit" :title="titleWith(t('tabs.splitRight'), 'split.right')" :aria-label="t('tabs.splitRight')" @click="split('row')" @contextmenu="openSplitMenu($event, 'row')">
+        <button type="button" :disabled="!canSplit" :title="titleWith(t('tabs.splitRight'), 'split.right')" :aria-label="t('tabs.splitRight')" @click="split('right')" @contextmenu="openSplitMenu($event, 'right')">
           <ToolIcon name="splitRight" />
         </button>
-        <button type="button" :disabled="!canSplit" :title="titleWith(t('tabs.splitDown'), 'split.down')" :aria-label="t('tabs.splitDown')" @click="split('column')" @contextmenu="openSplitMenu($event, 'column')">
+        <button type="button" :disabled="!canSplit" :title="titleWith(t('tabs.splitDown'), 'split.down')" :aria-label="t('tabs.splitDown')" @click="split('bottom')" @contextmenu="openSplitMenu($event, 'bottom')">
           <ToolIcon name="splitDown" />
+        </button>
+        <button type="button" :disabled="active.panes.length < 2" :title="active.panes.length < 2 ? t('split.layoutNeedsPanes') : t('split.layout')" :aria-label="t('split.layout')" aria-haspopup="menu" @click="openLayoutMenu">
+          <ToolIcon name="layout" />
         </button>
         <button
           type="button"
@@ -204,11 +237,11 @@ function tabLabel(tab: Tab): string {
             :aria-label="t('split.pick')"
             aria-haspopup="dialog"
             :aria-expanded="picker.open.value !== null"
-            @click="picker.open.value === null ? picker.show(active.direction) : picker.close()"
+            @click="picker.open.value === null ? picker.show() : picker.close()"
           >
             <ToolIcon name="splitPick" />
           </button>
-          <Transition name="pop"><SplitPicker v-if="picker.open.value !== null" :direction="picker.open.value" @close="picker.close()" /></Transition>
+          <Transition name="pop"><SplitPicker v-if="picker.open.value !== null" :edge="picker.open.value" @close="picker.close()" /></Transition>
         </div>
         <div class="picker-wrap">
           <button
@@ -258,9 +291,10 @@ function tabLabel(tab: Tab): string {
         </button>
       </template>
     </div>
-    <!-- Follows the pointer while a tab is dragged; it is highlighted once letting go would open a window. -->
-    <div v-if="tabDrag.drag.value" class="ghost" :class="{ torn: tabDrag.drag.value.torn }" :style="{ left: tabDrag.drag.value.x + 14 + 'px', top: tabDrag.drag.value.y + 14 + 'px' }" aria-hidden="true">
-      {{ tabDrag.drag.value.tab.panes[0]?.server.name }}
+    <!-- Follows the pointer while a tab or a pane is dragged; it is highlighted when letting go does something. -->
+    <div v-if="ghost" class="ghost" :class="{ ok: ghost.ok, no: ghost.no }" :style="{ left: ghost.x + (ghost.flip ? -14 : 14) + 'px', top: ghost.y + 14 + 'px', transform: ghost.flip ? 'translateX(-100%)' : undefined }" aria-hidden="true">
+      <strong>{{ ghost.name }}</strong>
+      <span v-if="ghost.hint">{{ ghost.hint }}</span>
     </div>
   </div>
 </template>
@@ -280,8 +314,11 @@ function tabLabel(tab: Tab): string {
 .label { display: flex; align-items: center; gap: 8px; padding: 5px 4px 5px 12px; background: none; border: none; border-radius: var(--r-md); color: inherit; touch-action: none; }
 .tab.lifted { opacity: .55; }
 .stripe { position: absolute; left: 7px; right: 7px; bottom: -1px; height: 3px; border-radius: 2px; pointer-events: none; }
-.ghost { position: fixed; z-index: 40; max-width: 260px; padding: 5px 12px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
-.ghost.torn { border-color: var(--accent); color: var(--text); }
+.ghost { position: fixed; z-index: 40; max-width: 420px; padding: 5px 12px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.ghost strong { color: var(--text); font-weight: 600; }
+.ghost span { margin-left: 8px; }
+.ghost.ok { border-color: var(--accent); }
+.ghost.no { border-color: var(--err); }
 .label:focus-visible { outline-offset: -2px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .connecting .dot { background: var(--warn); }

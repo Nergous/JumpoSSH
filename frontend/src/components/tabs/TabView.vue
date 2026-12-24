@@ -8,12 +8,15 @@ import { useFun } from '../../composables/useFun'
 import { useIdentity } from '../../composables/useIdentity'
 import { openInTerminal } from '../../composables/useOpenInTerminal'
 import { useContextMenu } from '../../composables/useContextMenu'
-import { useServerDrag } from '../../composables/useServerDrag'
+import { usePaneDrag } from '../../composables/usePaneDrag'
+import { usePaneDrop } from '../../composables/usePaneDrop'
 import { useSnippets } from '../../composables/useSnippets'
 import { connectedSid, useSessions, type Pane, type Tab } from '../../composables/useSessions'
+import { rectsOf } from '../../models/paneLayout'
 import ConfettiBurst from '../fun/ConfettiBurst.vue'
 import PacketGame from '../fun/PacketGame.vue'
 import MacroStatus from '../snippets/MacroStatus.vue'
+import PaneDividers from './PaneDividers.vue'
 import PaneStatus from './PaneStatus.vue'
 import SftpPanel from '../sftp/SftpPanel.vue'
 import TerminalView from '../terminal/TerminalView.vue'
@@ -25,7 +28,8 @@ const { focusPane } = useSessions()
 const { requestClosePane } = useCloseConfirm()
 const dock = useDockWidth()
 const { identity, colorOf, tint } = useIdentity()
-const { drag } = useServerDrag()
+const { hover } = usePaneDrop()
+const paneDrag = usePaneDrag()
 const broadcast = useBroadcast()
 const menu = useContextMenu()
 const snippets = useSnippets()
@@ -56,8 +60,24 @@ function paneMode(pane: Pane): 'on' | 'skipped' | 'off' | null {
   return pane.status === 'connected' && !pane.ended ? 'on' : 'skipped'
 }
 
-/** The edge of this pane a dragged server would be dropped on, or null. */
-const dropEdge = (paneKey: string) => (props.visible && drag.value?.target?.paneKey === paneKey ? drag.value.target.edge : null)
+/** The edge of this pane that what is being dragged would be dropped on, or null. */
+const dropEdge = (paneKey: string) => (props.visible && hover.value?.paneKey === paneKey ? hover.value.edge : null)
+
+const rects = computed(() => rectsOf(props.tab.layout))
+/** The place of a pane; it leaves one pixel for the line on every side where another pane is. */
+function place(key: string) {
+  const r = rects.value.get(key)
+  if (!r) return {}
+  const gap = (yes: boolean) => (yes ? 1 : 0)
+  const [left, right] = [gap(r.x > 0.001), gap(r.x + r.w < 0.999)]
+  const [top, bottom] = [gap(r.y > 0.001), gap(r.y + r.h < 0.999)]
+  return {
+    left: `calc(${r.x * 100}% + ${left}px)`,
+    top: `calc(${r.y * 100}% + ${top}px)`,
+    width: `calc(${r.w * 100}% - ${left + right}px)`,
+    height: `calc(${r.h * 100}% - ${top + bottom}px)`,
+  }
+}
 
 const multi = computed(() => props.tab.panes.length > 1)
 const focusedPane = computed(() => props.tab.panes.find((p) => p.key === props.tab.activePane) ?? null)
@@ -73,19 +93,19 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
       <span class="text">{{ receiving > 1 ? t('broadcast.banner', { n: receiving }) : t('broadcast.bannerWaiting', { n: receiving }) }}</span>
       <button type="button" class="btn small" @click="broadcast.turnOff(tab)">{{ t('broadcast.turnOff') }}</button>
     </div>
-    <div class="panes" :class="tab.direction">
+    <div class="panes">
       <div
         v-for="pane in tab.panes"
         :key="pane.key"
         :data-pane-key="pane.key"
         class="pane"
         :class="[{ focused: multi && pane.key === tab.activePane }, paneMode(pane) ? `bc-${paneMode(pane)}` : '']"
-        :style="{ '--hc': colorOf(pane.server) }"
+        :style="{ '--hc': colorOf(pane.server), ...place(pane.key) }"
         @mousedown="focusPane(tab, pane)"
         @focusin="focusPane(tab, pane)"
       >
         <div v-if="colorOf(pane.server)" class="stripe" aria-hidden="true" />
-        <header v-if="multi" @contextmenu.prevent="openPaneMenu($event, pane)">
+        <header v-if="multi" :class="{ lifted: paneDrag.drag.value?.pane.key === pane.key }" :title="t('split.dragPane')" @pointerdown="paneDrag.down($event, tab, pane)" @contextmenu.prevent="openPaneMenu($event, pane)">
           <span class="dot" :class="pane.status" />
           <span v-if="colorOf(pane.server)" class="hc" aria-hidden="true" />
           <span class="name">{{ pane.server.name }}</span>
@@ -120,11 +140,12 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
           <PaneStatus :pane="pane" />
           <MacroStatus :pane="pane" />
         </div>
-        <!-- Where a server dragged from the sidebar would open: the half of the pane on that edge. -->
+        <!-- Where a dragged server, tab or pane would go: the half of the pane on that edge. -->
         <div v-if="dropEdge(pane.key)" class="drop" :class="dropEdge(pane.key)" aria-hidden="true">
-          <span>{{ t('split.dropHere', { name: drag?.server.name ?? '' }) }}</span>
+          <span>{{ t(hover?.moves ? 'split.moveHere' : 'split.dropHere', { name: hover?.name ?? '' }) }}</span>
         </div>
       </div>
+      <PaneDividers :tab="tab" />
     </div>
     </div>
 
@@ -151,11 +172,9 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
 <style scoped>
 .tabview { position: absolute; inset: 0; display: flex; background: var(--term-fill); }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-/* The lines between the panes are borders, not a background that shows in a gap: that would lie behind the panes
-   and hide the picture or the effect of the window (terminal/TerminalBackdrop.vue). */
-.panes { flex: 1; min-width: 0; min-height: 0; display: flex; }
-.panes.row .pane + .pane { border-left: 2px solid var(--line); }
-.panes.column .pane + .pane { border-top: 2px solid var(--line); }
+/* The lines between the panes are PaneDividers, not a background that shows in a gap: that would lie behind the
+   panes and hide the picture or the effect of the window (terminal/TerminalBackdrop.vue). */
+.panes { position: relative; flex: 1; min-width: 0; min-height: 0; }
 /* Broadcast input: a frame and a badge on every pane that gets the typing, a line above them all. */
 .bc-banner { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 10px; background: var(--broadcast); color: var(--broadcast-fg); font-size: 12px; font-weight: 600; }
 .bc-banner .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -164,10 +183,10 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
 .pane.bc-skipped::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 2px dashed var(--broadcast); pointer-events: none; }
 .bc-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 17px; padding: 0 7px; border: none; border-radius: 999px; background: var(--broadcast); color: var(--broadcast-fg); font-size: 10px; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
 .bc-badge.skipped, .bc-badge.off { background: none; box-shadow: inset 0 0 0 1px var(--muted); color: var(--muted); letter-spacing: 0; font-weight: 500; }
-.panes.column { flex-direction: column; }
-.pane { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--term-fill); }
+.pane { position: absolute; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--term-fill); }
 .pane.focused { box-shadow: inset 0 0 0 1px var(--accent); }
-header { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 4px 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 12px; }
+header { flex: none; cursor: grab; touch-action: none; user-select: none; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 4px 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 12px; }
+header.lifted { opacity: .55; }
 .name { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .pane.focused .name { color: var(--text); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
@@ -181,7 +200,7 @@ header { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 
 .play { position: absolute; inset: 56px 18px auto; z-index: 2; display: flex; justify-content: center; }
 .stripe { flex: none; height: 3px; background: var(--hc); }
 .hc { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--hc); }
-.drop { position: absolute; z-index: 3; display: grid; place-items: center; padding: 8px; background: var(--scrim); box-shadow: inset 0 0 0 2px var(--accent); pointer-events: none; }
+.drop { position: absolute; z-index: 3; display: grid; place-items: center; padding: 8px; background: var(--scrim); box-shadow: inset 0 0 0 2px var(--accent); pointer-events: none; transition: inset .12s var(--ease-out); animation: fade-in .1s ease; }
 .drop span { max-width: 100%; padding: 4px 10px; overflow: hidden; background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r-md); color: var(--text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .drop.left { inset: 0 50% 0 0; }
 .drop.right { inset: 0 0 0 50%; }

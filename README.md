@@ -177,14 +177,19 @@ connection drops, all panes using it end together.
 
 ### Tabs and panes
 
-Every connection opens in its own tab. A tab can be split into up to **4 panes** (right / down). Alt+arrow keys move the
-focus between panes. Closing a tab or the window with open connections asks for confirmation (the question for tabs
+Every connection opens in its own tab. A tab can be split into up to **4 panes** in any arrangement. Alt+arrow keys
+move the focus between panes. Closing a tab or the window with open connections asks for confirmation (the question for tabs
 can be switched off in Settings → General); running file transfers are mentioned in the question.
 
 The panes of a tab can be **different servers**. The third split button (Ctrl+Shift+P) opens a searchable list of
 servers, the current one first; a right click on a split button offers *Same server* or *Another server…*; and a
 server dragged from the sidebar onto a pane opens on the highlighted side of it (Escape cancels). The header of a pane
 shows the color of its server.
+
+**Arranging panes** works as in a text editor. A tab dragged onto a pane of another tab joins it on the highlighted side; a pane
+dragged by its header moves next to any other pane, onto the tab bar into a tab of its own, or out of the window into a new
+window. Connections go on meanwhile. The lines between panes can be dragged (a double click evens them out), and the *Arrange the
+panes* button lays them out side by side, one below the other or in a grid.
 
 **Route and latency** (the route button of the tab bar) draws the way of the focused pane: this computer, the jump hosts, the
 server. Latency is a round trip of the keepalive request over the connections that are already open, so nobody is logged in to;

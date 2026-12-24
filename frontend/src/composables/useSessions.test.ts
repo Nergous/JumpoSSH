@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LayoutNode, Split } from '../models/paneLayout'
 import type { ServerView } from '../types'
 
 const handlers = new Map<string, (p: unknown) => void>()
@@ -57,7 +58,7 @@ vi.mock('../terminal/terminal', () => ({
   attachTerminalKeys: () => {},
 }))
 
-import { connectedSid, MAX_PANES, MAX_RETRIES, retryDelay, secondsUntil, useSessions, type Pane } from './useSessions'
+import { connectedSid, MAX_PANES, MAX_RETRIES, retryDelay, secondsUntil, useSessions, type Pane, type Tab } from './useSessions'
 import { useServers } from './useServers'
 
 const server = (id = 's1'): ServerView => ({
@@ -307,8 +308,8 @@ describe('useSessions', () => {
   it('splits a tab up to the limit and closes panes and tabs on the Go side', () => {
     s.openTab(server('a'))
     const tab = s.active.value!
-    while (tab.panes.length < MAX_PANES) expect(s.split('row')).toBe(true)
-    expect(s.split('row')).toBe(false)
+    while (tab.panes.length < MAX_PANES) expect(s.split('right')).toBe(true)
+    expect(s.split('right')).toBe(false)
     expect(tab.panes).toHaveLength(MAX_PANES)
 
     const victim = tab.panes[1]!
@@ -325,35 +326,97 @@ describe('useSessions', () => {
     expect(s.activeKey.value).toBeNull()
   })
 
-  it('inserts a pane with another server at a given place, in the direction asked for', () => {
-    s.openTab(server('a'))
-    const tab = s.active.value!
-    expect(s.insertPane(tab, 0, 'column', server('b'))).toBe(true)
-    expect(tab.direction).toBe('column')
-    expect(tab.panes.map((p) => p.server.id)).toEqual(['b', 'a'])
+  /** The servers of a tab as they lie: "a|b" is a row, "a/b" a column. */
+  const shape = (tab: Tab): string => {
+    const name = (key: string) => tab.panes.find((p) => p.key === key)!.server.id
+    const draw = (n: LayoutNode): string => ('pane' in n ? name(n.pane) : `(${n.children.map(draw).join(n.direction === 'row' ? '|' : '/')})`)
+    return draw(tab.layout)
+  }
+  /** A new tab with these servers side by side. */
+  const open = (...ids: string[]): Tab => {
+    s.openTab(server(ids[0]))
+    for (const id of ids.slice(1)) s.split('right', server(id))
+    return s.active.value!
+  }
+
+  it('opens another server on any side of a pane, also in a tab that is split the other way', () => {
+    const tab = open('a')
+    const a = tab.panes[0]!
+    expect(s.insertPane(tab, a.key, 'top', server('b'))).toBe(true)
+    expect(shape(tab)).toBe('(b/a)')
+    expect(tab.panes.map((p) => p.server.id)).toEqual(['b', 'a']) // in the order of the layout
     expect(tab.activePane).toBe(tab.panes[0]!.key) // the new pane gets the focus
     expect(calls.connect.mock.calls.at(-1)!.slice(0, 2)).toEqual([tab.panes[0]!.sid, 'b'])
-    // A tab is one row or one column: once split, the other direction is refused and nothing connects.
+    expect(s.insertPane(tab, a.key, 'right', server('c'))).toBe(true)
+    expect(shape(tab)).toBe('(b/(a|c))')
     const before = calls.connect.mock.calls.length
-    expect(s.insertPane(tab, 1, 'row', server('c'))).toBe(false)
-    expect(tab.panes).toHaveLength(2)
-    expect(calls.connect).toHaveBeenCalledTimes(before)
-    expect(s.insertPane(tab, 1, 'column', server('c'))).toBe(true)
-    expect(s.insertPane(tab, 99, 'column', server('d'))).toBe(true) // past the end: appended
-    expect(tab.panes.map((p) => p.server.id)).toEqual(['b', 'c', 'a', 'd'])
-    expect(s.insertPane(tab, 0, 'column', server('e'))).toBe(false) // full
-    expect(tab.panes).toHaveLength(MAX_PANES)
+    expect(s.insertPane(tab, 'gone', 'left', server('d'))).toBe(false)
+    expect(s.insertPane(tab, a.key, 'left', server('d'))).toBe(true)
+    expect(s.insertPane(tab, a.key, 'left', server('e'))).toBe(false) // full
+    expect(calls.connect).toHaveBeenCalledTimes(before + 1)
   })
 
-  it('splitting a tab that is already split keeps its direction', () => {
-    s.openTab(server('a'))
+  it('moves a pane inside its tab, a full one too, without touching its connection', () => {
+    const tab = open('a', 'b', 'c', 'd')
+    const [a, , , d] = tab.panes
+    calls.connect.mockClear()
+    expect(s.movePane(tab, d!, tab, a!.key, 'bottom')).toBe(true)
+    expect(shape(tab)).toBe('((a/d)|b|c)')
+    expect(tab.panes.map((p) => p.server.id)).toEqual(['a', 'd', 'b', 'c'])
+    expect(tab.activePane).toBe(d!.key)
+    expect(s.movePane(tab, d!, tab, d!.key, 'left')).toBe(false)
+    expect(calls.connect).not.toHaveBeenCalled()
+    expect(calls.close).not.toHaveBeenCalled()
+  })
+
+  it('moves a pane to another tab; its output follows, and an empty tab goes away', () => {
+    const one = open('a', 'b')
+    const two = open('c')
+    const [a, b] = one.panes
+    expect(s.movePane(one, b!, two, two.panes[0]!.key, 'left')).toBe(true)
+    expect([shape(one), shape(two)]).toEqual(['a', '(b|c)'])
+    expect(one.activePane).toBe(a!.key)
+    emit('term:data', { id: b!.sid, data: btoa('still here'), size: 10 })
+    expect(fake(b!).text()).toContain('still here')
+    expect(s.movePane(one, a!, two, b!.key, 'top')).toBe(true)
+    expect(shape(two)).toBe('((a/b)|c)')
+    expect(s.tabs.value.map((x) => x.key)).toEqual([two.key])
+    expect(s.activeKey.value).toBe(two.key)
+    expect(calls.close).not.toHaveBeenCalled()
+  })
+
+  it('joins two tabs with the layout of both, unless there is no room', () => {
+    const one = open('a', 'b')
+    const two = open('c')
+    s.split('bottom', server('d'))
+    const focused = two.activePane
+    expect(s.mergeTab(two, one, one.panes[1]!.key, 'right')).toBe(true)
+    expect(shape(one)).toBe('(a|b|(c/d))')
+    expect(one.activePane).toBe(focused)
+    expect(s.tabs.value).toHaveLength(1)
+    const three = open('e')
+    expect(s.mergeTab(three, one, one.panes[0]!.key, 'left')).toBe(false)
+    expect(s.tabs.value).toHaveLength(2)
+    expect(calls.close).not.toHaveBeenCalled()
+  })
+
+  it('gives a pane a tab of its own next to the old one', () => {
+    const one = open('a', 'b')
+    open('c')
+    const own = s.detachPane(one, one.panes[0]!)
+    expect(s.tabs.value.map(shape)).toEqual(['b', 'a', 'c'])
+    expect(s.activeKey.value).toBe(own.key)
+    expect(s.detachPane(own, own.panes[0]!).key).toBe(own.key) // alone already
+  })
+
+  it('restores a nested layout', () => {
+    const layout = { direction: 'row' as const, children: [{ pane: '0' }, { direction: 'column' as const, children: [{ pane: '1' }, { pane: '2' }], sizes: [0.3, 0.7] }], sizes: [0.6, 0.4] }
+    s.restoreLayout({ version: 1, activeTab: 0, tabs: [{ panes: ['a', 'b', 'c'], direction: 'row', layout, activePane: 2, files: false }] }, [server('a'), server('b'), server('c')])
     const tab = s.active.value!
-    s.split('column')
-    expect(s.split('row', server('b'))).toBe(true)
-    expect(tab.direction).toBe('column')
-    expect(tab.panes.map((p) => p.server.id)).toEqual(['a', 'a', 'b'])
+    expect(shape(tab)).toBe('(a|(b/c))')
+    expect((tab.layout as Split).sizes).toEqual([0.6, 0.4])
+    expect(tab.activePane).toBe(tab.panes[2]!.key)
   })
-
   it('ignores a connect failure that arrives after the pane reconnected', async () => {
     let fail: (e: Error) => void = () => {}
     calls.connect.mockImplementationOnce(() => new Promise<void>((_, rej) => (fail = rej)))
@@ -393,7 +456,7 @@ describe('useSessions', () => {
     let fail: (e: Error) => void = () => {}
     calls.connect.mockImplementationOnce(() => new Promise<void>((_, rej) => (fail = rej)))
     s.openTab(server('a'))
-    s.split('row')
+    s.split('right')
     const tab = s.active.value!
     const victim = tab.panes[0]!
     s.closePane(tab, victim)
@@ -467,7 +530,7 @@ describe('useSessions', () => {
     expect(s.tabs.value).toHaveLength(2)
     const first = s.tabs.value[0]!
     expect(first.panes.map((p) => p.server.id)).toEqual(['a', 'b'])
-    expect([first.direction, first.files, first.activePane]).toEqual(['column', true, first.panes[1]!.key])
+    expect([(first.layout as Split).direction, first.files, first.activePane]).toEqual(['column', true, first.panes[1]!.key])
     expect(s.activeKey.value).toBe(first.key)
     expect(calls.connect).toHaveBeenCalledTimes(3)
   })
@@ -493,7 +556,7 @@ describe('useSessions', () => {
 
   it('moves the focus between panes along the split direction', () => {
     s.openTab(server('a'))
-    s.split('row')
+    s.split('right')
     const tab = s.active.value!
     expect(tab.activePane).toBe(tab.panes[1]!.key)
     expect(s.focusNeighbor('up')).toBe(false)

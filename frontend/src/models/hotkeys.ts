@@ -229,16 +229,3 @@ export function isHotkey(e: KeyLike, bindings: readonly Binding[] = DEFAULT_BIND
 }
 
 export type Arrow = 'left' | 'right' | 'up' | 'down'
-
-const ARROW_DELTAS: Record<'row' | 'column', Partial<Record<Arrow, number>>> = {
-  row: { left: -1, right: 1 },
-  column: { up: -1, down: 1 },
-}
-
-/** Index of the pane to focus after an Alt+arrow, or null when the arrow does not point along the split. */
-export function neighborPane(direction: 'row' | 'column', count: number, index: number, arrow: Arrow): number | null {
-  const delta = ARROW_DELTAS[direction][arrow]
-  if (delta === undefined) return null
-  const next = index + delta
-  return next >= 0 && next < count ? next : null
-}

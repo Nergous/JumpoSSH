@@ -87,7 +87,7 @@ function open(...list: ServerView[]): Tab {
   useServers().servers.value = list
   sessions.openTab(list[0]!)
   const tab = sessions.active.value!
-  for (const sv of list.slice(1)) sessions.split('row', sv)
+  for (const sv of list.slice(1)) sessions.split('right', sv)
   for (const p of tab.panes) mocks.handlers.get('term:state')!({ id: p.sid, state: 'connected', message: '' })
   tab.activePane = tab.panes[0]!.key
   return tab

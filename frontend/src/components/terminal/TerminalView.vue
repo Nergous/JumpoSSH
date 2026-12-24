@@ -48,7 +48,9 @@ async function show() {
 
 onMounted(() => {
   const el = root.value!
-  props.pane.term.open(el)
+  // A pane that moved to another tab brings its terminal along: open() does nothing the second time.
+  if (props.pane.term.element) el.appendChild(props.pane.term.element)
+  else props.pane.term.open(el)
   props.pane.term.options.fontSize = fontSize.value
   cursor = attachCursor(props.pane.term, () => look.value)
   cursor.update()

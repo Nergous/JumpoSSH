@@ -1,4 +1,5 @@
 import type { FailureInfo, ServerView, SessionState } from '../types'
+import { arrange, readLayout, type LayoutNode } from './paneLayout'
 
 /**
  * A tab on its way to another window. The SSH sessions stay in Go; what moves is the description of the tab and
@@ -27,7 +28,8 @@ export interface PanePayload {
 
 export interface TabPayload {
   v: 1
-  direction: 'row' | 'column'
+  /** The panes are named by their index. */
+  layout: LayoutNode
   /** Index of the focused pane. */
   activePane: number
   files: boolean
@@ -80,7 +82,7 @@ export function parseTabPayload(text: string): TabPayload | null {
   const index = typeof raw.activePane === 'number' ? Math.floor(raw.activePane) : 0
   return {
     v: 1,
-    direction: raw.direction === 'column' ? 'column' : 'row',
+    layout: readLayout(raw.layout, panes.length) ?? arrange(panes.map((_, i) => String(i)), 'columns'),
     activePane: Math.min(Math.max(index, 0), panes.length - 1),
     files: raw.files === true,
     panes,

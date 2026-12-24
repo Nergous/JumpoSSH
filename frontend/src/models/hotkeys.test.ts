@@ -9,7 +9,6 @@ import {
   isHotkey,
   keyName,
   matchCombo,
-  neighborPane,
   parseCombo,
   tryParseCombo,
   type KeyLike,
@@ -168,17 +167,5 @@ describe('bindings with overrides', () => {
     expect(displayCombo(goto, { 'tab.goto': 'Ctrl+Alt+1' })).toBe('Ctrl+Alt+1…9')
     expect(displayCombo(search, {})).toBe('Ctrl+Shift+S')
     expect(displayCombo(search, { 'terminal.search': null })).toBe('')
-  })
-})
-
-describe('neighborPane', () => {
-  it('moves along the split direction only and stops at the ends', () => {
-    expect(neighborPane('row', 3, 1, 'left')).toBe(0)
-    expect(neighborPane('row', 3, 1, 'right')).toBe(2)
-    expect(neighborPane('row', 3, 2, 'right')).toBeNull()
-    expect(neighborPane('row', 3, 1, 'up')).toBeNull()
-    expect(neighborPane('column', 2, 0, 'down')).toBe(1)
-    expect(neighborPane('column', 2, 0, 'up')).toBeNull()
-    expect(neighborPane('column', 2, 0, 'left')).toBeNull()
   })
 })

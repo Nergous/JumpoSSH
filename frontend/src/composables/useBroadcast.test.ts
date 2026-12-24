@@ -75,7 +75,7 @@ describe('useBroadcast', () => {
     const list = ids.map((x) => (typeof x === 'string' ? server(x) : x))
     s.openTab(list[0]!)
     const tab = s.active.value!
-    for (const sv of list.slice(1)) s.split('row', sv)
+    for (const sv of list.slice(1)) s.split('right', sv)
     for (const p of tab.panes) emit('term:state', { id: p.sid, state: 'connected', message: '' })
     tab.activePane = tab.panes[0]!.key
     return tab
@@ -120,7 +120,7 @@ describe('useBroadcast', () => {
     const tab = open('a')
     expect(await b.turnOn(tab)).toBe(false)
     expect(b.isOn(tab)).toBe(false)
-    s.split('row')
+    s.split('right')
     expect(await b.turnOn(tab)).toBe(true)
     expect(await b.turnOn(tab)).toBe(false)
     await b.toggle(tab)
@@ -178,8 +178,8 @@ describe('useBroadcast', () => {
   it('a pane opened after the broadcast started does not join by itself', async () => {
     const tab = open('a', 'b')
     await b.turnOn(tab)
-    s.split('row', server('c'))
-    const added = tab.panes[2]!
+    s.split('right', server('c'))
+    const added = tab.panes.find((p) => p.server.id === 'c')!
     emit('term:state', { id: added.sid, state: 'connected', message: '' })
     expect(b.isOn(tab)).toBe(true)
     expect(b.takesPart(tab, added)).toBe(false)
@@ -215,8 +215,8 @@ describe('useBroadcast', () => {
     useServers().servers.value = [server('db', true)]
     const tab = open('a', 'b')
     await b.turnOn(tab)
-    s.split('row', server('db', true))
-    const db = tab.panes[2]!
+    s.split('right', server('db', true))
+    const db = tab.panes.find((p) => p.server.id === 'db')!
     const including = b.setPane(tab, db, true)
     await settle()
     expect(ask.current.value?.title).toBe(i18n.global.t('broadcast.prodTitle'))

@@ -1,9 +1,11 @@
-﻿import { ref, type Ref } from 'vue'
-import { dragStarted, isTornOff } from '../models/tabDragModel'
-import type { Tab } from './useSessions'
+import { nextTick, ref, type Ref } from 'vue'
+import { isTornOff } from '../models/tabDragModel'
+import { useDragGesture } from './useDragGesture'
+import { usePaneDrop, type Aim } from './usePaneDrop'
+import { useSessions, type Tab } from './useSessions'
 
-/** A tab being dragged: where the pointer is, and whether it is far enough from the bar to be torn out. */
-export interface TabDrag {
+/** A tab being dragged: where the pointer is, and whether letting go would open a window. */
+export interface TabDrag extends Aim {
   tab: Tab
   x: number
   y: number
@@ -11,52 +13,44 @@ export interface TabDrag {
 }
 
 /**
- * Dragging a tab out of the tab bar. While the button is held the tab's button captures the pointer, so the moves and
- * the release arrive even when the pointer is outside the window. Letting go away from the bar calls `drop` with the
- * pointer relative to the corner of this window (it may be negative or beyond the window).
+ * Dragging a tab out of the tab bar. Onto a side of a pane of another tab its panes join that tab; the visible
+ * tab makes room for the one shown before it, so it can be dropped there too. Anywhere else away from the bar
+ * `drop` is called with the pointer relative to the corner of this window (it may be beyond the window).
  */
 export function useTabDrag(bar: Ref<HTMLElement | undefined>, drop: (tab: Tab, dx: number, dy: number) => void) {
   const drag = ref<TabDrag | null>(null)
-  let press: { tab: Tab; id: number; x: number; y: number } | null = null
-  let suppressClick = false
+  const sessions = useSessions()
+  const panes = usePaneDrop()
 
-  function down(e: PointerEvent, tab: Tab) {
-    if (e.button !== 0 || !e.isPrimary) return
-    press = { tab, id: e.pointerId, x: e.clientX, y: e.clientY }
-    try {
-      ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    } catch {
-      /* the pointer is already gone */
-    }
-  }
+  const gesture = useDragGesture<Tab>({
+    move(tab, e) {
+      const { clientX: x, clientY: y } = e
+      const rect = bar.value?.getBoundingClientRect()
+      const away = rect ? isTornOff(rect, x, y, window.innerWidth, window.innerHeight) : false
+      const what = { name: tab.panes[0]?.server.name ?? '', panes: tab.panes.length, moves: true, from: tab }
+      const inside = x >= 0 && x <= window.innerWidth && y <= window.innerHeight
+      if (away && inside && rect && y > rect.bottom) panes.reveal(what)
+      const aim = panes.aim(x, y, what)
+      drag.value = { tab, x, y, torn: away && !aim.target && !aim.full, ...aim }
+    },
+    drop(tab, e) {
+      const now = drag.value
+      const to = sessions.active.value
+      drag.value = null
+      if (now?.target && to) {
+        const done = sessions.mergeTab(tab, to, now.target.paneKey, now.target.edge)
+        panes.settle(done)
+        if (done) void nextTick(() => sessions.activePane.value?.term.focus())
+        return
+      }
+      panes.settle(false)
+      if (now?.torn) drop(tab, e.screenX - window.screenX, e.screenY - window.screenY)
+    },
+    cancel() {
+      drag.value = null
+      panes.settle(false)
+    },
+  })
 
-  function move(e: PointerEvent) {
-    if (!press || e.pointerId !== press.id) return
-    if (!drag.value && !dragStarted(press.x, press.y, e.clientX, e.clientY)) return
-    const rect = bar.value?.getBoundingClientRect()
-    const torn = rect ? isTornOff(rect, e.clientX, e.clientY, window.innerWidth, window.innerHeight) : false
-    drag.value = { tab: press.tab, x: e.clientX, y: e.clientY, torn }
-  }
-
-  function finish(e: PointerEvent, cancelled: boolean) {
-    if (!press || e.pointerId !== press.id) return
-    const current = drag.value
-    const tab = press.tab
-    press = null
-    drag.value = null
-    if (!current) return
-    // The click that follows the release must not also select the tab.
-    suppressClick = true
-    setTimeout(() => (suppressClick = false), 0)
-    if (!cancelled && current.torn) drop(tab, e.screenX - window.screenX, e.screenY - window.screenY)
-  }
-
-  /** True once for the click that ends a drag (so the tab is not selected by it). */
-  function swallowClick(): boolean {
-    const was = suppressClick
-    suppressClick = false
-    return was
-  }
-
-  return { drag, down, move, up: (e: PointerEvent) => finish(e, false), cancel: (e: PointerEvent) => finish(e, true), swallowClick }
+  return { drag, down: gesture.down, swallowClick: gesture.swallowClick }
 }

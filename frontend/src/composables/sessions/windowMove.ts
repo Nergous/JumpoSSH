@@ -1,12 +1,13 @@
 // Moving a tab to another window of the program: the tab is described here, opened there with the same
 // sessions, and forgotten here. Nothing is connected anew.
-import { reactive } from 'vue'
+import { markRaw, reactive } from 'vue'
 import { newSessionId } from '../../lib/utils'
+import { renamePanes } from '../../models/paneLayout'
 import type { PanePayload, TabPayload } from '../../models/tabTransfer'
 import { serializeTerminal } from '../../terminal/terminal'
 import type { FailureInfo, ServerView } from '../../types'
 import { clearRetry, connect, makePane } from './connection'
-import { activeKey, bySid, tabs, type Tab } from './state'
+import { activeKey, bySid, dropTab, tabs, type Tab } from './state'
 
 /** Describes a tab for another window: its panes, their sessions and what their terminals show. */
 export function exportTab(tab: Tab): TabPayload {
@@ -28,7 +29,7 @@ export function exportTab(tab: Tab): TabPayload {
   }))
   return {
     v: 1,
-    direction: tab.direction,
+    layout: renamePanes(tab.layout, (key) => String(tab.panes.findIndex((p) => p.key === key))),
     activePane: Math.max(0, tab.panes.findIndex((p) => p.key === tab.activePane)),
     files: tab.files,
     panes,
@@ -64,7 +65,7 @@ export function importTab(payload: TabPayload): Tab {
   const tab = reactive({
     key: newSessionId(),
     panes,
-    direction: payload.direction,
+    layout: markRaw(renamePanes(payload.layout, (i) => panes[Number(i)]!.key)),
     activePane: panes[payload.activePane]!.key,
     files: payload.files,
   }) as Tab
@@ -75,8 +76,7 @@ export function importTab(payload: TabPayload): Tab {
 
 /** Removes a tab that moved to another window. Its sessions go on: only the terminals here are thrown away. */
 export function forgetTab(tab: Tab) {
-  const i = tabs.value.findIndex((x) => x.key === tab.key)
-  if (i < 0) return
+  if (!tabs.value.some((x) => x.key === tab.key)) return
   for (const p of tab.panes) {
     p.disposed = true
     clearRetry(p)
@@ -84,6 +84,5 @@ export function forgetTab(tab: Tab) {
     if (p.sid) bySid.delete(p.sid)
     p.term.dispose()
   }
-  tabs.value.splice(i, 1)
-  if (activeKey.value === tab.key) activeKey.value = tabs.value[Math.min(i, tabs.value.length - 1)]?.key ?? null
+  dropTab(tab)
 }
