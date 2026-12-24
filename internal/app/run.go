@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io/fs"
+	"jumpossh/internal/app/desktop"
 	"os"
 	"path/filepath"
 	goruntime "runtime"
@@ -81,8 +82,8 @@ func Run(assets fs.FS, icon []byte) error {
 	})
 
 	h := &wailsHost{app: app, icon: icon, onDrop: a.filesDropped, wins: map[string]*application.WebviewWindow{}, focus: map[string]int64{}}
-	a.setHost(h)
-	main := h.newWindow(windowSpec{Name: mainWindow, Title: "JumpoSSH", Width: 1180, Height: 740})
+	a.ui.Set(h)
+	main := h.newWindow(desktop.WindowSpec{Name: desktop.MainWindow, Title: "JumpoSSH", Width: 1180, Height: 740})
 	// With open sessions the window is not closed here: the frontend shows its own dialog and
 	// answers with ConfirmQuit.
 	main.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
@@ -111,12 +112,12 @@ type wailsHost struct {
 }
 
 // newWindow creates a window and makes it show up once its page is running.
-func (h *wailsHost) newWindow(spec windowSpec) *application.WebviewWindow {
+func (h *wailsHost) newWindow(spec desktop.WindowSpec) *application.WebviewWindow {
 	// Only Windows gets the custom title bar: on Linux window managers (Wayland, tiling) a
 	// frameless window would lose resizing and native behaviour.
 	frameless := goruntime.GOOS == "windows"
 	url := "/"
-	if spec.Name != mainWindow {
+	if spec.Name != desktop.MainWindow {
 		url = "/?w=" + spec.Name
 	}
 	win := h.app.Window.NewWithOptions(application.WebviewWindowOptions{
@@ -166,10 +167,10 @@ func (h *wailsHost) current() application.Window {
 	if w := h.app.Window.Current(); w != nil {
 		return w
 	}
-	return h.window(mainWindow)
+	return h.window(desktop.MainWindow)
 }
 
-func (h *wailsHost) openWindow(spec windowSpec, canClose func() bool) error {
+func (h *wailsHost) OpenWindow(spec desktop.WindowSpec, canClose func() bool) error {
 	if h.window(spec.Name) != nil {
 		return errors.New("window exists: " + spec.Name)
 	}
@@ -187,7 +188,7 @@ func (h *wailsHost) openWindow(spec windowSpec, canClose func() bool) error {
 	return nil
 }
 
-func (h *wailsHost) windows() []windowInfo {
+func (h *wailsHost) Windows() []desktop.WindowInfo {
 	h.mu.Lock()
 	wins := make(map[string]*application.WebviewWindow, len(h.wins))
 	order := make(map[string]int64, len(h.wins))
@@ -196,42 +197,42 @@ func (h *wailsHost) windows() []windowInfo {
 		order[name] = h.focus[name]
 	}
 	h.mu.Unlock()
-	list := make([]windowInfo, 0, len(wins))
+	list := make([]desktop.WindowInfo, 0, len(wins))
 	for name, w := range wins {
 		b := w.Bounds()
-		list = append(list, windowInfo{Name: name, X: b.X, Y: b.Y, Width: b.Width, Height: b.Height, Minimised: w.IsMinimised(), Order: order[name]})
+		list = append(list, desktop.WindowInfo{Name: name, X: b.X, Y: b.Y, Width: b.Width, Height: b.Height, Minimised: w.IsMinimised(), Order: order[name]})
 	}
 	return list
 }
 
-func (h *wailsHost) closeWindow(name string) {
+func (h *wailsHost) CloseWindow(name string) {
 	if w := h.window(name); w != nil {
 		w.Close()
 	}
 }
 
-func (h *wailsHost) focusWindow(name string) {
+func (h *wailsHost) FocusWindow(name string) {
 	if w := h.window(name); w != nil {
 		w.UnMinimise()
 		w.Show()
 		w.Focus()
 	}
 }
-func (h *wailsHost) emit(name string, payload any) { h.app.Event.Emit(name, payload) }
+func (h *wailsHost) Emit(name string, payload any) { h.app.Event.Emit(name, payload) }
 
-func (h *wailsHost) setTitle(title string) {
-	if w := h.window(mainWindow); w != nil {
+func (h *wailsHost) SetTitle(title string) {
+	if w := h.window(desktop.MainWindow); w != nil {
 		w.SetTitle(title)
 	}
 }
 
-func (h *wailsHost) raise() { h.focusWindow(mainWindow) }
+func (h *wailsHost) Raise() { h.FocusWindow(desktop.MainWindow) }
 
-func (h *wailsHost) quit() { h.app.Quit() }
+func (h *wailsHost) Quit() { h.app.Quit() }
 
-func (h *wailsHost) openPath(path string) error { return h.app.Browser.OpenFile(path) }
+func (h *wailsHost) OpenPath(path string) error { return h.app.Browser.OpenFile(path) }
 
-func (h *wailsHost) openFile(o dialogOptions) (string, error) {
+func (h *wailsHost) OpenFile(o desktop.DialogOptions) (string, error) {
 	d := h.app.Dialog.OpenFile().SetTitle(o.Title).CanChooseFiles(true).CanChooseDirectories(false)
 	if o.Directory != "" {
 		d.SetDirectory(o.Directory)
@@ -242,7 +243,7 @@ func (h *wailsHost) openFile(o dialogOptions) (string, error) {
 	return d.AttachToWindow(h.current()).PromptForSingleSelection()
 }
 
-func (h *wailsHost) openFiles(o dialogOptions) ([]string, error) {
+func (h *wailsHost) OpenFiles(o desktop.DialogOptions) ([]string, error) {
 	d := h.app.Dialog.OpenFile().SetTitle(o.Title).CanChooseFiles(true).CanChooseDirectories(false)
 	if o.Directory != "" {
 		d.SetDirectory(o.Directory)
@@ -253,7 +254,7 @@ func (h *wailsHost) openFiles(o dialogOptions) ([]string, error) {
 	return d.AttachToWindow(h.current()).PromptForMultipleSelection()
 }
 
-func (h *wailsHost) openDir(o dialogOptions) (string, error) {
+func (h *wailsHost) OpenDir(o desktop.DialogOptions) (string, error) {
 	d := h.app.Dialog.OpenFile().SetTitle(o.Title).CanChooseFiles(false).CanChooseDirectories(true).CanCreateDirectories(true)
 	if o.Directory != "" {
 		d.SetDirectory(o.Directory)
@@ -261,7 +262,7 @@ func (h *wailsHost) openDir(o dialogOptions) (string, error) {
 	return d.AttachToWindow(h.current()).PromptForSingleSelection()
 }
 
-func (h *wailsHost) saveFile(o dialogOptions) (string, error) {
+func (h *wailsHost) SaveFile(o desktop.DialogOptions) (string, error) {
 	d := h.app.Dialog.SaveFile().CanCreateDirectories(true)
 	if o.Title != "" {
 		d.SetMessage(o.Title)

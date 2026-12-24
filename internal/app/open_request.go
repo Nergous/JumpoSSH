@@ -86,7 +86,7 @@ func (a *App) queueOpen(ids []string) {
 	a.mu.Unlock()
 	if ready {
 		for _, id := range ids {
-			a.emit("app:connect", map[string]string{"id": id})
+			a.ui.Emit("app:connect", map[string]string{"id": id})
 		}
 	}
 }
@@ -99,15 +99,15 @@ func (a *App) flushOpen() {
 	a.openQueue = nil
 	a.mu.Unlock()
 	for _, id := range ids {
-		a.emit("app:connect", map[string]string{"id": id})
+		a.ui.Emit("app:connect", map[string]string{"id": id})
 	}
 }
 
 // onSecondLaunch runs in the first program when the user starts it again (or opens a link):
 // the window comes to the front and a link is opened.
 func (a *App) onSecondLaunch(args []string) {
-	if h := a.ui(); h != nil {
-		h.raise()
+	if h := a.ui.Host(); h != nil {
+		h.Raise()
 	}
 	a.queueOpen(a.openRequests(args))
 }

@@ -145,3 +145,31 @@ func TestTermStateFailureFieldsAreDeclared(t *testing.T) {
 		}
 	}
 }
+
+// The framework binds the methods of the *App value it is given, the promoted ones included. A service
+// that newApp forgot to build would make its methods crash on the first call from the frontend.
+func TestEveryEmbeddedServiceIsBuilt(t *testing.T) {
+	a, _ := testApp(t)
+	v := reflect.ValueOf(a).Elem()
+	embedded := 0
+	for i := 0; i < v.NumField(); i++ {
+		if !v.Type().Field(i).Anonymous {
+			continue
+		}
+		embedded++
+		if v.Field(i).IsNil() {
+			t.Errorf("newApp does not build the embedded %s", v.Type().Field(i).Type)
+		}
+	}
+	if embedded == 0 {
+		t.Fatal("App embeds no API services: this test checks nothing")
+	}
+	// One call through each service: none of them needs a window or a session for these arguments.
+	if got := a.TakeDetached("w-999"); got != "" {
+		t.Errorf("TakeDetached: %q", got)
+	}
+	a.SftpCancel("no-such-transfer")
+	if err := a.InstallUpdate(false); err == nil {
+		t.Error("InstallUpdate without a found update must fail")
+	}
+}

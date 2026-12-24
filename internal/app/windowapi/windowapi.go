@@ -1,4 +1,5 @@
-package app
+// Package windowapi is the part of the frontend API that moves a tab into a window of its own and back.
+package windowapi
 
 import (
 	"errors"
@@ -7,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"jumpossh/internal/app/desktop"
 	"jumpossh/internal/i18n"
 )
 
@@ -29,6 +31,28 @@ type windowState struct {
 	forced  map[string]bool       // windows that may close without asking
 }
 
+// Sessions is what the windows need from the terminal sessions (session.Manager).
+type Sessions interface {
+	// Hold keeps the output of a session back until Release.
+	Hold(sid string) error
+	Release(sid string)
+	Close(sid string)
+}
+
+// Service is the windows part of the API bound to the frontend: its exported methods are callable from there.
+type Service struct {
+	ui  *desktop.Link
+	mgr Sessions
+	// quitting is set once the program is closing: windows then close without asking.
+	quitting *atomic.Bool
+	win      windowState
+}
+
+// New makes the service. quitting is the application's "closing now" flag.
+func New(ui *desktop.Link, mgr Sessions, quitting *atomic.Bool) *Service {
+	return &Service{ui: ui, mgr: mgr, quitting: quitting}
+}
+
 // windowNameOK says whether name is the name of an extra window (w-1, w-2, ...).
 func windowNameOK(name string) bool {
 	rest, ok := strings.CutPrefix(name, "w-")
@@ -46,7 +70,7 @@ func windowNameOK(name string) bool {
 // HoldSessions stops the output of the sessions from reaching any window (it is kept in Go) and
 // waits until what was already sent has been drawn. The frontend then reads the screens of the
 // terminals it is about to move. ReleaseSessions ends the hold.
-func (a *App) HoldSessions(sids []string) error {
+func (a *Service) HoldSessions(sids []string) error {
 	for i, sid := range sids {
 		if err := a.mgr.Hold(sid); err != nil {
 			for _, done := range sids[:i] {
@@ -59,7 +83,7 @@ func (a *App) HoldSessions(sids []string) error {
 }
 
 // ReleaseSessions lets the output of the sessions flow again, to the window that listens to them.
-func (a *App) ReleaseSessions(sids []string) {
+func (a *Service) ReleaseSessions(sids []string) {
 	for _, sid := range sids {
 		a.mgr.Release(sid)
 	}
@@ -68,10 +92,10 @@ func (a *App) ReleaseSessions(sids []string) {
 // DetachTab opens a new window that will show the given tab (payload is the frontend's description of
 // it, opaque here) and returns its name. The sessions must be held (HoldSessions); the new window takes the tab
 // with TakeDetached and releases them. When the window cannot be opened the sessions stay with the caller.
-func (a *App) DetachTab(payload string, sids []string, title string, at *DropPoint) (string, error) {
-	h := a.ui()
+func (a *Service) DetachTab(payload string, sids []string, title string, at *DropPoint) (string, error) {
+	h := a.ui.Host()
 	if h == nil {
-		return "", errNoWindow
+		return "", desktop.ErrNoWindow
 	}
 	name := fmt.Sprintf("w-%d", a.win.seq.Add(1))
 	a.win.mu.Lock()
@@ -82,12 +106,12 @@ func (a *App) DetachTab(payload string, sids []string, title string, at *DropPoi
 	a.win.pending[name] = pendingTab{payload: payload, sids: sids}
 	a.win.mu.Unlock()
 
-	spec := windowSpec{Name: name, Title: windowTitle(title), Width: 960, Height: 620}
+	spec := desktop.WindowSpec{Name: name, Title: windowTitle(title), Width: 960, Height: 620}
 	if at != nil {
 		// The pointer lands on the tab of the new window, as if the tab had been pulled out of the old one.
 		spec.Placed, spec.X, spec.Y = true, at.X-60, max(at.Y-48, 0)
 	}
-	if err := h.openWindow(spec, func() bool { return a.mayCloseWindow(name) }); err != nil {
+	if err := h.OpenWindow(spec, func() bool { return a.mayCloseWindow(name) }); err != nil {
 		a.win.mu.Lock()
 		delete(a.win.pending, name)
 		a.win.mu.Unlock()
@@ -106,7 +130,7 @@ func windowTitle(title string) string {
 
 // TakeDetached gives a new window the tab it was opened for ("" when there is none: a window that was
 // opened by hand, or a second call).
-func (a *App) TakeDetached(window string) string {
+func (a *Service) TakeDetached(window string) string {
 	a.win.mu.Lock()
 	defer a.win.mu.Unlock()
 	p, ok := a.win.pending[window]
@@ -128,12 +152,12 @@ type DropPoint struct {
 // DropTarget turns the place where a tab was let go into a screen point and says which other window is there. dx, dy
 // are the pointer relative to the top-left corner of window `from` (they may lie outside it: the pointer is captured
 // while the button is held).
-func (a *App) DropTarget(from string, dx, dy int) (DropPoint, error) {
-	h := a.ui()
+func (a *Service) DropTarget(from string, dx, dy int) (DropPoint, error) {
+	h := a.ui.Host()
 	if h == nil {
-		return DropPoint{}, errNoWindow
+		return DropPoint{}, desktop.ErrNoWindow
 	}
-	list := h.windows()
+	list := h.Windows()
 	for _, w := range list {
 		if w.Name == from {
 			x, y := w.X+dx, w.Y+dy
@@ -145,8 +169,8 @@ func (a *App) DropTarget(from string, dx, dy int) (DropPoint, error) {
 
 // pickWindow is the window other than `exclude` that is under the point. Of several overlapping ones the window that
 // had the focus last wins: it is the likeliest to be on top.
-func pickWindow(list []windowInfo, exclude string, x, y int) string {
-	best, found := windowInfo{}, false
+func pickWindow(list []desktop.WindowInfo, exclude string, x, y int) string {
+	best, found := desktop.WindowInfo{}, false
 	for _, w := range list {
 		if w.Name == exclude || w.Minimised || x < w.X || y < w.Y || x >= w.X+w.Width || y >= w.Y+w.Height {
 			continue
@@ -159,31 +183,31 @@ func pickWindow(list []windowInfo, exclude string, x, y int) string {
 }
 
 // AdoptTab hands a tab to an open window: it receives the payload as the "tab:adopt" event and is brought to the front.
-func (a *App) AdoptTab(window, payload string) error {
-	h := a.ui()
+func (a *Service) AdoptTab(window, payload string) error {
+	h := a.ui.Host()
 	if h == nil {
-		return errNoWindow
+		return desktop.ErrNoWindow
 	}
 	known := false
-	for _, w := range h.windows() {
+	for _, w := range h.Windows() {
 		known = known || w.Name == window
 	}
 	if !known {
 		return errors.New("unknown window: " + window)
 	}
-	a.emit("tab:adopt", map[string]any{"window": window, "payload": payload})
-	h.focusWindow(window)
+	a.ui.Emit("tab:adopt", map[string]any{"window": window, "payload": payload})
+	h.FocusWindow(window)
 	return nil
 }
 
 // CloseWindow closes an extra window without asking (the frontend asked the user already).
-func (a *App) CloseWindow(window string) error {
+func (a *Service) CloseWindow(window string) error {
 	if !windowNameOK(window) {
 		return errors.New("not a closable window: " + window)
 	}
-	h := a.ui()
+	h := a.ui.Host()
 	if h == nil {
-		return errNoWindow
+		return desktop.ErrNoWindow
 	}
 	a.win.mu.Lock()
 	if a.win.forced == nil {
@@ -191,15 +215,15 @@ func (a *App) CloseWindow(window string) error {
 	}
 	a.win.forced[window] = true
 	a.win.mu.Unlock()
-	h.closeWindow(window)
+	h.CloseWindow(window)
 	return nil
 }
 
 // mayCloseWindow is asked when the user (or the system) closes an extra window. It may close at once only when
 // the frontend has agreed (CloseWindow), the program is quitting, or the window never got its tab; otherwise the
 // window is kept and its frontend asks what to do with its connections.
-func (a *App) mayCloseWindow(name string) bool {
-	if a.forceQuit.Load() {
+func (a *Service) mayCloseWindow(name string) bool {
+	if a.quitting.Load() {
 		return true
 	}
 	a.win.mu.Lock()
@@ -220,6 +244,6 @@ func (a *App) mayCloseWindow(name string) bool {
 		}
 		return true
 	}
-	a.emit("window:close-request", map[string]any{"window": name})
+	a.ui.Emit("window:close-request", map[string]any{"window": name})
 	return false
 }

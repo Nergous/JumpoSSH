@@ -1,11 +1,26 @@
-package app
+// Package sftpapi is the file panel's part of the frontend API: listing and changing remote folders,
+// transfers and editing remote files. The work is done by internal/sftpx over the connection of a
+// terminal session.
+package sftpapi
 
 import (
 	"path/filepath"
 
+	"jumpossh/internal/app/desktop"
 	"jumpossh/internal/i18n"
 	"jumpossh/internal/sftpx"
 )
+
+// Service is the SFTP part of the API bound to the frontend: its exported methods are callable from there.
+type Service struct {
+	ui *desktop.Link
+	sf *sftpx.Hub
+}
+
+// New makes the service over the application's transfer hub.
+func New(ui *desktop.Link, hub *sftpx.Hub) *Service {
+	return &Service{ui: ui, sf: hub}
+}
 
 // SftpInfo is returned when the panel opens.
 type SftpInfo struct {
@@ -13,7 +28,7 @@ type SftpInfo struct {
 }
 
 // SftpOpen connects the file panel to a terminal session.
-func (a *App) SftpOpen(sid string) (SftpInfo, error) {
+func (a *Service) SftpOpen(sid string) (SftpInfo, error) {
 	c, err := a.sf.Client(sid)
 	if err != nil {
 		return SftpInfo{}, err
@@ -26,7 +41,7 @@ func (a *App) SftpOpen(sid string) (SftpInfo, error) {
 }
 
 // SftpList lists a remote directory.
-func (a *App) SftpList(sid, dir string) ([]sftpx.Entry, error) {
+func (a *Service) SftpList(sid, dir string) ([]sftpx.Entry, error) {
 	c, err := a.sf.Client(sid)
 	if err != nil {
 		return nil, err
@@ -39,7 +54,7 @@ func (a *App) SftpList(sid, dir string) ([]sftpx.Entry, error) {
 }
 
 // SftpMkdir creates a remote directory.
-func (a *App) SftpMkdir(sid, path string) error {
+func (a *Service) SftpMkdir(sid, path string) error {
 	c, err := a.sf.Client(sid)
 	if err != nil {
 		return err
@@ -48,7 +63,7 @@ func (a *App) SftpMkdir(sid, path string) error {
 }
 
 // SftpRename renames or moves a remote file.
-func (a *App) SftpRename(sid, from, to string) error {
+func (a *Service) SftpRename(sid, from, to string) error {
 	c, err := a.sf.Client(sid)
 	if err != nil {
 		return err
@@ -57,7 +72,7 @@ func (a *App) SftpRename(sid, from, to string) error {
 }
 
 // SftpRemove deletes a remote file or directory tree.
-func (a *App) SftpRemove(sid, path string) error {
+func (a *Service) SftpRemove(sid, path string) error {
 	c, err := a.sf.Client(sid)
 	if err != nil {
 		return err
@@ -66,7 +81,7 @@ func (a *App) SftpRemove(sid, path string) error {
 }
 
 // SftpExists tells which of the remote paths already exist (to ask before overwriting).
-func (a *App) SftpExists(sid string, paths []string) ([]string, error) {
+func (a *Service) SftpExists(sid string, paths []string) ([]string, error) {
 	c, err := a.sf.Client(sid)
 	if err != nil {
 		return nil, err
@@ -83,29 +98,35 @@ func (a *App) SftpExists(sid string, paths []string) ([]string, error) {
 }
 
 // SftpPickDownload asks where to save a remote file or folder; "" when cancelled.
-func (a *App) SftpPickDownload(name string, isDir bool) (string, error) {
+func (a *Service) SftpPickDownload(name string, isDir bool) (string, error) {
 	if isDir {
-		dir, err := pick(a, func(h host) (string, error) { return h.openDir(dialogOptions{Title: i18n.T("sftp.pick_download_dir")}) })
+		dir, err := desktop.Pick(a.ui, func(h desktop.Host) (string, error) {
+			return h.OpenDir(desktop.DialogOptions{Title: i18n.T("sftp.pick_download_dir")})
+		})
 		if err != nil || dir == "" {
 			return "", err
 		}
 		return filepath.Join(dir, name), nil
 	}
-	return pick(a, func(h host) (string, error) {
-		return h.saveFile(dialogOptions{Title: i18n.T("sftp.pick_download"), Filename: name})
+	return desktop.Pick(a.ui, func(h desktop.Host) (string, error) {
+		return h.SaveFile(desktop.DialogOptions{Title: i18n.T("sftp.pick_download"), Filename: name})
 	})
 }
 
 // SftpPickUpload asks which local files (or one folder) to send; empty when cancelled.
-func (a *App) SftpPickUpload(folder bool) ([]string, error) {
+func (a *Service) SftpPickUpload(folder bool) ([]string, error) {
 	if folder {
-		dir, err := pick(a, func(h host) (string, error) { return h.openDir(dialogOptions{Title: i18n.T("sftp.pick_upload_dir")}) })
+		dir, err := desktop.Pick(a.ui, func(h desktop.Host) (string, error) {
+			return h.OpenDir(desktop.DialogOptions{Title: i18n.T("sftp.pick_upload_dir")})
+		})
 		if err != nil || dir == "" {
 			return []string{}, err
 		}
 		return []string{dir}, nil
 	}
-	files, err := pick(a, func(h host) ([]string, error) { return h.openFiles(dialogOptions{Title: i18n.T("sftp.pick_upload")}) })
+	files, err := desktop.Pick(a.ui, func(h desktop.Host) ([]string, error) {
+		return h.OpenFiles(desktop.DialogOptions{Title: i18n.T("sftp.pick_upload")})
+	})
 	if files == nil {
 		files = []string{}
 	}
@@ -114,21 +135,21 @@ func (a *App) SftpPickUpload(folder bool) ([]string, error) {
 
 // SftpDownload copies a remote file or folder to localPath in the background and returns the
 // transfer ID; progress arrives as "sftp:progress" events.
-func (a *App) SftpDownload(sid, remote, localPath string) (string, error) {
+func (a *Service) SftpDownload(sid, remote, localPath string) (string, error) {
 	return a.sf.Download(sid, remote, localPath)
 }
 
 // SftpUpload sends local files or folders into the remote directory in the background.
-func (a *App) SftpUpload(sid, remoteDir string, paths []string) (string, error) {
+func (a *Service) SftpUpload(sid, remoteDir string, paths []string) (string, error) {
 	return a.sf.Upload(sid, remoteDir, paths)
 }
 
 // SftpCancel stops a running transfer.
-func (a *App) SftpCancel(id string) { a.sf.Cancel(id) }
+func (a *Service) SftpCancel(id string) { a.sf.Cancel(id) }
 
 // SftpEdit opens a remote file in the program the system associates with it and uploads it back
 // whenever it is saved. It returns the ID of the watch; progress arrives as "sftp:edit" events.
-func (a *App) SftpEdit(sid, remote string) (string, error) { return a.sf.EditRemote(sid, remote) }
+func (a *Service) SftpEdit(sid, remote string) (string, error) { return a.sf.EditRemote(sid, remote) }
 
 // SftpEditStop ends the watch of an edited file.
-func (a *App) SftpEditStop(id string) { a.sf.StopEdit(id) }
+func (a *Service) SftpEditStop(id string) { a.sf.StopEdit(id) }

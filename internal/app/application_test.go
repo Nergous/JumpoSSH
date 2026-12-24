@@ -199,3 +199,21 @@ func TestServersReportsStorage(t *testing.T) {
 		t.Errorf("storage = %q", got)
 	}
 }
+
+func TestDroppedFilesSayWhichWindowTheyCameFrom(t *testing.T) {
+	a, _ := testApp(t)
+	var events []string
+	a.ui.EmitHook = func(name string, payload any) {
+		if m, ok := payload.(map[string]any); ok {
+			if w, ok := m["window"].(string); ok {
+				name += ":" + w
+			}
+		}
+		events = append(events, name)
+	}
+	a.filesDropped("w-2", []string{`C:\a.txt`}, nil)
+	a.filesDropped("w-2", nil, nil)
+	if len(events) != 1 || events[0] != "files:dropped:w-2" {
+		t.Fatalf("events %v", events)
+	}
+}

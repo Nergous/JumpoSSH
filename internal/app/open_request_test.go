@@ -49,7 +49,7 @@ func TestOpenRequestsResolveSavedServersOnly(t *testing.T) {
 func TestOpenQueueWaitsForTheFrontend(t *testing.T) {
 	a, _ := testApp(t)
 	var sent []string
-	a.emitHook = func(name string, payload any) {
+	a.ui.EmitHook = func(name string, payload any) {
 		if m, ok := payload.(map[string]string); ok && name == "app:connect" {
 			sent = append(sent, m["id"])
 		}

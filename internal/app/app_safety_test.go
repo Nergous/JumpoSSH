@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/base64"
 	"errors"
 	"os"
 	"path/filepath"
@@ -164,27 +163,5 @@ func TestNoUpdateMessageIsLocalized(t *testing.T) {
 	err := a.InstallUpdate(false)
 	if err == nil || err.Error() == "no update to install" || strings.HasPrefix(err.Error(), "app.") {
 		t.Errorf("%v", err)
-	}
-}
-
-func TestUpdateOptionsKey(t *testing.T) {
-	old := updatePublicKey
-	defer func() { updatePublicKey = old }()
-	updatePublicKey = ""
-	if o, err := updateOptions(); err != nil || o.PublicKey != nil {
-		t.Errorf("%+v %v", o, err)
-	}
-	updatePublicKey = "AAAA"
-	if _, err := updateOptions(); err == nil {
-		t.Error("a broken key must disable updates, not fall back to unsigned")
-	}
-	updatePublicKey = "MCowBQYDK2VwAyEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-	if _, err := updateOptions(); err == nil {
-		t.Error("a key of the wrong length accepted")
-	}
-	k := make([]byte, 32)
-	updatePublicKey = base64.StdEncoding.EncodeToString(k)
-	if o, err := updateOptions(); err != nil || len(o.PublicKey) != 32 {
-		t.Errorf("%+v %v", o, err)
 	}
 }

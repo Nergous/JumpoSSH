@@ -1,30 +1,45 @@
-package app
+package windowapi
 
 import (
 	"errors"
 	"sync"
+	"sync/atomic"
 	"testing"
+
+	"jumpossh/internal/app/desktop"
 )
+
+// noSessions stands in for the session manager: these tests move tabs that have no sessions.
+type noSessions struct{}
+
+func (noSessions) Hold(string) error { return nil }
+func (noSessions) Release(string)    {}
+func (noSessions) Close(string)      {}
+
+// testService is the service without a window system.
+func testService() *Service {
+	return New(&desktop.Link{}, noSessions{}, new(atomic.Bool))
+}
 
 // fakeHost records what the application asks of the window system.
 type fakeHost struct {
 	mu       sync.Mutex
-	opened   []windowSpec
+	opened   []desktop.WindowSpec
 	closed   []string
 	focused  []string
 	canClose map[string]func() bool
 	openErr  error
-	list     []windowInfo
+	list     []desktop.WindowInfo
 }
 
 func newFakeHost() *fakeHost { return &fakeHost{canClose: map[string]func() bool{}} }
 
-func (f *fakeHost) emit(string, any)      {}
-func (f *fakeHost) setTitle(string)       {}
-func (f *fakeHost) raise()                {}
-func (f *fakeHost) quit()                 {}
-func (f *fakeHost) openPath(string) error { return nil }
-func (f *fakeHost) openWindow(s windowSpec, can func() bool) error {
+func (f *fakeHost) Emit(string, any)      {}
+func (f *fakeHost) SetTitle(string)       {}
+func (f *fakeHost) Raise()                {}
+func (f *fakeHost) Quit()                 {}
+func (f *fakeHost) OpenPath(string) error { return nil }
+func (f *fakeHost) OpenWindow(s desktop.WindowSpec, can func() bool) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.openErr != nil {
@@ -34,7 +49,7 @@ func (f *fakeHost) openWindow(s windowSpec, can func() bool) error {
 	f.canClose[s.Name] = can
 	return nil
 }
-func (f *fakeHost) closeWindow(n string) {
+func (f *fakeHost) CloseWindow(n string) {
 	f.mu.Lock()
 	f.closed = append(f.closed, n)
 	can := f.canClose[n]
@@ -43,24 +58,24 @@ func (f *fakeHost) closeWindow(n string) {
 		can()
 	}
 }
-func (f *fakeHost) windows() []windowInfo { return f.list }
-func (f *fakeHost) focusWindow(n string) {
+func (f *fakeHost) Windows() []desktop.WindowInfo { return f.list }
+func (f *fakeHost) FocusWindow(n string) {
 	f.mu.Lock()
 	f.focused = append(f.focused, n)
 	f.mu.Unlock()
 }
-func (f *fakeHost) openFile(dialogOptions) (string, error)    { return "", nil }
-func (f *fakeHost) openFiles(dialogOptions) ([]string, error) { return nil, nil }
-func (f *fakeHost) openDir(dialogOptions) (string, error)     { return "", nil }
-func (f *fakeHost) saveFile(dialogOptions) (string, error)    { return "", nil }
+func (f *fakeHost) OpenFile(desktop.DialogOptions) (string, error)    { return "", nil }
+func (f *fakeHost) OpenFiles(desktop.DialogOptions) ([]string, error) { return nil, nil }
+func (f *fakeHost) OpenDir(desktop.DialogOptions) (string, error)     { return "", nil }
+func (f *fakeHost) SaveFile(desktop.DialogOptions) (string, error)    { return "", nil }
 
-func windowTestApp(t *testing.T) (*App, *fakeHost, *[]string) {
+func windowTestApp(t *testing.T) (*Service, *fakeHost, *[]string) {
 	t.Helper()
-	a, _ := testApp(t)
+	a := testService()
 	h := newFakeHost()
-	a.setHost(h)
+	a.ui.Set(h)
 	var events []string
-	a.emitHook = func(name string, payload any) {
+	a.ui.EmitHook = func(name string, payload any) {
 		if m, ok := payload.(map[string]any); ok {
 			if w, ok := m["window"].(string); ok {
 				name += ":" + w
@@ -115,8 +130,8 @@ func TestDetachFailureLeavesNothingPending(t *testing.T) {
 }
 
 func TestDetachWithoutWindowSystemFails(t *testing.T) {
-	a, _ := testApp(t)
-	if _, err := a.DetachTab("x", nil, "", nil); !errors.Is(err, errNoWindow) {
+	a := testService()
+	if _, err := a.DetachTab("x", nil, "", nil); !errors.Is(err, desktop.ErrNoWindow) {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -159,7 +174,7 @@ func TestQuitClosesEveryWindowWithoutAsking(t *testing.T) {
 	a, h, _ := windowTestApp(t)
 	name, _ := a.DetachTab("x", nil, "", nil)
 	a.TakeDetached(name)
-	a.forceQuit.Store(true)
+	a.quitting.Store(true)
 	if !h.canClose[name]() {
 		t.Fatal("quitting must not be held up by an extra window")
 	}
@@ -179,7 +194,7 @@ func TestOnlyExtraWindowsCanBeClosedFromTheFrontend(t *testing.T) {
 
 func TestAdoptSendsTheTabToTheNamedWindow(t *testing.T) {
 	a, h, events := windowTestApp(t)
-	h.list = []windowInfo{{Name: "main"}, {Name: "w-1"}}
+	h.list = []desktop.WindowInfo{{Name: "main"}, {Name: "w-1"}}
 	if err := a.AdoptTab("w-1", "{}"); err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +234,7 @@ func TestDetachCanPlaceTheNewWindowAtThePointer(t *testing.T) {
 
 func TestDropTargetFindsTheWindowUnderThePointer(t *testing.T) {
 	a, h, _ := windowTestApp(t)
-	h.list = []windowInfo{
+	h.list = []desktop.WindowInfo{
 		{Name: "main", X: 100, Y: 100, Width: 1000, Height: 700, Order: 1},
 		{Name: "w-1", X: 1200, Y: 100, Width: 500, Height: 400, Order: 2},
 	}
@@ -241,7 +256,7 @@ func TestDropTargetFindsTheWindowUnderThePointer(t *testing.T) {
 }
 
 func TestPickWindowSkipsTheSourceMinimisedAndPrefersTheLatestFocus(t *testing.T) {
-	list := []windowInfo{
+	list := []desktop.WindowInfo{
 		{Name: "a", X: 0, Y: 0, Width: 100, Height: 100, Order: 5},
 		{Name: "b", X: 50, Y: 50, Width: 100, Height: 100, Order: 9},
 		{Name: "c", X: 50, Y: 50, Width: 100, Height: 100, Order: 20, Minimised: true},
@@ -257,13 +272,5 @@ func TestPickWindowSkipsTheSourceMinimisedAndPrefersTheLatestFocus(t *testing.T)
 	}
 	if got := pickWindow(list, "", 10, 10); got != "a" {
 		t.Fatalf("got %q", got)
-	}
-}
-func TestDroppedFilesSayWhichWindowTheyCameFrom(t *testing.T) {
-	a, _, events := windowTestApp(t)
-	a.filesDropped("w-2", []string{`C:\a.txt`}, nil)
-	a.filesDropped("w-2", nil, nil)
-	if len(*events) != 1 || (*events)[0] != "files:dropped:w-2" {
-		t.Fatalf("events %v", *events)
 	}
 }

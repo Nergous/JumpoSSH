@@ -420,7 +420,9 @@ Layout:
 | Path | Content |
 | --- | --- |
 | `cmd/jumpossh` | The program entry point (`main`) |
-| `internal/app` | The `App` service bound to the frontend (settings, SFTP, updates, quick connect, open requests) and the window setup |
+| `internal/app` | The `App` service bound to the frontend (the saved list, sessions, quick connect, open requests) and the window setup |
+| `internal/app/sftpapi`, `updateapi`, `windowapi` | Parts of the frontend API with a package of their own; `App` embeds them, so their methods are called under its name |
+| `internal/app/desktop` | The window system as an interface (windows, dialogs, events), so the API packages do not depend on the GUI framework |
 | `internal/sshchain` | SSH over a chain of hops: authentication, host keys, keepalive, shared jump connections |
 | `internal/session` | Terminal sessions, prompts, output batching and flow control |
 | `internal/sftpx` | SFTP client, transfers hub, external edit |

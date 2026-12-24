@@ -1,4 +1,6 @@
-package app
+// Package updateapi is the part of the frontend API that looks for a new version and installs it.
+// The work itself (manifest, download, signature, replacing the executable) is done by internal/updater.
+package updateapi
 
 import (
 	"context"
@@ -12,13 +14,39 @@ import (
 	"sync"
 	"time"
 
+	"jumpossh/internal/app/desktop"
 	"jumpossh/internal/i18n"
 	"jumpossh/internal/updater"
 )
 
-// updatePublicKey is the base64 ed25519 public key that update manifests must be signed with
-// (build time: -ldflags "-X jumpossh/internal/app.updatePublicKey=..."). Empty: unsigned manifests are accepted.
-var updatePublicKey = ""
+// Options is what the service needs from the application.
+type Options struct {
+	// Version is the running version ("dev" for a build without one: it never checks by itself).
+	Version string
+	// PublicKey is the base64 ed25519 public key that update manifests must be signed with.
+	// Empty: unsigned manifests are accepted.
+	PublicKey string
+	// URL returns the address of the update manifest ("" when there is none).
+	URL func() string
+	// AutoCheck tells whether the background check is switched on; asked before every round.
+	AutoCheck func() bool
+	// Sessions is how many connections are open.
+	Sessions func() int
+	// Quit ends the program without asking (after the new version has been put in place).
+	Quit func()
+}
+
+// Service is the update part of the API bound to the frontend: its exported methods are callable from there.
+type Service struct {
+	ui  *desktop.Link
+	opt Options
+	upd updateState
+}
+
+// New makes the service. Nothing runs until a method is called.
+func New(ui *desktop.Link, opt Options) *Service {
+	return &Service{ui: ui, opt: opt}
+}
 
 // UpdateInfo is the answer of CheckUpdate.
 type UpdateInfo struct {
@@ -73,40 +101,32 @@ type updateState struct {
 
 // updateOptions builds the updater options; a key that cannot be decoded blocks updates
 // altogether (a broken build must not silently fall back to unsigned manifests).
-func updateOptions() (updater.Options, error) {
-	if strings.TrimSpace(updatePublicKey) == "" {
+func updateOptions(publicKey string) (updater.Options, error) {
+	if strings.TrimSpace(publicKey) == "" {
 		return updater.Options{}, nil
 	}
-	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(updatePublicKey))
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(publicKey))
 	if err != nil || len(raw) != ed25519.PublicKeySize {
 		return updater.Options{}, errors.New(i18n.T("app.update_bad_key"))
 	}
 	return updater.Options{PublicKey: ed25519.PublicKey(raw)}, nil
 }
 
-func (a *App) updateURL() string {
-	cfg, err := a.cat.Load()
-	if err == nil && cfg.Settings.UpdateURL != "" {
-		return cfg.Settings.UpdateURL
-	}
-	return defaultUpdateURL
-}
-
 // CheckUpdate asks the update server whether a newer version exists.
-func (a *App) CheckUpdate() (UpdateInfo, error) {
-	info := UpdateInfo{Current: version}
-	url := a.updateURL()
+func (a *Service) CheckUpdate() (UpdateInfo, error) {
+	info := UpdateInfo{Current: a.opt.Version}
+	url := a.opt.URL()
 	if url == "" {
 		return info, nil
 	}
 	info.Configured = true
-	opts, err := updateOptions()
+	opts, err := updateOptions(a.opt.PublicKey)
 	if err != nil {
 		return info, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	u, err := updater.Check(ctx, url, version, opts)
+	u, err := updater.Check(ctx, url, a.opt.Version, opts)
 	if err != nil {
 		return info, err
 	}
@@ -116,20 +136,21 @@ func (a *App) CheckUpdate() (UpdateInfo, error) {
 	if u != nil {
 		info.Available, info.Version, info.Notes = true, u.Version, u.Notes
 		info.CanInstall = canSelfUpdate(u.InstallerURL != "")
-		info.Sessions = a.mgr.Active()
+		info.Sessions = a.opt.Sessions()
 	}
 	return info, nil
 }
 
-// startUpdateCheck removes the leftovers of a previous update and, in the background, looks for a new version.
-func (a *App) startUpdateCheck() {
+// StartBackgroundCheck removes the leftovers of a previous update and, in the background, looks for a new
+// version. It is a function, not a method: every exported method of Service is callable from the frontend.
+func StartBackgroundCheck(a *Service) {
 	if exe, err := os.Executable(); err == nil {
 		updater.CleanupOld(exe)
 	}
 	if dir, err := updater.DownloadDir(); err == nil {
 		updater.CleanupDownloads(dir, 24*time.Hour)
 	}
-	if version == "dev" {
+	if a.opt.Version == "dev" {
 		return
 	}
 	go func() {
@@ -137,9 +158,9 @@ func (a *App) startUpdateCheck() {
 		var announced string
 		for {
 			// The setting is read every round: switching the check off takes effect without a restart.
-			if cfg, err := a.cat.Load(); err == nil && cfg.Settings.CheckUpdates {
+			if a.opt.AutoCheck() {
 				if info, err := a.CheckUpdate(); err == nil {
-					announceOnce(&announced, info, func(i UpdateInfo) { a.emit("update:available", i) })
+					announceOnce(&announced, info, func(i UpdateInfo) { a.ui.Emit("update:available", i) })
 				}
 			}
 			time.Sleep(updateRecheckEvery)
@@ -163,8 +184,8 @@ func announceOnce(announced *string, info UpdateInfo, emit func(UpdateInfo)) {
 // InstallUpdate downloads, verifies and installs the version found by CheckUpdate, then restarts.
 // Progress is reported with "update:progress" events. The restart ends every open connection,
 // so with open sessions it refuses unless force is set (the user was told how many are open).
-func (a *App) InstallUpdate(force bool) error {
-	if n := a.mgr.Active(); n > 0 && !force {
+func (a *Service) InstallUpdate(force bool) error {
+	if n := a.opt.Sessions(); n > 0 && !force {
 		return errors.New(i18n.T("app.update_sessions", n))
 	}
 	a.upd.mu.Lock()
@@ -182,18 +203,18 @@ func (a *App) InstallUpdate(force bool) error {
 	go func() {
 		defer func() { a.upd.mu.Lock(); a.upd.busy = false; a.upd.mu.Unlock() }()
 		if err := a.installUpdate(u); err != nil {
-			a.emit("update:progress", UpdateEvent{State: "error", Message: err.Error()})
+			a.ui.Emit("update:progress", UpdateEvent{State: "error", Message: err.Error()})
 		}
 	}()
 	return nil
 }
 
-func (a *App) installUpdate(u *updater.Update) error {
+func (a *Service) installUpdate(u *updater.Update) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	opts, err := updateOptions()
+	opts, err := updateOptions(a.opt.PublicKey)
 	if err != nil {
 		return err
 	}
@@ -204,14 +225,14 @@ func (a *App) installUpdate(u *updater.Update) error {
 		return err
 	}
 	progress := func(done, total int64) {
-		a.emit("update:progress", UpdateEvent{State: "downloading", Done: done, Total: total})
+		a.ui.Emit("update:progress", UpdateEvent{State: "downloading", Done: done, Total: total})
 	}
 
 	path, err := updater.Download(ctx, u, dir, false, opts, progress)
 	if err != nil {
 		return err
 	}
-	a.emit("update:progress", UpdateEvent{State: "applying"})
+	a.ui.Emit("update:progress", UpdateEvent{State: "applying"})
 	// The file was verified while downloading; check it again right before it is used.
 	if err := updater.VerifyFile(path, u.SHA256); err != nil {
 		return err
@@ -234,17 +255,17 @@ func (a *App) installUpdate(u *updater.Update) error {
 		if rerr := updater.RunInstaller(setup); rerr != nil {
 			return rerr
 		}
-		a.emit("update:progress", UpdateEvent{State: "restarting"})
-		a.ConfirmQuit()
+		a.ui.Emit("update:progress", UpdateEvent{State: "restarting"})
+		a.opt.Quit()
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	a.emit("update:progress", UpdateEvent{State: "restarting"})
+	a.ui.Emit("update:progress", UpdateEvent{State: "restarting"})
 	if err := updater.Restart(exe, os.Args[1:]...); err != nil {
 		return err
 	}
-	a.ConfirmQuit()
+	a.opt.Quit()
 	return nil
 }
