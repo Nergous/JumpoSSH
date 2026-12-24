@@ -7,9 +7,15 @@ import ColorSwatches from '../ui/ColorSwatches.vue'
 import EditorEndpointFields from './EditorEndpointFields.vue'
 import EditorList from './EditorList.vue'
 import EditorRouteSelect from './EditorRouteSelect.vue'
+import EditorTunnels from './EditorTunnels.vue'
 import SelectBox from '../ui/SelectBox.vue'
 
 const props = defineProps<{ state: EditorState }>()
+
+/** What the form shows of the selected server. It stays when another one is selected. */
+type Part = 'login' | 'tunnels'
+const PARTS: Part[] = ['login', 'tunnels']
+const part = ref<Part>('login')
 const { t } = useI18n()
 
 const selected = ref<number | null>(props.state.servers[0]?.key ?? null)
@@ -41,12 +47,30 @@ watch(
   },
 )
 
-defineExpose({ add })
+defineExpose({ add, showTunnels })
+
+/** Opens the tunnels of a saved server (the button in the list of tunnels). */
+async function showTunnels(serverId: string) {
+  const row = props.state.servers.find((s) => s.id === serverId)
+  if (!row) return
+  selected.value = row.key
+  part.value = 'tunnels'
+  await nextTick()
+  void list.value?.reveal()
+}
+
+function onPartKey(e: KeyboardEvent) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+  e.preventDefault()
+  part.value = part.value === 'login' ? 'tunnels' : 'login'
+  void nextTick(() => detail.value?.querySelector<HTMLElement>('.part.on')?.focus())
+}
 
 async function add() {
   const row = newServer()
   props.state.servers.push(row)
   selected.value = row.key
+  part.value = 'login'
   await nextTick()
   void list.value?.reveal()
   detail.value?.querySelector<HTMLInputElement>('input')?.focus()
@@ -82,7 +106,15 @@ function move(delta: number) {
     />
     <div ref="detail" class="detail">
       <p v-if="!current" class="none">{{ t('editor.servers.pick') }}</p>
-      <div v-else :key="current.key" class="form">
+      <div v-if="current" class="parts" role="tablist" :aria-label="current.name || t('editor.unnamed')" @keydown="onPartKey">
+        <button v-for="p in PARTS" :id="`sv-part-${p}`" :key="p" type="button" role="tab" class="part" :class="{ on: part === p }" :aria-selected="part === p" aria-controls="sv-part-panel" :tabindex="part === p ? 0 : -1" @click="part = p">
+          {{ p === 'login' ? t('tunnels.connection') : t('tunnels.title') }}<span v-if="p === 'tunnels' && current.tunnels.length" class="n">{{ current.tunnels.length }}</span>
+        </button>
+      </div>
+      <div v-if="current && part === 'tunnels'" id="sv-part-panel" :key="`t${current.key}`" role="tabpanel" aria-labelledby="sv-part-tunnels">
+        <EditorTunnels :rows="current.tunnels" />
+      </div>
+      <div v-else-if="current" id="sv-part-panel" :key="current.key" class="form" role="tabpanel" aria-labelledby="sv-part-login">
         <label class="name" :for="`sv${current.key}-name`">
           {{ t('editor.field.name') }}
           <input
@@ -143,6 +175,11 @@ function move(delta: number) {
 .split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; height: 100%; min-height: 0; }
 .detail { min-height: 0; overflow-y: auto; padding: 3px 6px 3px 3px; }
 .form { display: grid; gap: 14px; }
+.parts { display: flex; gap: 4px; margin-bottom: 14px; }
+.part { padding: 4px 12px; background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
+.part:hover { color: var(--text); }
+.part.on { background: var(--panel-2); border-color: var(--accent); color: var(--text); }
+.n { margin-left: 6px; color: var(--muted); }
 label, .lbl { display: block; color: var(--muted); font-size: 12px; }
 .color { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; }
 .hint.inherited { margin: 0; color: var(--muted); }

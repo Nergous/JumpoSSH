@@ -194,7 +194,7 @@ func TestOnEndIsCalled(t *testing.T) {
 	l := newLink()
 	m, rec := newManager(l, nil)
 	ended := make(chan string, 1)
-	m.OnEnd = func(id string) { ended <- id }
+	m.OnEnd = func(id string, _ bool) { ended <- id }
 	_ = m.Connect(ConnectRequest{ID: "e"})
 	rec.waitState(t, "e", StateConnected)
 	m.Close("e")

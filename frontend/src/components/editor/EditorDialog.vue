@@ -9,8 +9,11 @@ import EditorRoutesTab from './EditorRoutesTab.vue'
 import EditorServersTab from './EditorServersTab.vue'
 import ModalPanel from '../ui/ModalPanel.vue'
 
-/** "server" / "route": open with a new empty row of that kind selected (the sidebar's "+" button). */
-const props = defineProps<{ start?: 'server' | 'route' }>()
+/**
+ * `start`: open with a new empty row of that kind selected (the sidebar's "+" button).
+ * `tunnelsOf`: open with the tunnels of this server.
+ */
+const props = defineProps<{ start?: 'server' | 'route'; tunnelsOf?: string }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 
 const { t } = useI18n()
@@ -61,9 +64,13 @@ async function load() {
  * after the row is added, so closing the editor without typing anything does not ask to discard changes.
  */
 async function startRow() {
-  if (!props.start || started) return
+  if ((!props.start && !props.tunnelsOf) || started) return
   started = true
   await nextTick()
+  if (props.tunnelsOf) {
+    await serversTab.value?.showTunnels(props.tunnelsOf)
+    return
+  }
   if (props.start === 'server') {
     tab.value = 'servers'
     await serversTab.value?.add()

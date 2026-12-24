@@ -132,6 +132,7 @@ func (a *App) ImportApply(passphrase, mode string) (catalog.ImportResult, error)
 	a.mu.Lock()
 	a.importData = nil
 	a.mu.Unlock()
+	a.tn.Refresh()
 	return res, nil
 }
 

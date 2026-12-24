@@ -16,6 +16,8 @@ import type {
   TermDataEvent,
   TermStateEvent,
   TransferEvent,
+  TunnelState,
+  TunnelStateEvent,
   UpdateInfo,
   UpdateProgressEvent,
 } from './types'
@@ -67,6 +69,8 @@ interface AppBinding {
   Snippets(): Promise<Snippet[]>
   SaveSnippet(snippet: Snippet): Promise<Snippet>
   DeleteSnippet(id: string): Promise<void>
+  TunnelStates(serverId: string): Promise<TunnelState[]>
+  SwitchTunnel(serverId: string, tunnelId: string, on: boolean): Promise<void>
   CheckUpdate(): Promise<UpdateInfo>
   InstallUpdate(force: boolean): Promise<void>
   HoldSessions(sids: string[]): Promise<void>
@@ -144,6 +148,9 @@ export const api = {
   /** Adds (empty id) or replaces a snippet; returns it as stored. */
   saveSnippet: (snippet: Snippet) => binding().SaveSnippet(snippet),
   deleteSnippet: (id: string) => binding().DeleteSnippet(id),
+  /** The tunnels of a server that are not off; changes come as `tunnel:state`. */
+  tunnelStates: (serverId: string) => binding().TunnelStates(serverId),
+  switchTunnel: (serverId: string, tunnelId: string, on: boolean) => binding().SwitchTunnel(serverId, tunnelId, on),
   checkUpdate: () => binding().CheckUpdate(),
   /** `force`: install even though connections are open (they are closed by the restart). */
   installUpdate: (force = false) => binding().InstallUpdate(force),
@@ -230,6 +237,7 @@ export interface AppEvents {
   'sftp:edit': SftpEditEvent
   /** The OS asked to open a saved server (jumpossh://connect/<server> or a second program start). */
   'app:connect': { id: string }
+  'tunnel:state': TunnelStateEvent
   'update:available': UpdateInfo
   'update:progress': UpdateProgressEvent
   'files:dropped': FilesDroppedEvent

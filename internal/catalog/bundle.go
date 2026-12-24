@@ -20,10 +20,13 @@ type ImportResult struct {
 	RoutesAdded int `json:"routesAdded"`
 	GroupsAdded int `json:"groupsAdded"`
 	// SnippetsAdded counts the new snippets.
-	SnippetsAdded int  `json:"snippetsAdded"`
-	DefaultTaken  bool `json:"defaultTaken"`
-	TotalServers  int  `json:"servers"`
-	TotalRoutes   int  `json:"routes"`
+	SnippetsAdded int `json:"snippetsAdded"`
+	// AutoTunnels counts the tunnels of the new servers that start by themselves: the user should know
+	// that connecting will open ports.
+	AutoTunnels  int  `json:"autoTunnels"`
+	DefaultTaken bool `json:"defaultTaken"`
+	TotalServers int  `json:"servers"`
+	TotalRoutes  int  `json:"routes"`
 	// Backup is the file name (in the settings folder) of the copy of servers.json made before
 	// a replace; "" when nothing was backed up.
 	Backup string `json:"backup"`
@@ -125,6 +128,7 @@ func (c *Config) ToBundle(withPasswords bool) transfer.Bundle {
 		it := item(s.Endpoint)
 		it.Name, it.Tags, it.Favorite, it.Route = s.Name, s.Tags, s.Favorite, routeName(s.Route)
 		it.Color, it.Production = s.Color, s.Production
+		it.Tunnels = tunnelItems(s.Tunnels)
 		if g, ok := c.Group(s.Group); ok {
 			it.Group = g.Name
 		}
@@ -260,7 +264,7 @@ func (c *Config) Merge(b transfer.Bundle) ImportResult {
 	for _, it := range b.Servers {
 		s := Server{
 			Endpoint: fromItem(it), Name: it.Name, Tags: it.Tags, Favorite: it.Favorite, Route: routeRef(it.Route),
-			Color: importColor(it.Color), Production: it.Production,
+			Color: importColor(it.Color), Production: it.Production, Tunnels: fromTunnelItems(it.Tunnels),
 		}
 		if seen[key(s.Name, s.Endpoint)] {
 			res.Skipped++
@@ -278,6 +282,11 @@ func (c *Config) Merge(b transfer.Bundle) ImportResult {
 				groupIDs[it.Group] = id
 			}
 			s.Group = id
+		}
+		for _, t := range s.Tunnels {
+			if t.Auto {
+				res.AutoTunnels++
+			}
 		}
 		c.Servers = append(c.Servers, s)
 		res.Added++

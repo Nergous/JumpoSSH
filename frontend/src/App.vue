@@ -44,6 +44,7 @@ import { useTabWindows } from './composables/useTabWindows'
 import { focusSearch } from './composables/useSidebarFocus'
 import { pushToast } from './composables/useToasts'
 import { useTransfers } from './composables/useTransfers'
+import { useTunnels } from './composables/useTunnels'
 import { useUpdates } from './composables/useUpdates'
 import { DIGITS } from './models/hotkeys'
 import { hasCustomTitleBar } from './lib/platform'
@@ -60,6 +61,7 @@ const { request: closeRequest, requestCloseTab, confirm: confirmCloseTab, cancel
 const { offer: restoreOffer, start: startRestore, accept: acceptRestore, discard: discardRestore, flush: flushLayout } = useSessionRestore()
 const transfers = useTransfers()
 const remoteEdits = useRemoteEdits()
+const tunnels = useTunnels()
 const openRequests = useOpenRequests()
 const windows = useTabWindows()
 const splitPicker = useSplitPicker()
@@ -81,7 +83,14 @@ const editorStart = ref<'' | 'server' | 'route'>('')
 const { current: askRequest } = useAsk()
 function openEditor(start: '' | 'server' | 'route' = '') {
   editorStart.value = start
+  editorTunnels.value = ''
   editorOpen.value = true
+}
+/** The server whose tunnels the editor opens with, or ''. */
+const editorTunnels = ref('')
+function editTunnels(serverId: string) {
+  openEditor()
+  editorTunnels.value = serverId
 }
 const settingsOpen = ref(false)
 const exportOpen = ref(false)
@@ -141,8 +150,8 @@ onMounted(async () => {
   // All listeners are in place before initLanguage: Go sends a queued "open this server" request right after it.
   // A window opened for a tab only shows that tab; the servers, updates and the restore question are the main window's.
   const listeners = isMainWindow
-    ? [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, openRequests.listen, windows.listen]
-    : [listenSessions, listenPrompts, transfers.listen, remoteEdits.listen, windows.listen]
+    ? [listenSessions, listenPrompts, listenClose, listenUpdates, transfers.listen, remoteEdits.listen, tunnels.listen, openRequests.listen, windows.listen]
+    : [listenSessions, listenPrompts, transfers.listen, remoteEdits.listen, tunnels.listen, windows.listen]
   stop = listeners.map(tryListen)
   // Go must know the language before it produces any text (list errors, prompts).
   await initLanguage()
@@ -166,7 +175,7 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
     <div class="body">
       <AppSidebar v-if="isMainWindow" @edit="openEditor()" @add="openEditor($event)" @settings="settingsOpen = true" @help="helpOpen = true" />
       <main>
-        <TabBar />
+        <TabBar @edit-tunnels="editTunnels" />
         <div class="terminals">
           <TabView v-for="tab in tabs" :key="tab.key" :tab="tab" :visible="tab.key === activeKey" />
           <div v-if="tabs.length === 0" class="empty">
@@ -182,7 +191,7 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
       </main>
     </div>
 
-    <EditorDialog v-if="editorOpen" :start="editorStart || undefined" @close="editorOpen = false" @saved="load" />
+    <EditorDialog v-if="editorOpen" :start="editorStart || undefined" :tunnels-of="editorTunnels || undefined" @close="editorOpen = false" @saved="load" />
     <SettingsDialog
       v-if="settingsOpen"
       @close="settingsOpen = false"

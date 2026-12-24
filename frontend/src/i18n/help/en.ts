@@ -215,6 +215,23 @@ export const enHelpDoc: HelpSection[] = [
           'Drag a tab away from the tab bar (below it, or out of the window) and let go to open it in a **new window** there; let go over another JumpoSSH window to move it into that window. The first button on the right of the tab bar does the same for the current tab. The connections keep running and the terminal keeps its text. The window has its own tab; its first button sends the tab back to the main window. Closing a window that still has connections asks whether to send them back or close them. Tabs in other windows are not restored after a restart.',
         ],
       },
+      { type: 'h', text: 'Tunnels: port forwarding' },
+      {
+        type: 'p',
+        text: 'A tunnel carries network traffic through the SSH connection, along the same route as the terminal. Tunnels are kept with a server: add them in the server editor, on the **Tunnels** part of the server.',
+      },
+      {
+        type: 'ul',
+        items: [
+          '**Local (-L)**: a port on this computer leads to a service the server can reach, for example port 5433 here to a database at db.internal:5432.',
+          '**Remote (-R)**: a port on the server leads to a service this computer can reach.',
+          '**SOCKS proxy (-D)**: a proxy on this computer. A browser that uses it goes out from the server, and names are looked up there.',
+          'A tunnel with **Start when the server is connected** starts by itself. The tunnels button in the tab bar shows the tunnels of the focused server, their state and a switch for each.',
+          'Several panes of one server share its tunnels. They stop when the last pane is closed and come back after an automatic reconnect.',
+          'Without an address a tunnel listens on 127.0.0.1, so only this computer can use it. With 0.0.0.0 others in the network can use it too.',
+          'If a tunnel does not start, the port is usually taken by another program, or the server forbids forwarding (AllowTcpForwarding).',
+        ],
+      },
       { type: 'h', text: 'Snippets: saved commands' },
       {
         type: 'p',

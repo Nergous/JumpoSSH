@@ -3,7 +3,7 @@ import type { ImportResult } from '../types'
 import { importSummary } from './useBackupNote'
 
 const t = (key: string, p?: Record<string, unknown>) => `${key}${p ? JSON.stringify(p) : ''}`
-const base: ImportResult = { snippetsAdded: 0, added: 3, skipped: 1, routesAdded: 0, groupsAdded: 0, defaultTaken: false, servers: 3, routes: 0 }
+const base: ImportResult = { snippetsAdded: 0, autoTunnels: 0, added: 3, skipped: 1, routesAdded: 0, groupsAdded: 0, defaultTaken: false, servers: 3, routes: 0 }
 
 describe('importSummary', () => {
   it('says what was added and skipped', () => {

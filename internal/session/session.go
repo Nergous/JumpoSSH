@@ -74,8 +74,11 @@ type Manager struct {
 	dial Dialer
 	// KnownHosts overrides the known_hosts file (tests, JUMPOSSH_KNOWN_HOSTS).
 	KnownHosts string
-	// OnEnd is called (without locks held) when a session has finished.
-	OnEnd func(id string)
+	// OnConnected is called (without locks held) when the shell of a session is open.
+	OnConnected func(id string)
+	// OnEnd is called (without locks held) when a session has finished; lost tells that its connection
+	// broke, in contrast to one that was closed or never made.
+	OnEnd func(id string, lost bool)
 
 	// pool shares the jump hosts between the sessions: panes of one tab that go through the same
 	// jump host log in to it once.
@@ -179,13 +182,14 @@ func (m *Manager) failed(id string, err error) {
 }
 
 func (m *Manager) run(ctx context.Context, s *Session, req ConnectRequest) {
+	lost := false
 	defer func() {
 		s.close()
 		m.mu.Lock()
 		delete(m.sessions, s.id)
 		m.mu.Unlock()
 		if m.OnEnd != nil {
-			m.OnEnd(s.id)
+			m.OnEnd(s.id, lost)
 		}
 	}()
 
@@ -220,6 +224,9 @@ func (m *Manager) run(ctx context.Context, s *Session, req ConnectRequest) {
 	s.shell = shell
 	s.mu.Unlock()
 	m.state(s.id, StateConnected, "")
+	if m.OnConnected != nil {
+		m.OnConnected(s.id)
+	}
 
 	// Closing a session cancels ctx and closes the link, so several of these channels fire at
 	// once and select would pick one at random. What the user did decides: after a close
@@ -232,6 +239,7 @@ func (m *Manager) run(ctx context.Context, s *Session, req ConnectRequest) {
 	if ctx.Err() != nil {
 		state, msg = StateClosed, i18n.T("app.closed")
 	}
+	lost = state == StateLost
 	m.state(s.id, state, msg)
 }
 

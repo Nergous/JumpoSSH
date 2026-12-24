@@ -34,6 +34,8 @@ type Options struct {
 	Banner string
 	// Shell serves an interactive session of the server; nil is EchoShell.
 	Shell func(s *Server, ch ssh.Channel)
+	// NoForwarding refuses to connect or to listen for the client, as AllowTcpForwarding no does.
+	NoForwarding bool
 	// Tweak may change the server configuration after everything above was applied.
 	Tweak func(*ssh.ServerConfig)
 }
@@ -46,6 +48,7 @@ type Server struct {
 	signer ssh.Signer
 	shell  func(s *Server, ch ssh.Channel)
 	ln     net.Listener
+	noFwd  bool
 
 	mu        sync.Mutex
 	conns     map[net.Conn]struct{}
@@ -75,7 +78,7 @@ func Start(t TB, opt Options) *Server {
 
 // Listen runs a server until Close.
 func Listen(opt Options) (*Server, error) {
-	s := &Server{signer: opt.HostKey, shell: opt.Shell, conns: map[net.Conn]struct{}{}}
+	s := &Server{signer: opt.HostKey, shell: opt.Shell, noFwd: opt.NoForwarding, conns: map[net.Conn]struct{}{}}
 	if s.signer == nil {
 		key, err := NewSigner()
 		if err != nil {
@@ -188,10 +191,14 @@ func (s *Server) serve(c net.Conn, cfg *ssh.ServerConfig) {
 	s.mu.Lock()
 	s.logins++
 	s.mu.Unlock()
-	go ssh.DiscardRequests(reqs)
+	go s.requests(sc, reqs)
 	for nc := range chans {
 		switch nc.ChannelType() {
 		case "direct-tcpip":
+			if s.noFwd {
+				_ = nc.Reject(ssh.Prohibited, "no")
+				continue
+			}
 			forward(nc)
 		case "session":
 			ch, creqs, err := nc.Accept()
@@ -228,8 +235,91 @@ func forward(nc ssh.NewChannel) {
 		return
 	}
 	go ssh.DiscardRequests(creqs)
-	go func() { _, _ = io.Copy(dst, ch); dst.Close() }()
-	go func() { _, _ = io.Copy(ch, dst); ch.Close() }()
+	splice(ch, dst)
+}
+
+// splice copies both ways in the background; the end of one direction is passed on alone, as sshd does.
+func splice(ch ssh.Channel, c net.Conn) {
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		_, _ = io.Copy(c, ch)
+		_ = c.(*net.TCPConn).CloseWrite()
+	}()
+	go func() {
+		defer wg.Done()
+		_, _ = io.Copy(ch, c)
+		_ = ch.CloseWrite()
+	}()
+	go func() {
+		wg.Wait()
+		ch.Close()
+		c.Close()
+	}()
+}
+
+// requests serves tcpip-forward: the server listens for the client (ssh -R).
+func (s *Server) requests(sc *ssh.ServerConn, reqs <-chan *ssh.Request) {
+	listeners := map[string]net.Listener{}
+	defer func() {
+		for _, ln := range listeners {
+			ln.Close()
+		}
+	}()
+	for r := range reqs {
+		var p struct {
+			Host string
+			Port uint32
+		}
+		ok := false
+		addr := ""
+		if ssh.Unmarshal(r.Payload, &p) == nil {
+			addr = net.JoinHostPort(p.Host, strconv.Itoa(int(p.Port)))
+		}
+		switch r.Type {
+		case "tcpip-forward":
+			if s.noFwd {
+				break
+			}
+			if ln, err := net.Listen("tcp", addr); err == nil {
+				listeners[addr], ok = ln, true
+				go offer(sc, ln, p.Host, p.Port)
+			}
+		case "cancel-tcpip-forward":
+			if ln := listeners[addr]; ln != nil {
+				ln.Close()
+				delete(listeners, addr)
+				ok = true
+			}
+		}
+		if r.WantReply {
+			_ = r.Reply(ok, nil)
+		}
+	}
+}
+
+// offer hands every connection to ln to the client.
+func offer(sc *ssh.ServerConn, ln net.Listener, host string, port uint32) {
+	for {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		from := c.RemoteAddr().(*net.TCPAddr)
+		ch, creqs, err := sc.OpenChannel("forwarded-tcpip", ssh.Marshal(struct {
+			Host     string
+			Port     uint32
+			OrigHost string
+			OrigPort uint32
+		}{host, port, from.IP.String(), uint32(from.Port)}))
+		if err != nil {
+			c.Close()
+			continue
+		}
+		go ssh.DiscardRequests(creqs)
+		splice(ch, c)
+	}
 }
 
 func (s *Server) session(ch ssh.Channel, reqs <-chan *ssh.Request) {

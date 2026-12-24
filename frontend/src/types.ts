@@ -1,5 +1,40 @@
 // Shapes exchanged with the Go side (config_api.go, sftp_api.go, update_api.go). Field names follow the json tags there.
 
+// --- port forwarding ---------------------------------------------------------------------
+
+/** Listen here and connect from the server; the other way round; a SOCKS5 proxy here. */
+export type TunnelType = 'local' | 'remote' | 'dynamic'
+
+/** A forwarded port of a saved server (Go: app.TunnelDTO). */
+export interface TunnelDTO {
+  /** Unique within the server; '' for a new one. */
+  id: string
+  name: string
+  type: TunnelType
+  /** Where it listens; '' = 127.0.0.1. */
+  bindHost: string
+  bindPort: number
+  /** Where it leads, seen from the other end; '' = localhost. Unused by 'dynamic'. */
+  host: string
+  port: number
+  /** Start as soon as the server is connected. */
+  auto: boolean
+}
+
+/** A tunnel at work (Go: tunnel.Status). */
+export interface TunnelState {
+  id: string
+  state: 'off' | 'starting' | 'on' | 'failed'
+  /** Why it failed; for one that is on: why its last connection did not find the target. */
+  error: string
+}
+
+/** The tunnels of a server that are not off. */
+export interface TunnelStateEvent {
+  server: string
+  tunnels: TunnelState[]
+}
+
 // --- server list (what the sidebar sees; no passwords) ---------------------------------
 
 export interface ServerView {
@@ -19,6 +54,8 @@ export interface ServerView {
   color: string
   /** The server or its group is marked as production. */
   production: boolean
+  /** Forwarded ports; absent when there are none. */
+  tunnels?: TunnelDTO[]
 }
 
 export interface GroupView {
@@ -101,6 +138,7 @@ export interface ServerDTO extends EndpointDTO {
   /** The server's own colour; "" = the colour of its group or of a tag. */
   color: string
   production: boolean
+  tunnels: TunnelDTO[]
 }
 
 export interface RouteDTO {
@@ -173,6 +211,8 @@ export interface Snippet {
 
 export interface ImportResult {
   snippetsAdded: number
+  /** Tunnels of the new servers that start by themselves. */
+  autoTunnels: number
   added: number
   skipped: number
   routesAdded: number

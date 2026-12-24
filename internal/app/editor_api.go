@@ -36,8 +36,29 @@ type ServerDTO struct {
 	Favorite bool     `json:"favorite"`
 	Route    string   `json:"route"`
 	// Color is the server's own color ("" = that of the group or of a tag).
-	Color      string `json:"color"`
-	Production bool   `json:"production"`
+	Color      string      `json:"color"`
+	Production bool        `json:"production"`
+	Tunnels    []TunnelDTO `json:"tunnels"`
+}
+
+// TunnelDTO is a forwarded port of a server (see catalog.Tunnel).
+type TunnelDTO struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Type     string `json:"type"`
+	BindHost string `json:"bindHost"`
+	BindPort int    `json:"bindPort"`
+	Host     string `json:"host"`
+	Port     int    `json:"port"`
+	Auto     bool   `json:"auto"`
+}
+
+func tunnelDTOs(list []catalog.Tunnel) []TunnelDTO {
+	out := []TunnelDTO{}
+	for _, t := range list {
+		out = append(out, TunnelDTO(t))
+	}
+	return out
 }
 
 // RouteDTO is a route of the editor.
@@ -97,7 +118,7 @@ func (a *App) EditableConfig() (EditableConfig, error) {
 		}
 		out.Servers = append(out.Servers, ServerDTO{
 			EndpointDTO: endpointDTO(s.Endpoint), Name: s.Name, Group: s.Group, Tags: tags, Favorite: s.Favorite, Route: s.Route,
-			Color: s.Color, Production: s.Production,
+			Color: s.Color, Production: s.Production, Tunnels: tunnelDTOs(s.Tunnels),
 		})
 	}
 	for _, g := range cfg.Groups {
@@ -135,9 +156,13 @@ func (a *App) RevealPassword(id string) (string, error) {
 // (another window, an import) the save is refused with a "reload the editor" error. An empty
 // revision skips the check.
 func (a *App) SaveConfig(in EditableConfig) error {
-	return a.cat.UpdateIf(in.Revision, func(cur *catalog.Config) error {
+	err := a.cat.UpdateIf(in.Revision, func(cur *catalog.Config) error {
 		return applyEditor(cur, in)
 	})
+	if err == nil {
+		a.tn.Refresh()
+	}
+	return err
 }
 
 // applyEditor puts the editor content into cur (a freshly loaded config).
@@ -178,9 +203,13 @@ func applyEditor(cur *catalog.Config, in EditableConfig) error {
 		next.Routes = append(next.Routes, route)
 	}
 	for _, s := range in.Servers {
+		var tunnels []catalog.Tunnel
+		for _, t := range s.Tunnels {
+			tunnels = append(tunnels, catalog.Tunnel(t))
+		}
 		next.Servers = append(next.Servers, catalog.Server{
 			Endpoint: endpoint(s.EndpointDTO), Name: s.Name, Group: s.Group, Tags: s.Tags, Favorite: s.Favorite, Route: s.Route,
-			Color: s.Color, Production: s.Production,
+			Color: s.Color, Production: s.Production, Tunnels: tunnels,
 		})
 	}
 	return nil

@@ -78,6 +78,8 @@ type Server struct {
 	// Production marks a server where a mistake is expensive: the interface keeps saying so and asks
 	// before risky actions.
 	Production bool `json:"production,omitempty"`
+	// Tunnels are the ports forwarded over the connection to the server (tunnel.go).
+	Tunnels []Tunnel `json:"tunnels,omitempty"`
 }
 
 // Route is a named chain of jump hosts, shared by any number of servers and groups.
@@ -180,6 +182,7 @@ func (c *Config) Clone() *Config {
 	out.Servers = make([]Server, len(c.Servers))
 	for i, s := range c.Servers {
 		s.Tags = append([]string(nil), s.Tags...)
+		s.Tunnels = append([]Tunnel(nil), s.Tunnels...)
 		out.Servers[i] = s
 	}
 	out.Snippets = nil
@@ -297,6 +300,9 @@ func (c *Config) Normalize() {
 		s.Name = strings.TrimSpace(s.Name)
 		s.Tags = cleanTags(s.Tags)
 		s.Color = cleanColor(s.Color)
+		for j := range s.Tunnels {
+			s.Tunnels[j].normalize()
+		}
 	}
 	for i := range c.Routes {
 		r := &c.Routes[i]
@@ -547,6 +553,9 @@ func (c *Config) Validate() error {
 			}
 		}
 		if err := validColor(s.Color); err != nil {
+			return fail(err)
+		}
+		if err := validTunnels(s.Tunnels); err != nil {
 			return fail(err)
 		}
 	}

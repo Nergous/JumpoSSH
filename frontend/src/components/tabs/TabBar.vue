@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBroadcast } from '../../composables/useBroadcast'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
@@ -14,14 +14,18 @@ import { useTabWindows } from '../../composables/useTabWindows'
 import { isMainWindow } from '../../lib/windowRole'
 import { MAX_PANES, secondsUntil, useSessions, type SplitDirection, type Tab } from '../../composables/useSessions'
 import { useTransfers } from '../../composables/useTransfers'
+import { useTunnels } from '../../composables/useTunnels'
+import { overallState } from '../../models/tunnelModel'
 import { combinedFraction, isRunning } from '../../models/transferModel'
 import ToolIcon from '../ui/ToolIcon.vue'
 import TransfersPopover from '../sftp/TransfersPopover.vue'
 import SnippetPicker from '../snippets/SnippetPicker.vue'
+import TunnelsPopover from '../tunnels/TunnelsPopover.vue'
 import SplitPicker from './SplitPicker.vue'
 
 const { t } = useI18n()
-const { tabs, active, activeKey, activate, split, toggleFiles } = useSessions()
+const emit = defineEmits<{ editTunnels: [serverId: string] }>()
+const { tabs, active, activePane, activeKey, activate, split, toggleFiles } = useSessions()
 const { requestCloseTab } = useCloseConfirm()
 const { titleWith } = useHotkeyBindings()
 const transfers = useTransfers()
@@ -33,6 +37,17 @@ const { stripeOf, productionOf } = useIdentity()
 const picker = useSplitPicker()
 const { pickerOpen: snippetsOpen, openPicker: openSnippets } = useSnippets()
 const broadcast = useBroadcast()
+const tunnels = useTunnels()
+const tunnelsOpen = ref(false)
+/** The tunnels of the focused server in one word; it colours the button. */
+const tunnelState = computed(() => overallState(activePane.value ? tunnels.statesOf(activePane.value.server.id) : []))
+/** A tab that came from another window: its tunnels were started before this window listened. */
+watch(() => activePane.value?.server.id, (id) => id && void tunnels.refresh(id), { immediate: true })
+/** The server the pane shows may already be connected in another one, and a tunnel belongs to the server. */
+const tunnelsUsable = computed(() => {
+  const id = activePane.value?.server.id
+  return tabs.value.some((tab) => tab.panes.some((p) => p.server.id === id && p.status === 'connected'))
+})
 const menu = useContextMenu()
 
 /** Right click (or the menu key) on a split button: the same server, or the picker for another one. */
@@ -208,6 +223,21 @@ function tabLabel(tab: Tab): string {
           </button>
           <SnippetPicker v-if="snippetsOpen" />
         </div>
+        <div v-if="activePane" class="picker-wrap">
+          <button
+            type="button"
+            data-tunnels-toggle
+            :class="[{ on: tunnelsOpen }, `tunnel-${tunnelState}`]"
+            :title="tunnelState === 'off' ? t('tunnels.button') : `${t('tunnels.button')} (${t(`tunnels.state.${tunnelState}`)})`"
+            :aria-label="tunnelState === 'off' ? t('tunnels.button') : `${t('tunnels.button')} (${t(`tunnels.state.${tunnelState}`)})`"
+            aria-haspopup="dialog"
+            :aria-expanded="tunnelsOpen"
+            @click="tunnelsOpen = !tunnelsOpen"
+          >
+            <ToolIcon name="tunnel" />
+          </button>
+          <TunnelsPopover v-if="tunnelsOpen" :server="activePane.server" :connected="tunnelsUsable" @close="tunnelsOpen = false" @edit="((tunnelsOpen = false), emit('editTunnels', activePane!.server.id))" />
+        </div>
         <button
           type="button"
           :class="{ on: active.files }"
@@ -261,6 +291,9 @@ function tabLabel(tab: Tab): string {
 .tools > button:hover:not(:disabled), .picker-wrap > button:hover:not(:disabled), .xfer:hover { background: var(--panel-2); color: var(--text); }
 .tools > button:disabled, .picker-wrap > button:disabled { opacity: .35; cursor: default; }
 .tools > button.on, .picker-wrap > button.on, .xfer.on { background: var(--panel-2); color: var(--accent); }
+.picker-wrap > button.tunnel-on { color: var(--ok); }
+.picker-wrap > button.tunnel-starting { color: var(--warn); }
+.picker-wrap > button.tunnel-failed { color: var(--err); }
 .transfers-wrap { position: relative; }
 .xfer { position: relative; }
 .xfer.busy { color: var(--accent); }

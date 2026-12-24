@@ -42,6 +42,10 @@ func init() {
 		"model.step_seconds":     "the time must be between 1 and %d seconds",
 		"model.step_kind":        "unknown kind %q",
 		"model.steps_many":       "too many steps (at most %d)",
+		"model.tunnel_row":       "tunnel %d: %v",
+		"model.tunnel_type":      "unknown type",
+		"model.tunnel_bind":      "the address to listen on must be an IP address or localhost",
+		"model.tunnels_many":     "too many tunnels (at most %d)",
 		"model.steps_idle":       "the macro sends nothing",
 	})
 	i18n.Register(i18n.RU, map[string]string{
@@ -83,6 +87,10 @@ func init() {
 		"model.step_seconds":     "время должно быть от 1 до %d секунд",
 		"model.step_kind":        "неизвестный вид %q",
 		"model.steps_many":       "слишком много шагов (не более %d)",
+		"model.tunnel_row":       "туннель %d: %v",
+		"model.tunnel_type":      "неизвестный тип",
+		"model.tunnel_bind":      "слушать можно только IP-адрес или localhost",
+		"model.tunnels_many":     "слишком много туннелей (не более %d)",
 		"model.steps_idle":       "макрос ничего не отправляет",
 	})
 }

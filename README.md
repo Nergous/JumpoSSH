@@ -49,6 +49,7 @@ and the application is a [Wails v3](https://v3.wails.io/) app (Go backend, Vue 3
   banner and a confirmation before closing for production servers.
 - **Quick connect**: type `user@host:port` into the search box; recently used addresses are remembered.
 - **Tabs and split panes** (up to 4 panes per tab); tabs and panes can be restored after a restart.
+- **Port forwarding**: local, remote and SOCKS5 tunnels through the same jump hosts, started with the connection or by a switch.
 - **Snippets**: saved commands with variables, sent to one or several panes with a preview where it matters.
 - **Broadcast input**: type once into several panes of a tab, with clear marks and safety questions.
 - **Shared jump connections**: panes going through the same jump host log in to it once and share the connection.
@@ -180,6 +181,11 @@ The panes of a tab can be **different servers**. The third split button (Ctrl+Sh
 servers, the current one first; a right click on a split button offers *Same server* or *Another server…*; and a
 server dragged from the sidebar onto a pane opens on the highlighted side of it (Escape cancels). The header of a pane
 shows the color of its server.
+
+**Tunnels** (the tunnels button of the tab bar; edited with their server) forward ports over the connection: local (`-L`),
+remote (`-R`) and a SOCKS5 proxy (`-D`). They belong to the server, so several panes share them; they stop with the last
+pane and come back after an automatic reconnect. An empty address listens on `127.0.0.1` only. Tunnels are part of export
+and import; an import says how many of them start by themselves.
 
 **Snippets** (the snippets button of the tab bar, Ctrl+Shift+X) are saved commands: Enter sends one to the focused pane,
 Ctrl+Enter lets you choose the panes. `{{service}}` in the text asks for a value, `{{host}}`, `{{user}}` and `{{date}}` are
@@ -462,7 +468,7 @@ Layout:
 | --- | --- |
 | `cmd/jumpossh` | The program entry point (`main`) |
 | `internal/app` | The `App` service bound to the frontend (the saved list, sessions, quick connect, open requests) and the window setup |
-| `internal/app/sftpapi`, `snippetapi`, `updateapi`, `windowapi` | Parts of the frontend API with a package of their own; `App` embeds them, so their methods are called under its name |
+| `internal/app/sftpapi`, `snippetapi`, `tunnelapi`, `updateapi`, `windowapi` | Parts of the frontend API with a package of their own; `App` embeds them, so their methods are called under its name |
 | `internal/app/desktop` | The window system as an interface (windows, dialogs, events), so the API packages do not depend on the GUI framework |
 | `internal/sshchain` | SSH over a chain of hops: authentication, host keys, keepalive, shared jump connections |
 | `internal/session` | Terminal sessions, prompts, output batching and flow control |

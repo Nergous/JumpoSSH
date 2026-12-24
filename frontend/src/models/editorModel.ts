@@ -4,6 +4,7 @@
 
 import type { AuthMode, EditableConfig, EndpointDTO, GroupDTO, PasswordAction, RouteDTO, ServerDTO } from '../types'
 import { newSessionId } from '../lib/utils'
+import { toTunnelDTO, tunnelIssues, tunnelRow, type TunnelRow } from './tunnelModel'
 
 /** Route reference values besides a route ID. */
 export const ROUTE_INHERIT = ''
@@ -44,6 +45,7 @@ export interface ServerRow extends EndpointRow {
   /** The server's own colour; '' = that of its group or of a tag. */
   color: string
   production: boolean
+  tunnels: TunnelRow[]
 }
 
 export interface RouteRow {
@@ -145,7 +147,7 @@ export function newHop(): EndpointRow {
 }
 
 export function newServer(): ServerRow {
-  return { ...endpointRow({}), name: '', group: '', tags: '', favorite: false, route: ROUTE_INHERIT, color: '', production: false }
+  return { ...endpointRow({}), name: '', group: '', tags: '', favorite: false, route: ROUTE_INHERIT, color: '', production: false, tunnels: [] }
 }
 
 export function newGroup(): GroupRow {
@@ -167,6 +169,7 @@ export function fromDTO(cfg: EditableConfig): EditorState {
       route: s.route ?? '',
       color: s.color ?? '',
       production: !!s.production,
+      tunnels: (s.tunnels ?? []).map(tunnelRow),
     })),
     groups: (cfg.groups ?? []).map((g) => ({
       key: nextKey(), id: g.id, name: g.name ?? '', route: g.route ?? '', color: g.color ?? '', production: !!g.production,
@@ -223,6 +226,7 @@ export function toServerDTO(r: ServerRow): ServerDTO {
     route: r.route,
     color: r.color,
     production: r.production,
+    tunnels: r.tunnels.map(toTunnelDTO),
   }
 }
 
@@ -359,10 +363,11 @@ export function endpointIssues(r: EndpointRow): EndpointField[] {
   return out
 }
 
-export function serverIssues(r: ServerRow): Array<'name' | EndpointField> {
-  const out: Array<'name' | EndpointField> = []
+export function serverIssues(r: ServerRow): Array<'name' | 'tunnels' | EndpointField> {
+  const out: Array<'name' | 'tunnels' | EndpointField> = []
   if (!r.name.trim()) out.push('name')
   out.push(...endpointIssues(r))
+  if (r.tunnels.some((x) => tunnelIssues(x).length > 0)) out.push('tunnels')
   return out
 }
 

@@ -27,6 +27,7 @@ func (a *App) Connect(sid, serverID string, rows, cols int, auto bool) error {
 	for _, h := range hops {
 		jumps = append(jumps, hopOf(h))
 	}
+	a.tn.Open(sid, serverID)
 	return a.mgr.Connect(session.ConnectRequest{ID: sid, Jumps: jumps, Target: hopOf(srv.Endpoint), Rows: rows, Cols: cols, Auto: auto})
 }
 

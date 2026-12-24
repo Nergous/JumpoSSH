@@ -50,12 +50,13 @@ All application code is under `internal/`. Each package has a `doc.go` that says
 | --- | --- |
 | `app` | The application: builds the window, wires the packages together, is the API the frontend calls |
 | `app/desktop` | The window system as an interface (`Host`): windows, dialogs, events |
-| `app/sftpapi`, `app/snippetapi`, `app/updateapi`, `app/windowapi` | Parts of the API in packages of their own, embedded into `App` |
+| `app/sftpapi`, `app/snippetapi`, `app/tunnelapi`, `app/updateapi`, `app/windowapi` | Parts of the API in packages of their own, embedded into `App` |
 | `catalog` | The saved list (`servers.json`): servers, groups, routes, settings; passwords go to `secrets` |
 | `secrets` | The credential store of the operating system |
 | `session` | Terminal sessions: connect, shell, output with flow control, questions to the user |
 | `sshchain` | SSH through a chain of jump hosts: host keys, authentication, keepalive, shared jump connections |
 | `sftpx` | SFTP over the connection of a session: listing, transfers, editing a remote file locally |
+| `tunnel` | Port forwarding over the connections of sessions: local, remote, SOCKS5; one tunnel per server and rule |
 | `transfer` | The export file of the server list (optionally encrypted). Not file transfers: those are `sftpx` |
 | `sshconfig` | Import of `~/.ssh/config` |
 | `config` | The text list files of the first versions, and the validation of a host, login and port |
@@ -67,10 +68,11 @@ The dependencies between them (a test keeps this list equal to the imports in th
 
 <!-- packages:start -->
 ```text
-app            -> app/desktop, app/sftpapi, app/snippetapi, app/updateapi, app/windowapi, catalog, config, i18n, secrets, session, sftpx, sshchain, sshconfig, transfer
+app            -> app/desktop, app/sftpapi, app/snippetapi, app/tunnelapi, app/updateapi, app/windowapi, catalog, config, i18n, secrets, session, sftpx, sshchain, sshconfig, transfer, tunnel
 app/desktop    -> -
 app/sftpapi    -> app/desktop, i18n, sftpx
 app/snippetapi -> catalog
+app/tunnelapi  -> catalog, tunnel
 app/updateapi  -> app/desktop, i18n, updater
 app/windowapi  -> app/desktop, i18n
 catalog        -> config, i18n, secrets, transfer
@@ -83,6 +85,7 @@ sshchain       -> config, i18n
 sshconfig      -> config, transfer
 sshtest        -> -
 transfer       -> config
+tunnel         -> i18n
 updater        -> i18n
 ```
 <!-- packages:end -->
@@ -105,6 +108,7 @@ growing into one large package, an area with few ties to the rest is a `Service`
 type App struct {
     *sftpAPI   // internal/app/sftpapi.Service
     *snippetAPI // internal/app/snippetapi.Service
+    *tunnelAPI // internal/app/tunnelapi.Service
     *updateAPI // internal/app/updateapi.Service
     *windowAPI // internal/app/windowapi.Service
     // the saved list, sessions, quick connect, open requests: methods of App itself
@@ -157,7 +161,7 @@ Tests sit next to the code (`*.test.ts`) and mock `api.ts`; nothing in the tests
 ## Where a new feature goes
 
 1. **The work** goes into a package under `internal/` that knows nothing about the window: `internal/tunnel` for port
-   forwarding, `internal/monitor` for server monitoring. If it needs the
+   forwarding is an example. If it needs the
    SSH connection of a session, it asks for an `ssh.Client` the way `sftpx.Hub` does, not for the session itself.
 2. **The API** is a `Service` in `internal/app/<name>api`, embedded into `App` and built in `newApp`. A feature that
    only adds one or two methods to an existing area extends that area instead.

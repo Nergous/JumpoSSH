@@ -30,6 +30,8 @@ type ServerView struct {
 	// ("" for none). Production tells that the server or its group is marked as production.
 	Color      string `json:"color"`
 	Production bool   `json:"production"`
+	// Tunnels are the saved forwarded ports.
+	Tunnels []TunnelDTO `json:"tunnels,omitempty"`
 }
 
 // GroupView is a sidebar group.
@@ -125,6 +127,7 @@ func (a *App) Servers() Overview {
 		view := ServerView{
 			ID: s.ID, Name: s.Name, Host: s.Host, User: s.User, Port: s.Port, HasPassword: s.Password != "",
 			Group: s.Group, Tags: tags, Favorite: s.Favorite, RouteName: route.Name,
+			Tunnels: tunnelDTOs(s.Tunnels),
 		}
 		view.Color, view.Production = cfg.Identity(s)
 		ov.Servers = append(ov.Servers, view)

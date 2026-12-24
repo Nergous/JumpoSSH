@@ -49,6 +49,17 @@ var (
 	ErrWeakPassphrase = errors.New("passphrase is too short")
 )
 
+// TunnelItem is a forwarded port of a server (see catalog.Tunnel).
+type TunnelItem struct {
+	Name     string `json:"name,omitempty"`
+	Type     string `json:"type"`
+	BindHost string `json:"bindHost,omitempty"`
+	BindPort int    `json:"bindPort"`
+	Host     string `json:"host,omitempty"`
+	Port     int    `json:"port,omitempty"`
+	Auto     bool   `json:"auto,omitempty"`
+}
+
 // Item is one server or hop of the export. Groups and routes are referred to by name.
 type Item struct {
 	Name     string   `json:"name,omitempty"`
@@ -65,6 +76,8 @@ type Item struct {
 	// Color is the name of the color the server is marked with; Production marks a production server.
 	Color      string `json:"color,omitempty"`
 	Production bool   `json:"production,omitempty"`
+	// Tunnels are the forwarded ports; hops have none.
+	Tunnels []TunnelItem `json:"tunnels,omitempty"`
 }
 
 // RouteItem is a named chain of jump hosts.
@@ -359,6 +372,11 @@ func validate(b Bundle) error {
 		}
 	}
 	for i, it := range b.Servers {
+		for j, t := range it.Tunnels {
+			if hasControl(t.Name) || hasControl(t.BindHost) || hasControl(t.Host) {
+				return fmt.Errorf("servers[%d].tunnels[%d]: invalid text", i+1, j+1)
+			}
+		}
 		if err := validateName("servers", i, it.Name); err != nil {
 			return err
 		}

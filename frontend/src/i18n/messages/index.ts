@@ -11,6 +11,7 @@ import { keys } from './keys'
 import { sftp } from './sftp'
 import { macros } from './macros'
 import { snippets } from './snippets'
+import { tunnels } from './tunnels'
 import { split } from './split'
 import { term } from './term'
 
@@ -27,6 +28,7 @@ function build(lang: Lang) {
     broadcast: broadcast[lang],
     macros: macros[lang],
     snippets: snippets[lang],
+    tunnels: tunnels[lang],
     split: split[lang],
   }
 }

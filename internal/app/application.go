@@ -11,6 +11,7 @@ import (
 	"jumpossh/internal/app/desktop"
 	"jumpossh/internal/app/sftpapi"
 	"jumpossh/internal/app/snippetapi"
+	"jumpossh/internal/app/tunnelapi"
 	"jumpossh/internal/app/updateapi"
 	"jumpossh/internal/app/windowapi"
 	"jumpossh/internal/catalog"
@@ -18,6 +19,7 @@ import (
 	"jumpossh/internal/secrets"
 	"jumpossh/internal/session"
 	"jumpossh/internal/sftpx"
+	"jumpossh/internal/tunnel"
 )
 
 // version is set at build time: -ldflags "-X jumpossh/internal/app.version=1.2.0".
@@ -38,6 +40,7 @@ var updatePublicKey = ""
 type (
 	sftpAPI    = sftpapi.Service
 	snippetAPI = snippetapi.Service
+	tunnelAPI  = tunnelapi.Service
 	updateAPI  = updateapi.Service
 	windowAPI  = windowapi.Service
 )
@@ -48,12 +51,13 @@ type (
 // (file transfers) and updater.
 //
 // The saved list, the sessions and the program's life cycle are served by this package. An area with few
-// ties to them is a package of its own under internal/app (sftpapi, snippetapi, updateapi, windowapi): a Service whose
-// exported methods are exactly its part of the API, built in newApp and embedded here. New areas (tunnels,
-// monitoring) are added the same way instead of growing this package.
+// ties to them is a package of its own under internal/app (sftpapi, snippetapi, tunnelapi, updateapi, windowapi): a
+// Service whose exported methods are exactly its part of the API, built in newApp and embedded here. New areas are
+// added the same way instead of growing this package.
 type App struct {
 	*sftpAPI
 	*snippetAPI
+	*tunnelAPI
 	*updateAPI
 	*windowAPI
 
@@ -64,6 +68,7 @@ type App struct {
 	cat *catalog.Catalog
 	mgr *session.Manager
 	sf  sftpx.Hub
+	tn  tunnel.Hub
 
 	// storageErr is why the system credential store could not be opened ("" when it was, or
 	// was not tried because of JUMPOSSH_NO_KEYRING).
@@ -91,7 +96,14 @@ func NewApp() *App {
 func newApp(dir string, store secrets.Store) *App {
 	a := &App{ui: &desktop.Link{}, dir: dir, cat: &catalog.Catalog{Dir: dir, Secrets: store}}
 	a.mgr = session.New(a.ui, nil)
-	a.mgr.OnEnd = a.sf.Drop
+	a.tn.SSH = a.mgr.Client
+	a.tn.Rules = tunnelapi.Rules(a.cat)
+	a.tn.Emit = a.ui.Emit
+	a.mgr.OnConnected = a.tn.Connected
+	a.mgr.OnEnd = func(sid string, lost bool) {
+		a.sf.Drop(sid)
+		a.tn.Drop(sid, lost)
+	}
 	a.sf.SSH = a.mgr.Client
 	a.sf.Emit = a.ui.Emit
 	a.sf.Editor = func() string {
@@ -102,6 +114,7 @@ func newApp(dir string, store secrets.Store) *App {
 	}
 	a.sftpAPI = sftpapi.New(a.ui, &a.sf)
 	a.snippetAPI = snippetapi.New(a.cat)
+	a.tunnelAPI = tunnelapi.New(&a.tn)
 	a.windowAPI = windowapi.New(a.ui, a.mgr, &a.forceQuit)
 	a.updateAPI = updateapi.New(a.ui, updateapi.Options{
 		Version:   version,
@@ -214,6 +227,7 @@ func (a *App) filesDropped(window string, paths []string, target *application.Dr
 	a.ui.Emit("files:dropped", map[string]any{"paths": paths, "target": id, "window": window})
 }
 func (a *App) shutdown() {
+	a.tn.CloseAll()
 	a.mgr.CloseAll()
 	a.sf.CloseAll()
 }
