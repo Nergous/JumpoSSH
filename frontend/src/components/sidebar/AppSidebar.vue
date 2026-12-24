@@ -7,9 +7,10 @@ import { api } from '../../api'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { useListReload } from '../../composables/useListReload'
 import { useQuickConnect } from '../../composables/useQuickConnect'
+import { useServerDrag } from '../../composables/useServerDrag'
 import { useServerMenu } from '../../composables/useServerMenu'
 import { useServers } from '../../composables/useServers'
-import { useSessions } from '../../composables/useSessions'
+import { MAX_PANES, useSessions } from '../../composables/useSessions'
 import { registerSearch } from '../../composables/useSidebarFocus'
 import { safe } from '../../composables/useToasts'
 import { useUpdates } from '../../composables/useUpdates'
@@ -33,6 +34,8 @@ const { spec, showRow, connectTo } = useQuickConnect()
 const { reloading, reload } = useListReload()
 const { openServerMenu, openTagMenu, openAddMenu } = useServerMenu({ edit: () => emit('edit'), add: (what) => emit('add', what) })
 
+const serverDrag = useServerDrag()
+
 const updateVersion = computed(() => (info.value?.available ? info.value.version : ''))
 const searchInput = ref<HTMLInputElement>()
 
@@ -49,6 +52,7 @@ function sectionTitle(kind: string, title: string): string {
 }
 
 function connect(s: ServerView, e?: MouseEvent | KeyboardEvent) {
+  if (serverDrag.swallowClick()) return // the click that ends a drag
   if (e?.shiftKey) openInSplit(s)
   else openTab(s)
 }
@@ -144,6 +148,10 @@ function openFolder() {
             :mark="hostColorVar(s.color)"
             @activate="connect(s, $event)"
             @contextmenu="openServerMenu($event, s)"
+            @pointerdown="serverDrag.down($event, s)"
+            @pointermove="serverDrag.move"
+            @pointerup="serverDrag.up"
+            @pointercancel="serverDrag.cancel"
           >
             <template #avatar>{{ initials(s.name) }}</template>
             <template v-if="s.routeName || s.tags.length || s.production" #meta>
@@ -173,6 +181,19 @@ function openFolder() {
         </ul>
       </section>
     </div>
+    <!-- Follows the pointer while a server is dragged onto a pane (the pane shows where it would open). -->
+    <Teleport to="body">
+      <div
+        v-if="serverDrag.drag.value"
+        class="server-ghost"
+        :class="{ ok: serverDrag.drag.value.target, no: serverDrag.drag.value.full }"
+        :style="{ left: serverDrag.drag.value.x + 14 + 'px', top: serverDrag.drag.value.y + 14 + 'px' }"
+        aria-hidden="true"
+      >
+        <strong>{{ serverDrag.drag.value.server.name }}</strong>
+        <span>{{ serverDrag.drag.value.full ? t('split.full', { max: MAX_PANES }) : t('split.dragHint') }}</span>
+      </div>
+    </Teleport>
   </aside>
 </template>
 
@@ -223,4 +244,16 @@ li.server:hover .chip { background: var(--bg); }
 li.server:hover .star, li.server:focus-within .star, .star.on { opacity: 1; }
 .star.on { color: var(--warn); }
 .star:hover { background: var(--bg); }
+</style>
+<style>
+/* Drawn on <body>, outside the sidebar. */
+.server-ghost {
+  position: fixed; z-index: 70; display: flex; flex-direction: column; gap: 2px; max-width: 280px; padding: 6px 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow);
+  color: var(--muted); font-size: 12px; pointer-events: none;
+}
+.server-ghost strong { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.server-ghost.ok { border-color: var(--accent); }
+.server-ghost.ok span { display: none; }
+.server-ghost.no { border-color: var(--err); }
 </style>

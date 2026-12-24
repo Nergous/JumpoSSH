@@ -63,7 +63,8 @@ function onKey(e: KeyboardEvent) {
 </template>
 
 <style scoped>
-li.server { position: relative; display: flex; align-items: center; border-radius: var(--r-md); }
+/* No text selection: a server can be dragged onto a pane (useServerDrag). */
+li.server { position: relative; display: flex; align-items: center; border-radius: var(--r-md); user-select: none; }
 li.server:hover { background: var(--panel-2); }
 .mark { position: absolute; left: 1px; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; pointer-events: none; }
 .option { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 7px 34px 7px 10px; border-radius: var(--r-md); cursor: pointer; }

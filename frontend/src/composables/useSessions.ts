@@ -51,9 +51,21 @@ function split(direction: SplitDirection, server?: ServerView): boolean {
   const tab = active.value
   const base = activePane.value
   if (!tab || !base || tab.panes.length >= MAX_PANES) return false
-  const pane = makePane(server ?? base.server)
-  if (tab.panes.length === 1) tab.direction = direction
-  tab.panes.push(pane)
+  // A tab that is already split keeps its direction: the new pane joins the row or the column.
+  return insertPane(tab, tab.panes.length, tab.panes.length === 1 ? direction : tab.direction, server ?? base.server)
+}
+
+/**
+ * Puts a new pane with `server` at position `index` of a tab and connects it. A tab is one row or one
+ * column: a single pane takes the direction asked for, a split tab only accepts its own. Returns false
+ * when the tab is full or the direction does not fit.
+ */
+function insertPane(tab: Tab, index: number, direction: SplitDirection, server: ServerView): boolean {
+  if (tab.panes.length >= MAX_PANES) return false
+  if (tab.panes.length > 1 && tab.direction !== direction) return false
+  const pane = makePane(server)
+  tab.direction = direction
+  tab.panes.splice(Math.min(Math.max(index, 0), tab.panes.length), 0, pane)
   tab.activePane = pane.key
   connect(pane)
   return true
@@ -171,7 +183,7 @@ function listen(): () => void {
 export function useSessions() {
   return {
     tabs, active, activeKey, activePane, connectedCount,
-    openTab, openInSplit, split, activate, activateNumber, cycleTab, focusPane, focusNeighbor,
+    openTab, openInSplit, split, insertPane, activate, activateNumber, cycleTab, focusPane, focusNeighbor,
     closeTab, closePane, toggleFiles, reconnect, stopRetry, restoreLayout, findSession, listen,
     exportTab, importTab, forgetTab,
   }

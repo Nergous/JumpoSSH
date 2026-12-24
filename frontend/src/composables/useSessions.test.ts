@@ -325,6 +325,35 @@ describe('useSessions', () => {
     expect(s.activeKey.value).toBeNull()
   })
 
+  it('inserts a pane with another server at a given place, in the direction asked for', () => {
+    s.openTab(server('a'))
+    const tab = s.active.value!
+    expect(s.insertPane(tab, 0, 'column', server('b'))).toBe(true)
+    expect(tab.direction).toBe('column')
+    expect(tab.panes.map((p) => p.server.id)).toEqual(['b', 'a'])
+    expect(tab.activePane).toBe(tab.panes[0]!.key) // the new pane gets the focus
+    expect(calls.connect.mock.calls.at(-1)!.slice(0, 2)).toEqual([tab.panes[0]!.sid, 'b'])
+    // A tab is one row or one column: once split, the other direction is refused and nothing connects.
+    const before = calls.connect.mock.calls.length
+    expect(s.insertPane(tab, 1, 'row', server('c'))).toBe(false)
+    expect(tab.panes).toHaveLength(2)
+    expect(calls.connect).toHaveBeenCalledTimes(before)
+    expect(s.insertPane(tab, 1, 'column', server('c'))).toBe(true)
+    expect(s.insertPane(tab, 99, 'column', server('d'))).toBe(true) // past the end: appended
+    expect(tab.panes.map((p) => p.server.id)).toEqual(['b', 'c', 'a', 'd'])
+    expect(s.insertPane(tab, 0, 'column', server('e'))).toBe(false) // full
+    expect(tab.panes).toHaveLength(MAX_PANES)
+  })
+
+  it('splitting a tab that is already split keeps its direction', () => {
+    s.openTab(server('a'))
+    const tab = s.active.value!
+    s.split('column')
+    expect(s.split('row', server('b'))).toBe(true)
+    expect(tab.direction).toBe('column')
+    expect(tab.panes.map((p) => p.server.id)).toEqual(['a', 'a', 'b'])
+  })
+
   it('ignores a connect failure that arrives after the pane reconnected', async () => {
     let fail: (e: Error) => void = () => {}
     calls.connect.mockImplementationOnce(() => new Promise<void>((_, rej) => (fail = rej)))

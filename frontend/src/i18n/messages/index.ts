@@ -8,6 +8,7 @@ import { help } from './help'
 import { identity } from './identity'
 import { keys } from './keys'
 import { sftp } from './sftp'
+import { split } from './split'
 import { term } from './term'
 
 function build(lang: Lang) {
@@ -20,6 +21,7 @@ function build(lang: Lang) {
     keys: keys[lang],
     help: help[lang],
     identity: identity[lang],
+    split: split[lang],
   }
 }
 

@@ -151,6 +151,7 @@ export const HOTKEYS: readonly HotkeyDef[] = [
   { id: 'pane.down', defaultCombo: 'Alt+Down', label: 'keys.actions.paneDown' },
   { id: 'split.right', defaultCombo: 'Ctrl+Shift+E', label: 'keys.actions.splitRight', once: true },
   { id: 'split.down', defaultCombo: 'Ctrl+Shift+O', label: 'keys.actions.splitDown', once: true },
+  { id: 'split.pick', defaultCombo: 'Ctrl+Shift+P', label: 'keys.actions.splitPick', once: true },
   { id: 'files.toggle', defaultCombo: 'Ctrl+Shift+F', label: 'keys.actions.toggleFiles', once: true },
   { id: 'terminal.search', defaultCombo: 'Ctrl+Shift+S', label: 'keys.actions.terminalSearch', once: true },
   { id: 'settings.open', defaultCombo: 'Ctrl+,', label: 'keys.actions.openSettings', once: true },

@@ -174,6 +174,11 @@ Every connection opens in its own tab. A tab can be split into up to **4 panes**
 focus between panes. Closing a tab or the window with open connections asks for confirmation (the question for tabs
 can be switched off in Settings → General); running file transfers are mentioned in the question.
 
+The panes of a tab can be **different servers**. The third split button (Ctrl+Shift+P) opens a searchable list of
+servers, the current one first; a right click on a split button offers *Same server* or *Another server…*; and a
+server dragged from the sidebar onto a pane opens on the highlighted side of it (Escape cancels). The header of a pane
+shows the color of its server.
+
 Drag a tab away from the tab bar and let go to open it in a **separate window** there (over another JumpoSSH window it\njoins that window); the first button on the right of the tab bar does the same for the current tab; the connections keep running and the\nterminal keeps its text. The window's own button returns the tab to the main window. There is always only one main\nwindow, and closing it ends the program. Tabs in other windows are not restored after a restart.
 
 ### Terminal
@@ -225,6 +230,7 @@ reset, and all can be reset to the defaults). Defaults:
 | Ctrl+Shift+W | Close the tab (asks for confirmation) |
 | Alt+arrow keys | Move between panes of the tab |
 | Ctrl+Shift+E / Ctrl+Shift+O | Split right / down |
+| Ctrl+Shift+P | Split with another server (a list with search) |
 | Ctrl+Shift+F | Show or hide the file manager |
 | Ctrl+Shift+S | Search in the terminal |
 | Ctrl+, | Open settings |

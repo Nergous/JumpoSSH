@@ -2,17 +2,20 @@
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
+import { useContextMenu } from '../../composables/useContextMenu'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
 import { useIdentity } from '../../composables/useIdentity'
 import { useNow } from '../../composables/useNow'
+import { useSplitPicker } from '../../composables/useSplitPicker'
 import { useTabDrag } from '../../composables/useTabDrag'
 import { useTabWindows } from '../../composables/useTabWindows'
 import { isMainWindow } from '../../lib/windowRole'
-import { MAX_PANES, secondsUntil, useSessions, type Tab } from '../../composables/useSessions'
+import { MAX_PANES, secondsUntil, useSessions, type SplitDirection, type Tab } from '../../composables/useSessions'
 import { useTransfers } from '../../composables/useTransfers'
 import { combinedFraction, isRunning } from '../../models/transferModel'
 import ToolIcon from '../ui/ToolIcon.vue'
 import TransfersPopover from '../sftp/TransfersPopover.vue'
+import SplitPicker from './SplitPicker.vue'
 
 const { t } = useI18n()
 const { tabs, active, activeKey, activate, split, toggleFiles } = useSessions()
@@ -24,6 +27,18 @@ const barEl = ref<HTMLElement>()
 const tabDrag = useTabDrag(barEl, (tab, dx, dy) => void windows.dropTab(tab, dx, dy))
 const now = useNow()
 const { stripeOf, productionOf } = useIdentity()
+const picker = useSplitPicker()
+const menu = useContextMenu()
+
+/** Right click (or the menu key) on a split button: the same server, or the picker for another one. */
+function openSplitMenu(e: MouseEvent, direction: SplitDirection) {
+  e.preventDefault()
+  if (!canSplit.value) return
+  menu.openBelow(e.currentTarget as HTMLElement, [
+    { id: 'split-same', label: t('split.menuSame'), run: () => void split(direction) },
+    { id: 'split-other', label: t('split.menuOther'), run: () => picker.show(direction) },
+  ], direction === 'row' ? t('tabs.splitRight') : t('tabs.splitDown'))
+}
 
 const serversOf = (tab: Tab) => tab.panes.map((p) => p.server)
 
@@ -137,12 +152,28 @@ function tabLabel(tab: Tab): string {
         >
           <ToolIcon :name="isMainWindow ? 'popOut' : 'popIn'" />
         </button>
-        <button type="button" :disabled="!canSplit" :title="titleWith(t('tabs.splitRight'), 'split.right')" :aria-label="t('tabs.splitRight')" @click="split('row')">
+        <button type="button" :disabled="!canSplit" :title="titleWith(t('tabs.splitRight'), 'split.right')" :aria-label="t('tabs.splitRight')" @click="split('row')" @contextmenu="openSplitMenu($event, 'row')">
           <ToolIcon name="splitRight" />
         </button>
-        <button type="button" :disabled="!canSplit" :title="titleWith(t('tabs.splitDown'), 'split.down')" :aria-label="t('tabs.splitDown')" @click="split('column')">
+        <button type="button" :disabled="!canSplit" :title="titleWith(t('tabs.splitDown'), 'split.down')" :aria-label="t('tabs.splitDown')" @click="split('column')" @contextmenu="openSplitMenu($event, 'column')">
           <ToolIcon name="splitDown" />
         </button>
+        <div class="picker-wrap">
+          <button
+            type="button"
+            data-split-picker-toggle
+            :class="{ on: picker.open.value !== null }"
+            :disabled="!canSplit"
+            :title="titleWith(t('split.pick'), 'split.pick')"
+            :aria-label="t('split.pick')"
+            aria-haspopup="dialog"
+            :aria-expanded="picker.open.value !== null"
+            @click="picker.open.value === null ? picker.show(active.direction) : picker.close()"
+          >
+            <ToolIcon name="splitPick" />
+          </button>
+          <SplitPicker v-if="picker.open.value !== null" :direction="picker.open.value" @close="picker.close()" />
+        </div>
         <button
           type="button"
           :class="{ on: active.files }"
@@ -189,10 +220,11 @@ function tabLabel(tab: Tab): string {
 .x { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; background: none; border: none; border-radius: var(--r-sm); color: var(--muted); }
 .x:hover { background: var(--panel-2); color: var(--text); }
 .tools { display: flex; gap: 2px; padding: 0 8px; }
-.tools > button, .xfer { display: grid; place-items: center; width: 30px; height: 28px; background: none; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--muted); }
-.tools > button:hover:not(:disabled), .xfer:hover { background: var(--panel-2); color: var(--text); }
-.tools > button:disabled { opacity: .35; cursor: default; }
-.tools > button.on, .xfer.on { background: var(--panel-2); color: var(--accent); }
+.picker-wrap { position: relative; display: flex; }
+.tools > button, .picker-wrap > button, .xfer { display: grid; place-items: center; width: 30px; height: 28px; background: none; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--muted); }
+.tools > button:hover:not(:disabled), .picker-wrap > button:hover:not(:disabled), .xfer:hover { background: var(--panel-2); color: var(--text); }
+.tools > button:disabled, .picker-wrap > button:disabled { opacity: .35; cursor: default; }
+.tools > button.on, .picker-wrap > button.on, .xfer.on { background: var(--panel-2); color: var(--accent); }
 .transfers-wrap { position: relative; }
 .xfer { position: relative; }
 .xfer.busy { color: var(--accent); }

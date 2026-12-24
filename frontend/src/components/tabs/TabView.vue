@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
 import { useDockWidth } from '../../composables/useDockWidth'
 import { useIdentity } from '../../composables/useIdentity'
+import { useServerDrag } from '../../composables/useServerDrag'
 import { connectedSid, useSessions, type Tab } from '../../composables/useSessions'
 import PaneStatus from './PaneStatus.vue'
 import SftpPanel from '../sftp/SftpPanel.vue'
@@ -16,6 +17,10 @@ const { focusPane } = useSessions()
 const { requestClosePane } = useCloseConfirm()
 const dock = useDockWidth()
 const { identity, colorOf, tint } = useIdentity()
+const { drag } = useServerDrag()
+
+/** The edge of this pane a dragged server would be dropped on, or null. */
+const dropEdge = (paneKey: string) => (props.visible && drag.value?.target?.paneKey === paneKey ? drag.value.target.edge : null)
 
 const multi = computed(() => props.tab.panes.length > 1)
 const focusedPane = computed(() => props.tab.panes.find((p) => p.key === props.tab.activePane) ?? null)
@@ -28,6 +33,7 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
       <div
         v-for="pane in tab.panes"
         :key="pane.key"
+        :data-pane-key="pane.key"
         class="pane"
         :class="{ focused: multi && pane.key === tab.activePane }"
         :style="{ '--hc': colorOf(pane.server) }"
@@ -37,6 +43,7 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
         <div v-if="colorOf(pane.server)" class="stripe" aria-hidden="true" />
         <header v-if="multi">
           <span class="dot" :class="pane.status" />
+          <span v-if="colorOf(pane.server)" class="hc" aria-hidden="true" />
           <span class="name">{{ pane.server.name }}</span>
           <button type="button" class="x" :title="t('tabs.closePane')" :aria-label="t('tabs.closePane')" @click.stop="requestClosePane(tab, pane)">
             <ToolIcon name="close" :size="13" />
@@ -51,6 +58,10 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
           <TerminalView :pane="pane" :visible="visible" :focused="pane.key === tab.activePane" />
           <div v-if="tint && colorOf(pane.server)" class="tint" aria-hidden="true" />
           <PaneStatus :pane="pane" />
+        </div>
+        <!-- Where a server dragged from the sidebar would open: the half of the pane on that edge. -->
+        <div v-if="dropEdge(pane.key)" class="drop" :class="dropEdge(pane.key)" aria-hidden="true">
+          <span>{{ t('split.dropHere', { name: drag?.server.name ?? '' }) }}</span>
         </div>
       </div>
     </div>
@@ -92,6 +103,13 @@ header { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 
 .x:hover { background: var(--panel-2); color: var(--text); }
 .body { position: relative; flex: 1; min-height: 0; }
 .stripe { flex: none; height: 3px; background: var(--hc); }
+.hc { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--hc); }
+.drop { position: absolute; z-index: 3; display: grid; place-items: center; padding: 8px; background: var(--scrim); box-shadow: inset 0 0 0 2px var(--accent); pointer-events: none; }
+.drop span { max-width: 100%; padding: 4px 10px; overflow: hidden; background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r-md); color: var(--text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.drop.left { inset: 0 50% 0 0; }
+.drop.right { inset: 0 0 0 50%; }
+.drop.top { inset: 0 0 50% 0; }
+.drop.bottom { inset: 50% 0 0 0; }
 /* The banner is the panel colour under a light layer of the server's colour (red when it has none), so the
    text keeps the contrast of the theme; styles/themes.test.ts checks it for every colour and theme. */
 .prod-banner { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 3px 10px; overflow: hidden; background: var(--panel); border-bottom: 1px solid var(--line); color: var(--text); font-size: 12px; font-weight: 600; }

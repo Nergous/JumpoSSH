@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   },
   openTab: vi.fn(),
   openInSplit: vi.fn(),
+  insertPane: vi.fn(),
+  // The visible tab, as useServerDrag reads it.
+  active: { value: null as unknown },
 }))
 
 vi.mock('../../api', () => ({
@@ -23,7 +26,10 @@ vi.mock('../../api', () => ({
   errorText: (e: unknown) => String(e instanceof Error ? e.message : e),
   onEvent: vi.fn(() => () => {}),
 }))
-vi.mock('../../composables/useSessions', () => ({ useSessions: () => ({ openTab: mocks.openTab, openInSplit: mocks.openInSplit }) }))
+vi.mock('../../composables/useSessions', () => ({
+  MAX_PANES: 4,
+  useSessions: () => ({ openTab: mocks.openTab, openInSplit: mocks.openInSplit, insertPane: mocks.insertPane, active: mocks.active }),
+}))
 
 import { useContextMenu } from '../../composables/useContextMenu'
 import { useServers } from '../../composables/useServers'
@@ -76,6 +82,8 @@ beforeEach(() => {
   for (const fn of Object.values(mocks.api)) fn.mockReset()
   mocks.openTab.mockReset()
   mocks.openInSplit.mockReset()
+  mocks.insertPane.mockReset()
+  mocks.active.value = null
   emitted.edit.mockReset()
   emitted.add.mockReset()
   useServers().filter.value = ''
@@ -229,6 +237,60 @@ describe('AppSidebar', () => {
     expect(mocks.api.setTagColor).toHaveBeenCalledWith('Pg', '')
     // A right click chooses a colour; it does not switch the filter.
     expect(useServers().tag.value).toBe('')
+  })
+
+  it('dragging a server onto a pane splits the tab there instead of opening a tab', async () => {
+    await mount(list)
+    const tab = { key: 't', direction: 'row', panes: [{ key: 'p1' }] }
+    mocks.active.value = tab
+    const pane = document.createElement('div')
+    pane.dataset.paneKey = 'p1'
+    pane.getBoundingClientRect = () => ({ left: 300, top: 0, right: 700, bottom: 400, width: 400, height: 400, x: 300, y: 0, toJSON: () => ({}) })
+    document.body.appendChild(pane)
+    document.elementFromPoint = () => pane
+    const pointer = (type: string, x: number, y: number) =>
+      Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y }), { pointerId: 1, isPrimary: true })
+
+    const row = options()[1]! // web
+    row.dispatchEvent(pointer('pointerdown', 40, 80))
+    row.dispatchEvent(pointer('pointermove', 320, 200))
+    await flush()
+    // The label that follows the pointer names the server; over a target it needs no hint.
+    const ghost = document.querySelector('.server-ghost')!
+    expect(ghost.querySelector('strong')!.textContent).toBe('web')
+    expect(ghost.classList.contains('ok')).toBe(true)
+    row.dispatchEvent(pointer('pointerup', 320, 200))
+    // The click the browser sends right after the release does not open a tab.
+    row.click()
+    expect(mocks.openTab).not.toHaveBeenCalled()
+    await flush()
+    expect(mocks.insertPane).toHaveBeenCalledWith(tab, 0, 'row', expect.objectContaining({ id: 'web' }))
+    expect(document.querySelector('.server-ghost')).toBeNull()
+    row.click() // the next click is an ordinary one again
+    expect(mocks.openTab).toHaveBeenCalledTimes(1)
+    pane.remove()
+  })
+
+  it('a full tab says that it has no room while a server is dragged over it', async () => {
+    await mount(list)
+    mocks.active.value = { key: 't', direction: 'row', panes: [{ key: 'p1' }, { key: 'p2' }, { key: 'p3' }, { key: 'p4' }] }
+    const pane = document.createElement('div')
+    pane.dataset.paneKey = 'p1'
+    document.body.appendChild(pane)
+    document.elementFromPoint = () => pane
+    const pointer = (type: string, x: number, y: number) =>
+      Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y }), { pointerId: 1, isPrimary: true })
+    const row = options()[1]!
+    row.dispatchEvent(pointer('pointerdown', 40, 80))
+    row.dispatchEvent(pointer('pointermove', 320, 200))
+    await flush()
+    const ghost = document.querySelector('.server-ghost')!
+    expect(ghost.classList.contains('no')).toBe(true)
+    expect(ghost.textContent).toContain(i18n.global.t('split.full', { max: 4 }))
+    row.dispatchEvent(pointer('pointerup', 320, 200))
+    await flush()
+    expect(mocks.insertPane).not.toHaveBeenCalled()
+    pane.remove()
   })
 
   it('reloads the list and says what changed', async () => {

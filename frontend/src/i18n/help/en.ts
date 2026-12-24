@@ -188,7 +188,22 @@ export const enHelpDoc: HelpSection[] = [
     blocks: [
       {
         type: 'p',
-        text: 'Every connection opens in its own tab. A tab can be split into up to **4 panes**: use the split buttons at the right of the tab bar, or %split.right% (split right) and %split.down% (split down). A new pane connects to the same server as the focused one. A server opened with Shift in the sidebar becomes a new pane too.',
+        text: 'Every connection opens in its own tab. A tab can be split into up to **4 panes**: use the split buttons at the right of the tab bar, or %split.right% (split right) and %split.down% (split down). A new pane connects to the same server as the focused one.',
+      },
+      { type: 'h', text: 'Different servers side by side' },
+      {
+        type: 'p',
+        text: 'The panes of one tab do not have to be the same server. There are several ways to open another one next to what you see:',
+      },
+      {
+        type: 'ul',
+        items: [
+          '**The third split button** (or %split.pick%) opens a list of your servers with a search box. The server of the focused pane comes first, so Enter alone repeats it; type a few letters, move with **Up** and **Down**, and press **Enter**. While the tab has a single pane you also choose whether the new pane goes to the right or below.',
+          '**Right click** a split button to choose between **Same server** and **Another server…** for that direction.',
+          '**Drag a server** from the sidebar onto a pane. The half of the pane where the new one would open is highlighted: left, right, top or bottom for a single pane; a tab that is already split takes new panes only along its direction. **Escape** cancels the drag.',
+          'Hold **Shift** while clicking a server in the sidebar, or use **Open in a new pane** in its menu.',
+          'With several panes, each has a header with the server name and, when the server has a color, a square of that color.',
+        ],
       },
       {
         type: 'ul',

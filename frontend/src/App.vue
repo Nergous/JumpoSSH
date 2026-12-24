@@ -32,7 +32,8 @@ import { usePrompts } from './composables/usePrompts'
 import { useRemoteEdits } from './composables/useRemoteEdits'
 import { useServers } from './composables/useServers'
 import { useSessionRestore } from './composables/useSessionRestore'
-import { useSessions } from './composables/useSessions'
+import { MAX_PANES, useSessions } from './composables/useSessions'
+import { useSplitPicker } from './composables/useSplitPicker'
 import { useTabWindows } from './composables/useTabWindows'
 import { focusSearch } from './composables/useSidebarFocus'
 import { pushToast } from './composables/useToasts'
@@ -55,6 +56,7 @@ const transfers = useTransfers()
 const remoteEdits = useRemoteEdits()
 const openRequests = useOpenRequests()
 const windows = useTabWindows()
+const splitPicker = useSplitPicker()
 
 const editorOpen = ref(false)
 /** What the editor opens with: '' (as it was), a new server or a new route. */
@@ -95,6 +97,7 @@ useHotkeys({
   'pane.down': () => void focusNeighbor('down'),
   'split.right': () => void split('row'),
   'split.down': () => void split('column'),
+  'split.pick': () => active.value && active.value.panes.length < MAX_PANES && (splitPicker.open.value === null ? splitPicker.show(active.value.direction) : splitPicker.close()),
   'files.toggle': () => active.value && toggleFiles(active.value),
   'settings.open': () => isMainWindow && (settingsOpen.value = true),
   'help.open': () => (helpOpen.value = true),
