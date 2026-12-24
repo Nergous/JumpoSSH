@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"golang.org/x/crypto/ssh"
 
@@ -30,6 +31,10 @@ const (
 	// StateLost means an established connection died (network, server restart): the UI may reconnect on its own.
 	StateLost = "lost"
 )
+
+// endGrace is how long the end of a connected session waits for the other half of the news (see awaitEnd).
+// A variable only so that tests can change it.
+var endGrace = time.Second
 
 // Shell is the interactive part of a link.
 type Shell interface {
@@ -221,23 +226,67 @@ func (m *Manager) run(ctx context.Context, s *Session, req ConnectRequest) {
 	// request the session is closed, never lost.
 	var state, msg string
 	if ctx.Err() == nil {
-		select {
-		case err := <-done:
-			if code, ok := sshchain.ExitCode(err); ok {
-				state, msg = StateClosed, i18n.T("app.exit_code", code)
-			} else {
-				state, msg = StateClosed, i18n.T("app.ended")
-			}
-		case <-ctx.Done():
-		case <-link.Done():
-			state, msg = StateLost, i18n.T("app.lost")
-		}
+		state, msg = awaitEnd(ctx, link, done)
 	}
 	s.out.flush()
 	if ctx.Err() != nil {
 		state, msg = StateClosed, i18n.T("app.closed")
 	}
 	m.state(s.id, state, msg)
+}
+
+// awaitEnd waits until a connected session ends by itself and says how. It returns nothing when ctx
+// ended first (the user closed the session).
+//
+// Two things end a session: the shell exits (done) or the connection is gone (link.Done). They often
+// come together and in any order: a dead connection ends the shell too, and a server may hang up right
+// after the shell has exited. So the first one alone does not tell what happened, and the other is
+// waited for, for endGrace at most:
+//   - a shell that exited with a status was ended by the user or by the server: closed, whatever
+//     happens to the connection around it;
+//   - a shell that ended without a status on a connection that is gone was cut off: lost, which is
+//     the state the page reconnects from.
+func awaitEnd(ctx context.Context, link Link, done <-chan error) (state, msg string) {
+	var shellErr error
+	exited, lost := false, false
+	select {
+	case shellErr = <-done:
+		exited = true
+	case <-link.Done():
+		lost = true
+	case <-ctx.Done():
+		return "", ""
+	}
+
+	grace := time.NewTimer(endGrace)
+	defer grace.Stop()
+	if _, status := sshchain.ExitCode(shellErr); exited && !status {
+		select {
+		case <-link.Done():
+			lost = true
+		case <-grace.C:
+		case <-ctx.Done():
+			return "", ""
+		}
+	} else if lost {
+		select {
+		case shellErr = <-done:
+			exited = true
+		case <-grace.C:
+		case <-ctx.Done():
+			return "", ""
+		}
+	}
+
+	if exited {
+		if code, ok := sshchain.ExitCode(shellErr); ok {
+			return StateClosed, i18n.T("app.exit_code", code)
+		}
+	}
+	if lost {
+		return StateLost, i18n.T("app.lost")
+	}
+	return StateClosed, i18n.T("app.ended")
 }
 
 func (m *Manager) get(id string) *Session {

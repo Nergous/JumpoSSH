@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version comes from the `VERSION` file.
 
+## [Unreleased]
+
+### Fixed
+- A connection that broke was sometimes reported as "Session ended" instead of "Connection lost", and the tab then did not reconnect by itself. The opposite also happened: after `exit` on a server that hangs up at once, the tab could show a lost connection and reconnect. What ended first no longer decides: a shell that exited with a status is a closed session, a shell cut off by a dead connection is a lost one.
+
 ## [1.1.0] - 2026-12-19
 
 ### Added
