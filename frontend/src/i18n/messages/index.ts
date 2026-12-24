@@ -2,6 +2,7 @@
 // and one line in `build` below, which says under what key the group is mounted.
 import { LANGS, type Lang } from '../schema'
 import { app } from './app'
+import { broadcast } from './broadcast'
 import { editor } from './editor'
 import { extra } from './extra'
 import { help } from './help'
@@ -21,6 +22,7 @@ function build(lang: Lang) {
     keys: keys[lang],
     help: help[lang],
     identity: identity[lang],
+    broadcast: broadcast[lang],
     split: split[lang],
   }
 }

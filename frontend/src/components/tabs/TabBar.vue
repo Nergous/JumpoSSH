@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useBroadcast } from '../../composables/useBroadcast'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
 import { useContextMenu } from '../../composables/useContextMenu'
 import { useHotkeyBindings } from '../../composables/useHotkeyBindings'
@@ -28,6 +29,7 @@ const tabDrag = useTabDrag(barEl, (tab, dx, dy) => void windows.dropTab(tab, dx,
 const now = useNow()
 const { stripeOf, productionOf } = useIdentity()
 const picker = useSplitPicker()
+const broadcast = useBroadcast()
 const menu = useContextMenu()
 
 /** Right click (or the menu key) on a split button: the same server, or the picker for another one. */
@@ -113,6 +115,9 @@ function tabLabel(tab: Tab): string {
           <span class="dot" aria-hidden="true" />
           <span class="title">{{ tab.panes[0]?.server.name }}</span>
           <span v-if="productionOf(serversOf(tab)).length" class="prod-chip" :title="t('identity.tabProd')">{{ t('identity.prodChip') }}</span>
+          <span v-if="broadcast.isOn(tab)" class="bc" :title="t('broadcast.tabTitle')">
+            <ToolIcon name="broadcast" :size="13" /><span class="sr-only">{{ t('broadcast.tabTitle') }}</span>
+          </span>
           <span v-if="tab.panes.length > 1" class="count" :title="t('tabs.panes', { n: tab.panes.length })">{{ tab.panes.length }}</span>
           <span v-if="reconnectIn(tab) !== null" class="retry" :title="t('reconnect.chip', { seconds: reconnectIn(tab) ?? 0 })">↻ {{ reconnectIn(tab) }}{{ t('reconnect.secondsShort') }}</span>
         </button>
@@ -157,6 +162,17 @@ function tabLabel(tab: Tab): string {
         </button>
         <button type="button" :disabled="!canSplit" :title="titleWith(t('tabs.splitDown'), 'split.down')" :aria-label="t('tabs.splitDown')" @click="split('column')" @contextmenu="openSplitMenu($event, 'column')">
           <ToolIcon name="splitDown" />
+        </button>
+        <button
+          type="button"
+          :class="{ on: broadcast.isOn(active), bcast: broadcast.isOn(active) }"
+          :disabled="active.panes.length < 2"
+          :title="active.panes.length < 2 ? t('broadcast.needPanes') : titleWith(t('broadcast.toggle'), 'broadcast.toggle')"
+          :aria-label="t('broadcast.toggle')"
+          :aria-pressed="broadcast.isOn(active)"
+          @click="broadcast.toggle(active)"
+        >
+          <ToolIcon name="broadcast" />
         </button>
         <div class="picker-wrap">
           <button
@@ -221,6 +237,8 @@ function tabLabel(tab: Tab): string {
 .x:hover { background: var(--panel-2); color: var(--text); }
 .tools { display: flex; gap: 2px; padding: 0 8px; }
 .picker-wrap { position: relative; display: flex; }
+.bc { display: inline-flex; flex: none; padding: 1px 4px; border-radius: 999px; background: var(--broadcast); color: var(--broadcast-fg); }
+.tools > button.bcast { background: var(--broadcast); color: var(--broadcast-fg); }
 .tools > button, .picker-wrap > button, .xfer { display: grid; place-items: center; width: 30px; height: 28px; background: none; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--muted); }
 .tools > button:hover:not(:disabled), .picker-wrap > button:hover:not(:disabled), .xfer:hover { background: var(--panel-2); color: var(--text); }
 .tools > button:disabled, .picker-wrap > button:disabled { opacity: .35; cursor: default; }

@@ -16,6 +16,6 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     setupFiles: ['src/testSetup.ts'],
     // Tests see style sheets as empty files, except the colour tokens: styles/themes.test.ts reads them.
-    css: { include: /styles[\\/]themes\.css/ },
+    css: { include: /styles[\\/](themes|base)\.css/ },
   },
 })

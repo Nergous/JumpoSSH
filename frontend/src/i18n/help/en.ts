@@ -215,6 +215,22 @@ export const enHelpDoc: HelpSection[] = [
           'Drag a tab away from the tab bar (below it, or out of the window) and let go to open it in a **new window** there; let go over another JumpoSSH window to move it into that window. The first button on the right of the tab bar does the same for the current tab. The connections keep running and the terminal keeps its text. The window has its own tab; its first button sends the tab back to the main window. Closing a window that still has connections asks whether to send them back or close them. Tabs in other windows are not restored after a restart.',
         ],
       },
+      { type: 'h', text: 'Broadcast input' },
+      {
+        type: 'p',
+        text: '**Broadcast input** sends what you type in one pane to the other panes of the tab at the same time, to run the same commands on several servers. Turn it on and off with the broadcast button at the right of the tab bar or with %broadcast.toggle%; the tab needs at least two panes.',
+      },
+      {
+        type: 'ul',
+        items: [
+          'While it is on, a line above the panes says how many of them get the input, every receiving pane has an orange frame and a **BROADCAST** badge in its header, and the tab shows a broadcast sign.',
+          'Press the badge of a pane to leave that pane out, and press it again to include it. A pane opened after the broadcast started is not included until you do so.',
+          'A pane without a connection is skipped (its frame is dashed) and takes part again once it is reconnected.',
+          'Pasting text with **line breaks** asks first: every line would run as a command in each pane. You can paste into all of them, only into the pane you are in, or cancel.',
+          'Turning the broadcast on for a tab with a **production server**, or including such a pane, asks for a confirmation.',
+          'The broadcast turns itself off when you switch to another tab or when a pane closes. **Settings, Terminal** can keep it on instead.',
+        ],
+      },
       {
         type: 'p',
         text: 'Closing a tab (or the whole window) while connections are open asks for confirmation, and mentions running file transfers because closing stops them. Tick **Do not ask again** in that dialog, or use **Settings, General**, to turn the question off for tabs. A tab with an open connection to a **production server** asks in any case. Closing the window always asks when connections are open.',

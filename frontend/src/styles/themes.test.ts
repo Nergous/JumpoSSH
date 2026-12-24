@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import view from '../components/tabs/TabView.vue?raw'
 import { HOST_COLORS } from '../models/hostColors'
 import { TERM_THEMES, THEMES } from '../models/themes'
+import base from './base.css?raw'
 import css from './themes.css?raw'
 
 /** The tokens of one theme block of themes.css. */
@@ -88,6 +89,13 @@ describe.each([...THEMES])('host colours in the %s theme', (theme) => {
       expect(contrast(color('--text'), color(bg)), `--text on ${bg}`).toBeGreaterThanOrEqual(4.5)
     }
     expect(contrast(color('--err-fg'), color('--err-bg')), 'the close question').toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('the broadcast mark is visible and its text readable', () => {
+    // base.css: --broadcast is the orange of the host colours, --broadcast-fg the background of the theme.
+    expect(base).toMatch(/--broadcast: var\(--host-orange\); --broadcast-fg: var\(--bg\);/)
+    expect(contrast(color('--bg'), color('--host-orange')), 'the text of the badge and of the banner').toBeGreaterThanOrEqual(4.5)
+    for (const bg of ['--panel', '--term-bg']) expect(contrast(color('--host-orange'), color(bg)), `the frame on ${bg}`).toBeGreaterThanOrEqual(3)
   })
 
   it('no two colours are the same shade', () => {

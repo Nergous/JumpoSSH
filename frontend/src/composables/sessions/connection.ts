@@ -168,6 +168,16 @@ export function applyState(pane: Pane, sid: string, state: SessionState, message
   }
 }
 
+/**
+ * Sees what the user types in a pane before it is sent, and returns true when it took the input over
+ * (composables/useBroadcast.ts repeats it in the other panes of the tab). One router at most.
+ */
+export type InputRouter = (pane: Pane, data: string) => boolean
+let inputRouter: InputRouter | null = null
+export function setInputRouter(router: InputRouter | null) {
+  inputRouter = router
+}
+
 export function makePane(server: ServerView): Pane {
   const { term, fit } = createTerminal(termTheme.value)
   const pane = reactive({
@@ -193,6 +203,7 @@ export function makePane(server: ServerView): Pane {
       if (data === '\r') reconnect(pane)
       return
     }
+    if (inputRouter?.(pane, data)) return
     pane.input.push(data)
   })
   term.onResize(({ rows, cols }) => {

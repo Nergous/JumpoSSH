@@ -122,3 +122,8 @@ html[data-edge] * { cursor: var(--edge-cursor) !important; }
   flex: none; padding: 0 6px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--host-red);
   color: var(--text); font-size: 10px; font-weight: 700; letter-spacing: .04em; line-height: 15px; white-space: nowrap;
 }
+
+/* Broadcast input (the frame of a receiving pane, its badge, the line above the panes): the orange of the
+   host colours, which every theme keeps visible on its backgrounds, with the text the theme uses on it.
+   styles/themes.test.ts checks both. */
+:root { --broadcast: var(--host-orange); --broadcast-fg: var(--bg); }

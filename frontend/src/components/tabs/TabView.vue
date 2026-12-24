@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useBroadcast } from '../../composables/useBroadcast'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
 import { useDockWidth } from '../../composables/useDockWidth'
 import { useIdentity } from '../../composables/useIdentity'
 import { useServerDrag } from '../../composables/useServerDrag'
-import { connectedSid, useSessions, type Tab } from '../../composables/useSessions'
+import { connectedSid, useSessions, type Pane, type Tab } from '../../composables/useSessions'
 import PaneStatus from './PaneStatus.vue'
 import SftpPanel from '../sftp/SftpPanel.vue'
 import TerminalView from '../terminal/TerminalView.vue'
@@ -18,6 +19,16 @@ const { requestClosePane } = useCloseConfirm()
 const dock = useDockWidth()
 const { identity, colorOf, tint } = useIdentity()
 const { drag } = useServerDrag()
+const broadcast = useBroadcast()
+
+const broadcasting = computed(() => broadcast.isOn(props.tab))
+const receiving = computed(() => broadcast.receivers(props.tab).length)
+/** How a pane stands in the broadcast of its tab: it gets the input, is marked but has no connection, or is left out. */
+function paneMode(pane: Pane): 'on' | 'skipped' | 'off' | null {
+  if (!broadcasting.value) return null
+  if (!broadcast.takesPart(props.tab, pane)) return 'off'
+  return pane.status === 'connected' && !pane.ended ? 'on' : 'skipped'
+}
 
 /** The edge of this pane a dragged server would be dropped on, or null. */
 const dropEdge = (paneKey: string) => (props.visible && drag.value?.target?.paneKey === paneKey ? drag.value.target.edge : null)
@@ -29,13 +40,20 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
 
 <template>
   <div v-show="visible" class="tabview">
+    <div class="main">
+    <!-- Above every pane while input is broadcast: one line that says where the typing goes. -->
+    <div v-if="broadcasting" class="bc-banner" role="status">
+      <ToolIcon name="broadcast" :size="14" />
+      <span class="text">{{ receiving > 1 ? t('broadcast.banner', { n: receiving }) : t('broadcast.bannerWaiting', { n: receiving }) }}</span>
+      <button type="button" class="btn small" @click="broadcast.turnOff(tab)">{{ t('broadcast.turnOff') }}</button>
+    </div>
     <div class="panes" :class="tab.direction">
       <div
         v-for="pane in tab.panes"
         :key="pane.key"
         :data-pane-key="pane.key"
         class="pane"
-        :class="{ focused: multi && pane.key === tab.activePane }"
+        :class="[{ focused: multi && pane.key === tab.activePane }, paneMode(pane) ? `bc-${paneMode(pane)}` : '']"
         :style="{ '--hc': colorOf(pane.server) }"
         @mousedown="focusPane(tab, pane)"
         @focusin="focusPane(tab, pane)"
@@ -45,6 +63,18 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
           <span class="dot" :class="pane.status" />
           <span v-if="colorOf(pane.server)" class="hc" aria-hidden="true" />
           <span class="name">{{ pane.server.name }}</span>
+          <button
+            v-if="paneMode(pane)"
+            type="button"
+            class="bc-badge"
+            :class="paneMode(pane)"
+            :aria-pressed="paneMode(pane) !== 'off'"
+            :title="paneMode(pane) === 'off' ? t('broadcast.paneOff') : t('broadcast.paneOn')"
+            @click.stop="broadcast.setPane(tab, pane, paneMode(pane) === 'off')"
+          >
+            <ToolIcon name="broadcast" :size="12" />
+            {{ paneMode(pane) === 'on' ? t('broadcast.badge') : paneMode(pane) === 'skipped' ? t('broadcast.paneSkipped') : t('broadcast.paneOffLabel') }}
+          </button>
           <button type="button" class="x" :title="t('tabs.closePane')" :aria-label="t('tabs.closePane')" @click.stop="requestClosePane(tab, pane)">
             <ToolIcon name="close" :size="13" />
           </button>
@@ -64,6 +94,7 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
           <span>{{ t('split.dropHere', { name: drag?.server.name ?? '' }) }}</span>
         </div>
       </div>
+    </div>
     </div>
 
     <!-- The panel stays mounted while its tab is in the background, so path, history, selection and
@@ -88,7 +119,16 @@ const sftpSid = computed(() => connectedSid(focusedPane.value))
 
 <style scoped>
 .tabview { position: absolute; inset: 0; display: flex; background: var(--term-bg); }
-.panes { flex: 1; min-width: 0; display: flex; gap: 2px; background: var(--line); }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.panes { flex: 1; min-width: 0; min-height: 0; display: flex; gap: 2px; background: var(--line); }
+/* Broadcast input: a frame and a badge on every pane that gets the typing, a line above them all. */
+.bc-banner { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 10px; background: var(--broadcast); color: var(--broadcast-fg); font-size: 12px; font-weight: 600; }
+.bc-banner .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-banner .btn.small { padding: 1px 10px; font-size: 12px; }
+.pane.bc-on::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 2px solid var(--broadcast); pointer-events: none; }
+.pane.bc-skipped::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 2px dashed var(--broadcast); pointer-events: none; }
+.bc-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 17px; padding: 0 7px; border: none; border-radius: 999px; background: var(--broadcast); color: var(--broadcast-fg); font-size: 10px; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
+.bc-badge.skipped, .bc-badge.off { background: none; box-shadow: inset 0 0 0 1px var(--muted); color: var(--muted); letter-spacing: 0; font-weight: 500; }
 .panes.column { flex-direction: column; }
 .pane { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--term-bg); }
 .pane.focused { box-shadow: inset 0 0 0 1px var(--accent); }

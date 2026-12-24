@@ -34,6 +34,8 @@ import { useServers } from './composables/useServers'
 import { useSessionRestore } from './composables/useSessionRestore'
 import { MAX_PANES, useSessions } from './composables/useSessions'
 import { useSplitPicker } from './composables/useSplitPicker'
+import { useBroadcast } from './composables/useBroadcast'
+import BroadcastPasteDialog from './components/dialogs/BroadcastPasteDialog.vue'
 import { useTabWindows } from './composables/useTabWindows'
 import { focusSearch } from './composables/useSidebarFocus'
 import { pushToast } from './composables/useToasts'
@@ -57,6 +59,7 @@ const remoteEdits = useRemoteEdits()
 const openRequests = useOpenRequests()
 const windows = useTabWindows()
 const splitPicker = useSplitPicker()
+const broadcast = useBroadcast()
 
 const editorOpen = ref(false)
 /** What the editor opens with: '' (as it was), a new server or a new route. */
@@ -98,6 +101,7 @@ useHotkeys({
   'split.right': () => void split('row'),
   'split.down': () => void split('column'),
   'split.pick': () => active.value && active.value.panes.length < MAX_PANES && (splitPicker.open.value === null ? splitPicker.show(active.value.direction) : splitPicker.close()),
+  'broadcast.toggle': () => void broadcast.toggle(active.value),
   'files.toggle': () => active.value && toggleFiles(active.value),
   'settings.open': () => isMainWindow && (settingsOpen.value = true),
   'help.open': () => (helpOpen.value = true),
@@ -187,6 +191,7 @@ if (isMainWindow) watch(loaded, (ok) => ok && startRestore(), { immediate: true 
     <CloseDialog v-if="closeCount !== null" :count="closeCount" @stay="stay" @confirm="confirmClose" />
     <UpdateNotice v-if="isMainWindow" />
     <WindowCloseDialog v-if="windows.closeAsk.value" :sessions="windows.liveSessions.value" @cancel="windows.closeAsk.value = false" @back="windows.returnAll" @close="windows.closeAndDisconnect" />
+    <BroadcastPasteDialog v-if="broadcast.pasteQuestion.value" :question="broadcast.pasteQuestion.value" />
     <AskDialog v-if="askRequest" :request="askRequest" />
     <ContextMenu />
     <ToastHost />

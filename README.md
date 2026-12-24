@@ -49,6 +49,7 @@ and the application is a [Wails v3](https://v3.wails.io/) app (Go backend, Vue 3
   banner and a confirmation before closing for production servers.
 - **Quick connect**: type `user@host:port` into the search box; recently used addresses are remembered.
 - **Tabs and split panes** (up to 4 panes per tab); tabs and panes can be restored after a restart.
+- **Broadcast input**: type once into several panes of a tab, with clear marks and safety questions.
 - **Shared jump connections**: panes going through the same jump host log in to it once and share the connection.
 - **Terminal** based on xterm.js: scrollback search, clickable links (Ctrl+click), Unicode 11 widths, optional
   WebGL rendering, adjustable font size, themes.
@@ -179,6 +180,12 @@ servers, the current one first; a right click on a split button offers *Same ser
 server dragged from the sidebar onto a pane opens on the highlighted side of it (Escape cancels). The header of a pane
 shows the color of its server.
 
+**Broadcast input** (the broadcast button of the tab bar, Ctrl+Shift+B) sends what you type in one pane to the other
+panes of the tab. Receiving panes get an orange frame and a badge, and a line above the panes says how many there
+are; press a badge to leave a pane out. Disconnected panes are skipped. A paste with line breaks asks before it goes
+to several panes, and so does turning the broadcast on with a production server. It turns itself off when you switch
+tabs or a pane closes (this can be changed in Settings → Terminal).
+
 Drag a tab away from the tab bar and let go to open it in a **separate window** there (over another JumpoSSH window it\njoins that window); the first button on the right of the tab bar does the same for the current tab; the connections keep running and the\nterminal keeps its text. The window's own button returns the tab to the main window. There is always only one main\nwindow, and closing it ends the program. Tabs in other windows are not restored after a restart.
 
 ### Terminal
@@ -231,6 +238,7 @@ reset, and all can be reset to the defaults). Defaults:
 | Alt+arrow keys | Move between panes of the tab |
 | Ctrl+Shift+E / Ctrl+Shift+O | Split right / down |
 | Ctrl+Shift+P | Split with another server (a list with search) |
+| Ctrl+Shift+B | Broadcast input to the panes of the tab on / off |
 | Ctrl+Shift+F | Show or hide the file manager |
 | Ctrl+Shift+S | Search in the terminal |
 | Ctrl+, | Open settings |

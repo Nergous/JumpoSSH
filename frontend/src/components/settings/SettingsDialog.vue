@@ -3,6 +3,7 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, errorText } from '../../api'
 import { backupNote, clearBackupNote } from '../../composables/useBackupNote'
+import { useBroadcast } from '../../composables/useBroadcast'
 import { useCloseConfirm } from '../../composables/useCloseConfirm'
 import { useIdentity } from '../../composables/useIdentity'
 import { useLanguage } from '../../composables/useLanguage'
@@ -28,6 +29,7 @@ const { restoreAuto, setRestoreAuto } = useSessionRestore()
 const { askBeforeClose, setAsk } = useCloseConfirm()
 const { fontSize, hardware, setFontSize, stepFontSize, setHardware } = useTerminalSettings()
 const { tint, setTint } = useIdentity()
+const { autoOff: broadcastAutoOff, setAutoOff: setBroadcastAutoOff } = useBroadcast()
 
 type TabId = 'appearance' | 'terminal' | 'general' | 'backup' | 'keys'
 const TABS: TabId[] = ['appearance', 'terminal', 'general', 'backup', 'keys']
@@ -175,6 +177,8 @@ async function checkNow() {
           <p class="hint">{{ t('termx.settings.hardwareHint') }}</p>
           <label class="check"><input type="checkbox" :checked="tint" @change="setTint(checked($event))"> {{ t('identity.settings.tint') }}</label>
           <p class="hint">{{ t('identity.settings.tintHint') }}</p>
+          <label class="check"><input type="checkbox" :checked="broadcastAutoOff" @change="setBroadcastAutoOff(checked($event))"> {{ t('broadcast.settings.autoOff') }}</label>
+          <p class="hint">{{ t('broadcast.settings.autoOffHint') }}</p>
         </section>
       </template>
       <template v-else-if="tab === 'general'">
