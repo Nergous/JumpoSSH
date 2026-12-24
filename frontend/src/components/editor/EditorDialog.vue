@@ -116,6 +116,18 @@ async function save() {
   emit('close')
 }
 
+/**
+ * Enter saves, as Save does. A button keeps its own Enter (add, delete, a select, Cancel), except an entry of the lists: it is
+ * selected already. In the search box Enter is a habit that must not close the editor.
+ */
+function onEnter(e: KeyboardEvent) {
+  if (e.defaultPrevented || e.isComposing || e.repeat || confirmDiscard.value) return
+  const el = e.target as HTMLElement
+  if (el.closest('button:not([role="option"]), input[type="search"]')) return
+  e.preventDefault()
+  void save()
+}
+
 function onTabKey(e: KeyboardEvent, i: number) {
   const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
   if (!delta) return
@@ -127,7 +139,7 @@ function onTabKey(e: KeyboardEvent, i: number) {
 </script>
 
 <template>
-  <ModalPanel :title="t('editor.title')" width="min(1100px, 94vw)" name="editor" @close="requestClose">
+  <ModalPanel :title="t('editor.title')" width="min(1100px, 94vw)" name="editor" @close="requestClose" @keydown.enter="onEnter">
     <div class="editor">
       <p v-if="loading" class="status">{{ t('editor.loading') }}</p>
       <div v-else-if="loadError" class="status failed" role="alert">

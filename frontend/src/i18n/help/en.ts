@@ -44,7 +44,7 @@ export const enHelpDoc: HelpSection[] = [
     blocks: [
       {
         type: 'p',
-        text: 'The server editor has three tabs: **Servers**, **Routes** and **Groups**. Nothing is written until you press **Save**; the whole list is checked first, and when something is wrong the file stays untouched and the fields that need attention are marked. Editing never affects connections that are already open.',
+        text: 'The server editor has three tabs: **Servers**, **Routes** and **Groups**. Nothing is written until you press **Save** or **Enter**; the whole list is checked first, and when something is wrong the file stays untouched and the fields that need attention are marked. Editing never affects connections that are already open.',
       },
       { type: 'h', text: 'A server' },
       {

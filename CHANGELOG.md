@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 
 ### Changed
 - **Edit in the editor** in the menu of a server opens the editor at that server.
+- `Enter` in the server editor saves everything, as **Save** does (not in the search box).
 
 ## [1.3.0] - 2026-12-24
 
