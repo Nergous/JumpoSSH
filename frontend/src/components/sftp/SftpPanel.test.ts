@@ -140,6 +140,38 @@ describe('SftpPanel', () => {
     expect(mocks.api.sftpUpload).toHaveBeenCalledWith('s1', '/home/u', ['/tmp/a.txt'])
   })
 
+  // The list, the toolbar and the menu are separate components: these keys cross from one to another.
+  it('turns the path bar into an input on Ctrl+L in the list', async () => {
+    mount()
+    await flush()
+    expect(host.querySelector('.pathbar.editing')).toBeNull()
+    const list = host.querySelector<HTMLElement>('[role="listbox"]')!
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', ctrlKey: true, bubbles: true }))
+    await flush()
+    expect(host.querySelector('.pathbar.editing')).not.toBeNull()
+  })
+
+  it('opens the menu of the selection with the menu key and the blank menu without one', async () => {
+    mount()
+    await flush()
+    const list = host.querySelector<HTMLElement>('[role="listbox"]')!
+    const labels = () => [...host.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent?.trim())
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }))
+    await flush()
+    expect(labels()).toContain(enSftp.menu.newFolder)
+    expect(labels()).not.toContain(enSftp.menu.delete)
+
+    host.querySelector<HTMLElement>('[role="menu"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flush()
+    host.querySelectorAll<HTMLElement>('[role="option"]')[1]!.click()
+    await nextTick()
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true }))
+    await flush()
+    expect(labels()).toContain(enSftp.menu.delete)
+    expect(labels()).toContain(enSftp.menu.rename)
+    expect(labels()).not.toContain(enSftp.menu.newFolder)
+  })
+
   it('emits close and unregisters the drop handler on unmount', async () => {
     const onClose = mount()
     await flush()
