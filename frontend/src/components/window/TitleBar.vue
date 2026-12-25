@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { windowControls } from '../../api'
 import icon from '../../assets/icon.png'
@@ -10,6 +10,8 @@ import { isMainWindow } from '../../lib/windowRole'
 const { t } = useI18n()
 const windows = useTabWindows()
 const maximised = ref(false)
+// For the styles: a maximised window has no resize edges (base.css).
+watch(maximised, (on) => document.documentElement.toggleAttribute('data-maximised', on))
 
 async function refresh() {
   try {

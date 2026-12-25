@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version co
 
 ## [Unreleased]
 
+### Fixed
+- The window can be resized by its right edge and its lower right corner next to a terminal; the scrollbar of the terminal took the mouse there.
+
 ## [1.3.1] - 2026-12-24
 
 ### Added

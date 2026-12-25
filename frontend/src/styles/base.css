@@ -114,9 +114,12 @@ li.server, .quick-avatar, .chip, .star, .tag, .item, .row, .topic, .crumb, .mi, 
 /* xterm draws its own transparent viewport over the themed wrapper */
 .xterm-viewport { background-color: transparent !important; }
 
-/* While the pointer is on a resize edge of the frameless window, the resize cursor wins over every element (see edgeCursor.ts). */
-html[data-edge],
-html[data-edge] * { cursor: var(--edge-cursor) !important; }
+/* While the pointer is on a resize edge of the frameless window, the resize cursor wins over every element, and a
+   layer takes the press before a scrollbar at the edge can (see edgeCursor.ts). The layer leaves out the title bar,
+   whose buttons must work up to the corner. A maximised window has no edges to drag (TitleBar.vue sets the mark). */
+html[data-edge]:not([data-maximised]),
+html[data-edge]:not([data-maximised]) * { cursor: var(--edge-cursor) !important; }
+html[data-edge]:not([data-maximised])::after { content: ''; position: fixed; inset: var(--titlebar-h) 0 0; z-index: 2147483647; }
 
 /* Anyone who asked the system for less motion gets none: things still change, they just do not move. */
 @media (prefers-reduced-motion: reduce) {
