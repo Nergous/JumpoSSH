@@ -10,7 +10,7 @@
     "build": "vue-tsc --noEmit && vite build"
   },
   "dependencies": {
-    "@wailsio/runtime": "3.1.0",
+    "@wailsio/runtime": "3.2.0",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-search": "^0.16.0",
     "@xterm/addon-serialize": "0.14.0",
@@ -19,14 +19,14 @@
     "@xterm/addon-webgl": "^0.19.0",
     "@xterm/xterm": "^6.0.0",
     "vue": "^3.5.48",
-    "vue-i18n": "^11.5.3"
+    "vue-i18n": "^11.7.3"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.2",
     "jsdom": "^31.0.0",
     "typescript": "~6.0.3",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.0.0",
-    "vue-tsc": "^3.4.4"
+    "vue-tsc": "^3.4.5"
   }
 }
