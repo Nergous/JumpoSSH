@@ -46,7 +46,7 @@ jobs:
           for target in FuzzParse FuzzSplitLine FuzzWildMatch; do
             go test ./internal/sshconfig -run '^$' -fuzz "^${target}\$" -fuzztime 20s
           done
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         if: runner.os == 'Linux'
         with:
           # Pinned: a new linter release must not break the build by itself.
